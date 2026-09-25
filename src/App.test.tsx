@@ -12,6 +12,7 @@ vi.mock('./auth/AuthContext', () => ({
 }))
 vi.mock('./hooks/useCurrentUser', () => ({ useCurrentUser: vi.fn() }))
 vi.mock('./pages/LoginPage', () => ({ LoginPage: () => <div>login-page-stub</div> }))
+vi.mock('./pages/MonitorPage', () => ({ MonitorPage: () => <div>monitor-page-stub</div> }))
 
 function setPath(path: string) {
   window.history.pushState({}, '', path)
@@ -77,6 +78,20 @@ describe('App (AuthGate branching + route table)', () => {
     render(<App />)
 
     expect(screen.getByRole('alert')).toHaveTextContent('Could not load your profile.')
+  })
+
+  it('routes /monitor to MonitorPage inside ProtectedRoute once whitelisted', () => {
+    setPath('/monitor')
+    mockAuth({ authenticated: true })
+    vi.mocked(useCurrentUser).mockReturnValue({
+      user: { id: 'u1', email: 'user@example.com', role: 'user', createdAt: '2026-01-01T00:00:00Z' },
+      status: 'success',
+      error: null,
+    })
+
+    render(<App />)
+
+    expect(screen.getByText('monitor-page-stub')).toBeInTheDocument()
   })
 
   it('redirects an unknown path to / (LoginPage)', () => {
