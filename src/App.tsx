@@ -6,6 +6,7 @@ import { PendingApprovalNotice } from './components/organisms/PendingApprovalNot
 import { useCurrentUser } from './hooks/useCurrentUser'
 import { LoginPage } from './pages/LoginPage'
 import { MonitorPage } from './pages/MonitorPage'
+import { ContainerRegistryPage } from './pages/ContainerRegistryPage'
 import './App.css'
 
 /**
@@ -50,6 +51,14 @@ function AuthGate() {
           element={
             <ProtectedRoute>
               <MonitorPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/registry"
+          element={
+            <ProtectedRoute>
+              <ContainerRegistryPage />
             </ProtectedRoute>
           }
         />

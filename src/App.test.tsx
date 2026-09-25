@@ -13,6 +13,9 @@ vi.mock('./auth/AuthContext', () => ({
 vi.mock('./hooks/useCurrentUser', () => ({ useCurrentUser: vi.fn() }))
 vi.mock('./pages/LoginPage', () => ({ LoginPage: () => <div>login-page-stub</div> }))
 vi.mock('./pages/MonitorPage', () => ({ MonitorPage: () => <div>monitor-page-stub</div> }))
+vi.mock('./pages/ContainerRegistryPage', () => ({
+  ContainerRegistryPage: () => <div>registry-page-stub</div>,
+}))
 
 function setPath(path: string) {
   window.history.pushState({}, '', path)
@@ -92,6 +95,16 @@ describe('App (AuthGate branching + route table)', () => {
     render(<App />)
 
     expect(screen.getByText('monitor-page-stub')).toBeInTheDocument()
+  })
+
+  it('routes /registry to ContainerRegistryPage inside ProtectedRoute', () => {
+    setPath('/registry')
+    mockAuth({ authenticated: true })
+    vi.mocked(useCurrentUser).mockReturnValue({ user: null, status: 'success', error: null })
+
+    render(<App />)
+
+    expect(screen.getByText('registry-page-stub')).toBeInTheDocument()
   })
 
   it('redirects an unknown path to / (LoginPage)', () => {
