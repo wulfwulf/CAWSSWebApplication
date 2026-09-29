@@ -121,11 +121,7 @@ describe('ContainerRegistryPage', () => {
     expect(screen.getByRole('button', { name: 'Generate new credentials' })).toBeInTheDocument()
     expect(screen.getByText('Registry endpoint:').closest('p')).toHaveTextContent(credential.registryUrl)
 
-    // KA-04: `docker tag`/`docker push` reject both a URL scheme prefix and `@` in an image
-    // reference ("invalid reference format", confirmed by actually running each) - the tag/push
-    // examples must use a bare host:port and a Docker-safe namespace, unlike the "Registry" field
-    // and `docker login` line above, which correctly keep the full scheme-prefixed URL and the raw
-    // email (docker login tolerates both).
+    // tag/push use a bare host:port and a Docker-safe namespace; docker login keeps the URL and email.
     const tagCommand = screen.getByText(/docker tag/).textContent ?? ''
     const pushCommand = screen.getByText(/docker push/).textContent ?? ''
     for (const command of [tagCommand, pushCommand]) {

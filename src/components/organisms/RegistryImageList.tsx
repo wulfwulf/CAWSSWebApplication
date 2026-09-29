@@ -69,10 +69,8 @@ const columns: DataTableColumn<RegistryImageRow>[] = [
   },
 ]
 
-/** Table view per the Figma reference's DataTable, including its checkbox select, upload/delete
- * actions and size/pushed/validation columns - GET /api/registry/images only returns repository +
- * tags today, so everything beyond those two columns is presentational only (no data, no
- * endpoint), matching the reference design 1:1 rather than being scaled down to the current API. */
+/** Table of registry images. Only repository and tags come from the API; the other columns and
+ * actions are presentational. */
 export function RegistryImageList({ images, status, error }: RegistryImageListProps) {
   const [selected, setSelected] = useState<Set<string>>(new Set())
 

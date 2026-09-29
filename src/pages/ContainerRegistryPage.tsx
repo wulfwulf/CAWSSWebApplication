@@ -17,9 +17,7 @@ function UploadIcon() {
 }
 
 /**
- * Any authenticated user, not only admins - contracts.md marks admin-only endpoints under
- * /api/admin/*, and GET /api/registry/images isn't one of them; flagged as an assumption in the
- * migration report since neither contracts.md nor CLAUDE.md states this access rule explicitly.
+ * Registry images and push credentials. Available to every authenticated user.
  */
 export function ContainerRegistryPage() {
   const { images, status, error } = useRegistryImages()
