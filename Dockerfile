@@ -23,14 +23,8 @@ RUN npm run build
 
 FROM nginx:1.27-alpine AS run
 COPY --from=build /app/dist /usr/share/nginx/html
-# React Router client-side routing: fall back to index.html for unknown paths. Explicit cache
-# headers added 23/09/2026 - without them nginx sends only ETag/Last-Modified (no Cache-Control),
-# which lets browsers apply heuristic caching to index.html itself and keep serving a stale HTML
-# shell (pointing at the PREVIOUS build's hashed JS/CSS filenames) for a while after a redeploy,
-# even across an ordinary reload - a real deploy landed, but the browser never asked for it (traced
-# directly: a bug already fixed in the served bundle was still reproducing in the browser). Vite's
-# content-hashed filenames make the opposite safe: an asset's content never changes without its
-# filename changing, so those can be cached forever.
+# Falls back to index.html for client-side routes. index.html is never cached, so a redeploy is
+# picked up immediately; the content-hashed assets are cached forever.
 RUN printf 'server {\n\
     listen 80;\n\
     server_name _;\n\
