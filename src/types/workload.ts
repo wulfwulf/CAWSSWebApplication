@@ -36,8 +36,7 @@ export interface Workload {
   statusCode: StatusCode
   statusText: string
   createdAt: string
-  /** Only set by GET /api/workloads for an administrator viewing another user's workload
-   * (US 5.1) - null for a user's own workloads, including an admin's own. */
+  /** Only set when an administrator views another user's workload (US 5.1). */
   userEmail?: string | null
   /** When the workload was first observed running; null/absent until then. */
   firstRunningAtUtc?: string | null

@@ -27,8 +27,7 @@ export class ApiError extends Error {
   }
 }
 
-/** ASP.NET Core's 400 ValidationProblem has no `detail`, only a generic title plus per-field
- * `errors` - those messages are what actually tell the user what to fix. */
+/** Per-field messages from an ASP.NET Core 400 ValidationProblem, which has no `detail`. */
 function validationMessages(problem: ProblemDetails | null): string | undefined {
   const messages = Object.values(problem?.errors ?? {}).flat()
   return messages.length > 0 ? messages.join(' ') : undefined
@@ -95,11 +94,7 @@ export const apiClient = {
 
   listWhitelistedEmails: () => request<WhitelistedEmailDto[]>('/api/admin/whitelist'),
 
-  /**
-   * contracts.md does not publish a response body shape for this endpoint, only the request body
-   * ({ "email": "string" }) - callers should refetch the list afterwards rather than rely on the
-   * (untyped) response. Flagged to BackendDeveloper/Architect instead of guessing a DTO.
-   */
+  /** The response body is not specified in contracts.md; callers refetch the list afterwards. */
   addWhitelistedEmail: (email: string) =>
     request<unknown>('/api/admin/whitelist', {
       method: 'POST',
@@ -111,8 +106,7 @@ export const apiClient = {
 
   listRegistryImages: () => request<RegistryImageDto[]>('/api/registry/images'),
 
-  /** KA-04: issues/rotates the caller's own Docker Registry password. The response's `password` is
-   * shown exactly once - the caller must not expect to be able to fetch it again afterwards. */
+  /** KA-04: issues/rotates the caller's Docker Registry password. It can't be fetched again. */
   rotateRegistryCredentials: () =>
     request<RegistryCredentialDto>('/api/registry/credentials', { method: 'POST' }),
 }

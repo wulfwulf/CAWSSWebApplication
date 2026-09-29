@@ -252,10 +252,7 @@ form:not(.workload-form):not(.add-user-form) {
 
 .workload-form fieldset legend {
   grid-column: 1 / -1;
-  /* Browsers cut the fieldset's own background out of the notch a <legend> straddles on the top
-     border by default, so half the label sits on the plain page background instead of the
-     colored box behind it - nudging it down moves the whole legend (border notch included) below
-     that seam, fully inside the fieldset's background. */
+  /* Moves the legend down so it sits fully inside the fieldset's background. */
   margin-top: 8px;
 }
 
@@ -398,7 +395,7 @@ legend {
   padding: 0 var(--space-1);
 }
 
-/* ---------- Status pill (dot + label, per the Figma StatusBadge) ---------- */
+/* ---------- Status pill (dot + label) ---------- */
 
 .status-pill {
   display: inline-flex;
@@ -839,7 +836,7 @@ legend {
   color: var(--color-text-muted);
 }
 
-/* ---------- Workload row chevron (replaces the old expanded-panel "Close" button) ---------- */
+/* ---------- Workload row chevron ---------- */
 
 .workload-row-chevron {
   display: block;
@@ -889,8 +886,7 @@ legend {
   gap: var(--space-3);
 }
 
-/* The original plan once the workload ran past it: kept visible for reference, but muted and
-   struck through so it clearly reads as "didn't hold". */
+/* An overrun original plan: muted and struck through. */
 .execution-plan-panel-superseded {
   color: var(--color-text-muted);
 }
@@ -920,7 +916,7 @@ legend {
   color: var(--color-text-muted);
 }
 
-/* Window chip (Monitor design, 24/09/2026): "26 Sep 2026, 02:00 – 04:15 · 2h 15m" */
+/* Window chip: "26 Sep 2026, 02:00 – 04:15 · 2h 15m" */
 .execution-window-row {
   display: flex;
   align-items: center;
@@ -939,7 +935,7 @@ legend {
   color: var(--color-text-muted);
 }
 
-/* ---------- Run progress / deviation (Monitor design, 24/09/2026) ---------- */
+/* ---------- Run progress / deviation ---------- */
 
 .run-progress,
 .run-deviation {
@@ -1055,7 +1051,7 @@ legend {
   border-color: #e6ce96;
 }
 
-/* ---------- Users (Figma AdminPage) ---------- */
+/* ---------- Users ---------- */
 
 .users-search {
   max-width: 360px;

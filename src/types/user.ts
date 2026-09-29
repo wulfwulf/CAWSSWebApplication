@@ -1,4 +1,4 @@
-/** Matches Backend.Dtos.UserDto exactly (reconciled against the real backend implementation). */
+/** Matches Backend.Dtos.UserDto. */
 export interface UserProfile {
   id: string
   email: string

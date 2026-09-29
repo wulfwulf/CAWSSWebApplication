@@ -11,11 +11,7 @@ interface UseCurrentUserResult {
 }
 
 /**
- * GET /api/me no longer auto-creates a user (contracts.md, revised 15/09/2026) - it denies access
- * when the authenticated Google account isn't whitelisted yet. contracts.md is internally
- * inconsistent about the status code for this case (endpoint table says 404, the Login/whitelist-
- * flow narrative says 403) - both are treated as the same 'pending' state here rather than picking
- * one, and the discrepancy is flagged separately to the architects.
+ * Loads GET /api/me. A 403 or 404 means the account isn't whitelisted yet and is reported as 'pending'.
  */
 export function useCurrentUser(enabled: boolean): UseCurrentUserResult {
   const [user, setUser] = useState<UserProfile | null>(null)

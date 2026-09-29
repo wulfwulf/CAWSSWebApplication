@@ -39,8 +39,7 @@ interface AppShellProps {
 }
 
 /**
- * Top header (brand + user + logout) plus a left icon-only nav rail, replacing the previous
- * single horizontal NavBar. Only rendered once authenticated (App.tsx keeps that gating).
+ * Top header (brand, user, logout) and a left icon nav rail. Only rendered once authenticated.
  */
 export function AppShell({ userEmail, children }: AppShellProps) {
   const { authenticated, isAdmin, logout } = useAuth()

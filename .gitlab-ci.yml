@@ -1,10 +1,6 @@
-# GitLab CI pipeline for web-application (backend-api/docs/architecture/deployment.md is the
-# binding spec, shared across all three repos). CI (lint/build/test/coverage) runs on every push,
-# so problems surface immediately. CD (package) only builds+pushes a Docker image when a semver
-# Git tag (vX.Y.Z) is pushed - AND still requires a manual click in the GitLab UI even then, so
-# tagging a commit never silently publishes an image on its own. This is a deliberate two-factor
-# gate against flooding the Container Registry: you need both the right tag AND a human pressing
-# play. It never touches the deployment server or any production data.
+# GitLab CI pipeline for web-application (backend-api/docs/architecture/deployment.md).
+# lint/build/test/coverage run on every push. `package` builds and pushes an image only for a
+# semver tag (vX.Y.Z) and requires a manual start. The pipeline never deploys.
 
 stages:
   - lint
@@ -36,8 +32,7 @@ test:
   stage: test
   image: ${NODE_IMAGE}
   script:
-    # vite.config.ts's test.coverage config (provider v8) produces text-summary (console),
-    # json-summary + cobertura + html (coverage/) - see the `coverage` stage below.
+    # Coverage reporters are configured in vite.config.ts.
     - npm ci
     - npx vitest run --coverage
   artifacts:
@@ -50,9 +45,7 @@ coverage:
   image: ${NODE_IMAGE}
   needs: ["test"]
   script:
-    # vite.config.ts's coverage.exclude (extends the v8 default excludes) is where files without
-    # meaningful tests belong - e.g. pure type/constant files, generated code. Extend it there, not
-    # here, so the exclusion is visible next to the coverage config it applies to.
+    # Coverage exclusions belong in vite.config.ts's coverage.exclude.
     - >
       node -e "
       const s = require('./coverage/coverage-summary.json').total.lines;
@@ -65,8 +58,7 @@ coverage:
         process.exit(1);
       }
       "
-  # Parsed from the line printed above - drives the coverage % shown on the project/MR badge in
-  # GitLab.
+  # Coverage % for the GitLab badge.
   coverage: '/Total line coverage:\s*\d+\.?\d*%/'
   artifacts:
     paths:
@@ -89,16 +81,13 @@ package:
     DOCKER_TLS_VERIFY: "1"
     DOCKER_CERT_PATH: "$DOCKER_TLS_CERTDIR/client"
   rules:
-    # Semver tags only (deployment.md) - AND manual, so pushing a tag stages the release without
-    # firing it. Ordinary commits to the default branch stop after `coverage` and never reach here.
+    # Semver tags only, and manual.
     - if: '$CI_COMMIT_TAG =~ /^v[0-9]+\.[0-9]+\.[0-9]+$/'
       when: manual
   script:
     - VERSION="${CI_COMMIT_TAG#v}"
     - echo "$CI_REGISTRY_PASSWORD" | docker login "$CI_REGISTRY" -u "$CI_REGISTRY_USER" --password-stdin
-    # VITE_* are baked into the JS bundle at build time (Vite convention, see Dockerfile and
-    # docs/architecture/env-vars.md) - values come from GitLab CI/CD variables configured in
-    # this project's settings (matching the prod deployment's URLs), not from this file.
+    # VITE_* are embedded at build time; the values are GitLab CI/CD variables of this project.
     - >
       docker build
       --build-arg VITE_API_BASE_URL="$VITE_API_BASE_URL"

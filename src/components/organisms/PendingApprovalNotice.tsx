@@ -1,8 +1,5 @@
 /**
- * Shown by the app shell (App.tsx), in place of the normal NavBar + routed page, when
- * GET /api/me denies access because the authenticated Google account isn't whitelisted yet
- * (contracts.md, revised 15/09/2026). Not a page/route of its own - the four-page structure in
- * CLAUDE.md §4 stays intact.
+ * Shown by App.tsx instead of the NavBar and page when the account isn't whitelisted yet.
  */
 export function PendingApprovalNotice() {
   return (

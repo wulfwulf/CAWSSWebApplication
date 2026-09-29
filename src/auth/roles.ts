@@ -1,8 +1,5 @@
 /**
- * `role: administrator` per contracts.md's Keycloak realm-role authorization requirement for
- * admin endpoints ([Authorize(Roles = "administrator")]). Checked client-side here purely so the
- * UI can hide/gate admin-only views (US 5.1, e.g. UserRegisterPage and MonitorPage's cross-user
- * section) — the binding enforcement is always server-side.
+ * Keycloak realm role for administrators. Only used to hide admin views; the server enforces access.
  */
 export const ADMINISTRATOR_ROLE = 'administrator'
 

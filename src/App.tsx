@@ -7,10 +7,8 @@ import { LoginPage } from './pages/LoginPage'
 import './App.css'
 
 /**
- * Gates the whole app shell (AppShell chrome + routed pages) behind GET /api/me, once per
- * authenticated session — not per page, since a not-yet-whitelisted account (contracts.md,
- * revised 15/09/2026) should see the same "pending approval" state regardless of which of the
- * four pages it requested.
+ * Gates the app shell behind GET /api/me, once per session, and shows the pending notice for
+ * accounts that aren't whitelisted.
  */
 function AuthGate() {
   const { initialized, authenticated } = useAuth()

@@ -15,9 +15,7 @@ export function ProtectedRoute({ children }: { children: ReactNode }) {
 }
 
 /**
- * UI-only gate for US 5.1 (hides the admin route/nav entry for non-admins). The real
- * authorization boundary is the backend's [Authorize(Roles = "administrator")] — this never
- * substitutes for it.
+ * Hides admin routes from non-admins (US 5.1). The backend enforces the actual authorization.
  */
 export function AdminRoute({ children }: { children: ReactNode }) {
   const { initialized, authenticated, isAdmin } = useAuth()

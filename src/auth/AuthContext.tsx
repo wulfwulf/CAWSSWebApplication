@@ -18,9 +18,7 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | null>(null)
 
-// keycloak-js must only be initialized once per page load. React 19 StrictMode invokes effects
-// twice in development, so a plain useEffect guard is not enough on its own — this module-level
-// flag survives across that double-invocation.
+// keycloak-js may only be initialized once; this survives StrictMode's double effect invocation.
 let initStarted = false
 
 export function AuthProvider({ children }: { children: ReactNode }) {

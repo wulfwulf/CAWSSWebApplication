@@ -1,6 +1,6 @@
 import type { StatusCode, WorkloadType } from './workload'
 
-/** Matches Backend.Dtos.ActiveWorkloadSummaryDto exactly (reconciled against the real backend implementation). */
+/** Matches Backend.Dtos.ActiveWorkloadSummaryDto. */
 export interface ActiveWorkloadSummary {
   workloadId: string
   userId: string
@@ -14,7 +14,7 @@ export interface ActiveWorkloadSummary {
   deadlineUtc: string
 }
 
-/** Matches Backend.Dtos.AdminExecutionEnvironmentDto exactly. */
+/** Matches Backend.Dtos.AdminExecutionEnvironmentDto. */
 export interface AdminExecutionEnvironmentStatus {
   activeWorkloadCount: number
   totalVCpuAllocated: number

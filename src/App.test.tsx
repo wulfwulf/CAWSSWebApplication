@@ -5,11 +5,7 @@ import App from './App'
 import { useAuth } from './auth/AuthContext'
 import { useCurrentUser } from './hooks/useCurrentUser'
 
-// App.tsx's own job is the AuthGate branching (loading/pending/error/authenticated) and the
-// route table (which page + which of ProtectedRoute/AdminRoute wraps it). Each page already has
-// its own dedicated test file, so they're stubbed out here to keep this file focused on App.tsx's
-// own logic instead of re-testing page internals (and to avoid needing to mock every hook every
-// page transitively calls).
+// Tests AuthGate and the route table; pages are stubbed since they have their own tests.
 vi.mock('./auth/AuthContext', () => ({
   AuthProvider: ({ children }: { children: ReactNode }) => children,
   useAuth: vi.fn(),

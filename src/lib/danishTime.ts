@@ -1,7 +1,6 @@
 /**
- * Every time in the UI is Danish time (Europe/Copenhagen, CET/CEST) - never UTC and never the
- * browser's own zone (decided 24/09/2026), so it reads the same on every machine. The API still
- * speaks UTC ISO strings; conversion happens only here.
+ * All times in the UI are Danish time (Europe/Copenhagen), whatever the browser's zone. The API uses
+ * UTC; conversion happens here.
  */
 export const DANISH_TIME_ZONE = 'Europe/Copenhagen'
 

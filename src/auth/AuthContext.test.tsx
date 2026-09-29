@@ -45,10 +45,7 @@ function Consumer({
   )
 }
 
-// Each test dynamically re-imports './AuthContext' after vi.resetModules() so that the
-// module-level `initStarted` guard (which prevents keycloak-js from being initialized twice
-// under React 19 StrictMode) starts fresh per test, instead of only ever firing once for the
-// whole file.
+// Re-imports './AuthContext' per test so the module-level `initStarted` guard starts fresh.
 beforeEach(() => {
   vi.resetModules()
   keycloakClientMock.token = undefined

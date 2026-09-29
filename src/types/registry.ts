@@ -5,8 +5,7 @@ export interface RegistryImageDto {
 }
 
 /**
- * Matches contracts.md's RegistryCredentialDto (POST /api/registry/credentials, KA-04). `password`
- * is only ever present in this one response - Backend API never stores or re-serves it.
+ * Matches contracts.md's RegistryCredentialDto (KA-04). `password` is only returned here.
  */
 export interface RegistryCredentialDto {
   registryUrl: string

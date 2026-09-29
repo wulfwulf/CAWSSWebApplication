@@ -1,14 +1,12 @@
 :root {
-  /* Brand - "ledger" redesign (UIDesigner pass, 23/09/2026): warm ivory ground + a single ember
-     accent, replacing the earlier navy/blue Figma-reference palette. See
-     docs/design-notes.md for the rationale and the clickable prototype this was built from. */
+  /* Brand: warm ivory ground and a single ember accent (see docs/design-notes.md). */
   --color-primary: #a6501f;
   --color-primary-hover: #8b3f16;
   --color-primary-active: #752f0e;
   --color-primary-soft: #f2e1cc;
   --color-primary-border: #e3c7a0;
 
-  /* Neutrals (warm ink scale, replaces the navy/slate scale) */
+  /* Neutrals (warm ink scale) */
   --color-navy-950: #17130e;
   --color-navy-900: #1b1712;
   --color-navy-800: #221d16;
@@ -50,9 +48,7 @@
   --status-failed-dot: #c24a3c;
   --status-failed-text: #a23327;
 
-  /* Cost pill tiers (atoms/CostPill) - presentational thresholds only; not part of the Estimator
-     algorithm (CLAUDE.md §7). Cheapest reuses the "running" teal, priciest the "failed" red, so
-     the story reads the same way a traffic light does. */
+  /* Cost pill tiers (atoms/CostPill), presentational only. Cheapest is teal, priciest red. */
   --cost-tier-1-bg: #dbeee9;
   --cost-tier-1-text: #0f6b5e;
   --cost-tier-1-border: #b7ddd3;
@@ -66,8 +62,7 @@
   --cost-tier-4-text: #a23327;
   --cost-tier-4-border: #ebbeb6;
 
-  /* Elevation - flatter than the previous pass; cards lean on a hairline border instead of shadow,
-     shadow is reserved for things that float above the page (modals). */
+  /* Elevation: cards use a hairline border; shadow is only for floating elements (modals). */
   --shadow-sm: 0 1px 2px rgba(32, 29, 23, 0.06);
   --shadow-md: 0 4px 10px -2px rgba(32, 29, 23, 0.1), 0 2px 4px -2px rgba(32, 29, 23, 0.06);
   --shadow-lg: 0 24px 48px -16px rgba(32, 29, 23, 0.35);
