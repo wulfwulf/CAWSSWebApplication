@@ -35,9 +35,7 @@ function PlusIcon() {
   )
 }
 
-/** A friendly display name derived from the email's local part - the whitelist only ever stores
- * an email (Keycloak owns the actual account/profile), so this is the closest thing to a "name"
- * available, not a fabricated value. */
+/** Display name derived from the email's local part (the whitelist only stores emails). */
 function deriveDisplayName(email: string): string {
   const local = email.split('@')[0] ?? email
   return local
@@ -137,10 +135,8 @@ function AddUserModal({
   )
 }
 
-/** US 1.1/1.3 - admin whitelists/removes Google emails allowed to use the system, styled as the
- * Figma reference's user-management table. The whitelist API only stores email + createdAt
- * (Keycloak owns accounts/roles), so Name/Role/Active-status are presentational per the reference
- * design rather than real fields - see deriveDisplayName above. */
+/** US 1.1/1.3: administrators add and remove whitelisted emails. Name/Role/Active-status are
+ * presentational; the API only stores email and createdAt. */
 export function WhitelistPanel() {
   const { emails, status, error, addEmail, addStatus, addError, removeEmail, removingEmail } =
     useWhitelist()
