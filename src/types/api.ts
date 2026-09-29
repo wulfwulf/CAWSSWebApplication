@@ -2,7 +2,7 @@ import type { ExecutionPlan } from './executionPlan'
 import type { Workload } from './workload'
 
 /**
- * contracts.md states POST /api/workloads "returnerer WorkloadDto + ExecutionPlanDto (Expected)"
+ * contracts.md states POST /api/workloads "returns WorkloadDto + ExecutionPlanDto (Expected)"
  * but does not publish the exact wrapper shape. Assumed shape — flagged to BackendDeveloper/
  * Architect; adjust here (only) once the real contract is published.
  */
