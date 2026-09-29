@@ -38,16 +38,12 @@ function isPositiveNumber(raw: string): boolean {
   return Number.isFinite(value) && value > 0
 }
 
-/** P.3 (CLAUDE.md §6): "at most 1 GB RAM per workload" - mirrors WorkloadService's server-side cap so
- * the error shows up here instead of only after a round trip to POST /api/workloads. */
+/** P.3: at most 1 GB RAM per workload, same as the server-side cap. */
 const MAX_RAM_MB_PER_WORKLOAD = 1024
 
 /**
- * Pure client-side validation. Mirrors the error scenarios named in FrontendDeveloper.md /
- * BackendDeveloper.md: missing dockerImage, invalid/past deadline. sizeHint stays optional as a
- * whole (CLAUDE.md §7 — a workload must never be rejected for lacking it), but if the user starts
- * filling in one of its fields, both fields for that workloadType are required so we never submit
- * a half-filled sizeHint.
+ * Client-side validation. sizeHint is optional, but once one of its fields is filled in, both fields
+ * for the workloadType are required.
  */
 export function validateWorkloadForm(
   values: WorkloadFormValues,

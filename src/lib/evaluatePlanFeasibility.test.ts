@@ -42,9 +42,7 @@ describe('evaluatePlanFeasibility', () => {
     expect(result.isFeasible).toBe(true)
   })
 
-  // The exact bug report (23/09/2026): a 5-minute job, deadline 12:44, 0 of 5 minutes coverable -
-  // the suggested earliest deadline must never be earlier than (or equal to) the deadline that was
-  // just rejected as infeasible.
+  // A 5-minute job with nothing coverable: the suggestion must be later than the rejected deadline.
   it('suggests a deadline strictly after the submitted deadline when nothing could be scheduled', () => {
     const submittedDeadline = new Date('2026-09-23T12:44:00Z')
     const result = evaluatePlanFeasibility(

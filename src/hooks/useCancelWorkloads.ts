@@ -10,8 +10,7 @@ interface UseCancelWorkloadsResult {
   error: string | null
 }
 
-/** Bulk cancel for the Monitor page's "Cancel selected" button. Each workload is cancelled
- * independently, so one failure (e.g. it finished in the meantime - 409) doesn't block the rest. */
+/** Bulk cancel. Each workload is cancelled independently, so one failure doesn't block the rest. */
 export function useCancelWorkloads(): UseCancelWorkloadsResult {
   const [status, setStatus] = useState<CancelStatus>('idle')
   const [error, setError] = useState<string | null>(null)

@@ -1,10 +1,7 @@
 /**
- * Docker repository name components must match `[a-z0-9]+(?:(?:[._]|__|[-]+)[a-z0-9]+)*` - no `@`,
- * no uppercase. KA-04's registry username is the user's email (RegistryController), which is a
- * valid `docker login` username but not a valid image namespace as-is - confirmed by actually
- * running `docker tag localhost:5000/devuser@dev.test/img:v1` (22/09/2026): "invalid reference
- * format". Only used for the docker tag/push examples in ContainerRegistryPage - `docker login`
- * keeps using the real, unmodified email.
+ * Slugs the registry username (an email) into a valid repository name component, which allows no
+ * `@` or uppercase. Used for docker tag/push; `docker login` uses the email as-is. Must match
+ * RegistryImageOwnership.NamespaceFor in backend-api.
  */
 export function toDockerNamespace(username: string): string {
   const slug = username
@@ -16,10 +13,7 @@ export function toDockerNamespace(username: string): string {
 }
 
 /**
- * `docker tag`/`docker push` take a bare `host[:port]` image reference - confirmed by actually
- * running `docker tag alpine http://localhost:5000/ns/img:v1` (22/09/2026): "invalid reference
- * format". RegistryCredentialDto.registryUrl includes the scheme (e.g. `http://localhost:5000`,
- * needed for `docker login`, which does tolerate it) - this strips it for the tag/push examples.
+ * Strips the scheme from the registry URL, since `docker tag`/`docker push` need a bare `host[:port]`.
  */
 export function toDockerCliHost(registryUrl: string): string {
   return registryUrl.replace(/^[a-z][a-z0-9+.-]*:\/\//i, '')

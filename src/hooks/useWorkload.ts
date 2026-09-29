@@ -21,8 +21,7 @@ export function useWorkload(id: string | undefined): UseWorkloadResult {
       return
     }
     let cancelled = false
-    // A refetch of an already-loaded workload refreshes it in place instead of flashing back to
-    // "loading" (WorkloadDetailPanel refetches periodically while a workload is active).
+    // A refetch refreshes in place instead of showing "loading" again.
     setStatus((current) => (current === 'success' ? current : 'loading'))
     setError(null)
 

@@ -11,7 +11,7 @@ interface UseWorkloadsResult {
   refetch: () => void
 }
 
-/** Lists only the authenticated user's own workloads (SE.1 is enforced server-side by this same call). */
+/** Lists the user's workloads (all workloads for administrators). */
 export function useWorkloads(): UseWorkloadsResult {
   const [workloads, setWorkloads] = useState<Workload[]>([])
   const [status, setStatus] = useState<FetchStatus>('idle')
