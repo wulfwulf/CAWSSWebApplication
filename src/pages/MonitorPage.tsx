@@ -34,11 +34,8 @@ const STATUS_FILTER_LABELS: Record<StatusCode | 'All', string> = {
 }
 
 /**
- * The single merged page for US 2.1-2.4, 3.1-3.3 and 5.1, per CLAUDE.md §4's C4 component
- * diagram: workload list + "new workload" popup + execution plan/detail live here instead of on
- * separate routes. For administrators (US 5.1), the same table simply shows every user's
- * workloads (GET /api/workloads returns all of them, per contracts.md) with an added "User"
- * column, rather than a separate cross-user panel.
+ * Workload list, "new workload" popup and execution plan details (US 2.1-2.4, 3.1-3.3, 5.1).
+ * Administrators see every user's workloads with an extra "User" column.
  */
 export function MonitorPage() {
   const { isAdmin } = useAuth()
@@ -91,16 +88,13 @@ export function MonitorPage() {
     })
   }
 
-  // Starting a workload moves it into an "active" status (scheduled), which is exactly what
-  // AdminEnvironmentPanel counts - without this it shows stale data (e.g. "Active workloads: 0")
-  // until the next full page load, since it has its own independent fetch with no other trigger.
+  // A started workload becomes active, so AdminEnvironmentPanel must refetch.
   function handleWorkloadStarted() {
     refetch()
     refetchEnvironment()
   }
 
-  // Completed/failed workloads have nothing left to cancel (the backend answers 409), so only the
-  // still-cancellable part of the selection is sent.
+  // Only unfinished workloads can be cancelled (the backend answers 409 otherwise).
   const cancellableSelectedIds = workloads
     .filter((workload) => selectedRows.has(workload.id))
     .filter((workload) => workload.statusCode !== 'completed' && workload.statusCode !== 'failed')

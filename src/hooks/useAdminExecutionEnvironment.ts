@@ -11,9 +11,7 @@ interface UseAdminExecutionEnvironmentResult {
 }
 
 /**
- * US 5.1 - cross-user Execution Environment status for MonitorPage's admin-only panel.
- * `enabled` mirrors useCurrentUser's pattern: a non-admin viewer must never call this admin-only
- * endpoint just because MonitorPage mounted, so the fetch only fires once isAdmin is known true.
+ * US 5.1: Execution Environment status for the admin panel. Only fetches when `enabled` (admin).
  */
 export function useAdminExecutionEnvironment(enabled: boolean): UseAdminExecutionEnvironmentResult {
   const [environment, setEnvironment] = useState<AdminExecutionEnvironmentStatus | null>(null)

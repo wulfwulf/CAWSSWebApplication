@@ -24,11 +24,8 @@ interface ActiveWorkloadRow {
 }
 
 /**
- * US 5.1 - cross-user status of the Execution Environment, fed by
- * GET /api/admin/execution-environment. Kept alongside (not instead of) MonitorPage's workload
- * list: that list covers every workload regardless of status but has no owner field, while this
- * panel is the only place an admin sees *who* owns each currently active workload (design-notes.md
- * §2 "Admin cross-user environment status").
+ * US 5.1: Execution Environment status from GET /api/admin/execution-environment, including who
+ * owns each active workload.
  */
 export function AdminEnvironmentPanel({ environment, status, error }: AdminEnvironmentPanelProps) {
   const columns: DataTableColumn<ActiveWorkloadRow>[] = [

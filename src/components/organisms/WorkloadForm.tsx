@@ -23,8 +23,7 @@ import type { ExecutionPlan } from '../../types/executionPlan'
 import type { CreateWorkloadRequest, Workload } from '../../types/workload'
 
 interface WorkloadFormProps {
-  /** Runs Estimator+Scheduler and persists the workload (POST /api/workloads is the only
-   * endpoint that produces a plan - there's no preview-only call, see the phase docs below). */
+  /** Creates the workload and returns its plan (POST /api/workloads). */
   onEstimate: (request: CreateWorkloadRequest) => Promise<CreateWorkloadResponse | null>
   /** Called once the reviewed plan has been confirmed and the workload actually started. */
   onDone: (workload: Workload) => void
@@ -43,23 +42,14 @@ function CheckIcon() {
 }
 
 /**
- * US 2.1-2.4/3.1-3.3, reworked 23/09/2026 (feedback: a plain "Create" button that silently
- * scheduled the workload gave no chance to review the plan first, and a separate later
- * "Start workload" step made the create/start relationship confusing). Now a three-phase flow in
- * one modal:
+ * US 2.1-2.4/3.1-3.3: three-phase flow in one modal.
  *
- * 1. **form** - the fields, as before. Its submit button is labelled "Estimate", not "Create": it
- *    calls `onEstimate`, i.e. POST /api/workloads, which is also the only way to get a plan back
- *    (contracts.md: "runs Estimator+Scheduler synchronously" - there's no separate preview endpoint).
- *    That means the workload IS persisted at this point, in "created" status - see the note above
- *    the "Edit" button below for what that implies.
- * 2. **review** - the returned plan (runtime, cost, windows), with an explicit warning and a
- *    suggested earliest deadline when the plan can't actually cover the full estimated runtime
- *    before the deadline chosen in step 1 (see `lib/evaluatePlanFeasibility.ts`) - "Confirm &
- *    start" is disabled in that case. "Edit" goes back to the form with every field still filled in.
- * 3. **started** - shown after "Confirm & start" succeeds (POST /api/workloads/{id}/start),
- *    instead of just closing the modal - same reasoning as WorkloadDetailPanel's confirm dialog:
- *    a silent close leaves room to wonder whether it actually worked.
+ * 1. **form** - "Estimate" calls `onEstimate` (POST /api/workloads), which persists the workload in
+ *    "created" status and returns its plan.
+ * 2. **review** - the plan (runtime, cost, windows). If it can't cover the runtime before the deadline,
+ *    a warning and a suggested deadline are shown and "Confirm & start" is disabled. "Edit" returns
+ *    to the filled-in form.
+ * 3. **started** - confirmation after "Confirm & start" (POST /api/workloads/{id}/start) succeeds.
  */
 export function WorkloadForm({ onEstimate, onDone, onCancel, isEstimating = false, estimateError }: WorkloadFormProps) {
   const [values, setValues] = useState<WorkloadFormValues>(EMPTY_WORKLOAD_FORM_VALUES)
@@ -67,9 +57,7 @@ export function WorkloadForm({ onEstimate, onDone, onCancel, isEstimating = fals
   const [phase, setPhase] = useState<'form' | 'review' | 'started'>('form')
   const [createdWorkload, setCreatedWorkload] = useState<Workload | null>(null)
   const [plan, setPlan] = useState<ExecutionPlan | null>(null)
-  /** Computed once, the moment the plan comes back, from the deadline actually submitted - never
-   * from Date.now(), which drifts and can produce a "suggested" deadline earlier than the one just
-   * rejected (see evaluatePlanFeasibility.ts's doc comment for the exact bug this replaced). */
+  /** Computed once when the plan arrives, from the submitted deadline. */
   const [feasibility, setFeasibility] = useState<PlanFeasibility | null>(null)
   const { start, status: startStatus, error: startError } = useStartWorkload()
 
