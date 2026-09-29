@@ -50,7 +50,7 @@ function CheckIcon() {
  *
  * 1. **form** - the fields, as before. Its submit button is labelled "Estimate", not "Create": it
  *    calls `onEstimate`, i.e. POST /api/workloads, which is also the only way to get a plan back
- *    (contracts.md: "kører Estimator+Scheduler synkront" - there's no separate preview endpoint).
+ *    (contracts.md: "runs Estimator+Scheduler synchronously" - there's no separate preview endpoint).
  *    That means the workload IS persisted at this point, in "created" status - see the note above
  *    the "Edit" button below for what that implies.
  * 2. **review** - the returned plan (runtime, cost, windows), with an explicit warning and a
