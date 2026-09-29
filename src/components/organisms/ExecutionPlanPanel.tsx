@@ -14,15 +14,14 @@ function formatRuntime(minutes: number): string {
 
 interface ExecutionPlanPanelProps {
   executionPlan: ExecutionPlan
-  /** Rendered between the summary sentence and the windows, as in the Monitor design: the progress
-   * block for a started workload, or the deviation card under an Actual run. */
+  /** Rendered between the summary and the windows: progress for a started workload, or the
+   * deviation card for an Actual run. */
   details?: ReactNode
   /** An Expected plan the backend re-estimated because the workload ran past its planned windows. */
   revised?: boolean
   /** The ORIGINAL plan, shown for reference above a revised estimate or an Actual run. */
   original?: boolean
-  /** With `original`: the workload ran past this plan, so it didn't hold - runtime and windows are
-   * struck through. */
+  /** With `original`: the workload overran this plan, so runtime and windows are struck through. */
   superseded?: boolean
 }
 

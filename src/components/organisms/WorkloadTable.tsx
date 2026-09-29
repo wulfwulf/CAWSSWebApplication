@@ -5,9 +5,7 @@ import { StatusPill } from '../atoms/StatusPill'
 import { DataTable } from './DataTable'
 import type { DataTableColumn } from './DataTable'
 
-/** Points down when a row is collapsed, flips to point up when its detail panel is expanded -
- * the only affordance for expanding/collapsing a row (there is no separate "Close" button inside
- * the expanded panel; clicking the row again collapses it, same as clicking it open). */
+/** Points down when a row is collapsed and up when it is expanded. Clicking the row toggles it. */
 function ChevronIcon({ expanded }: { expanded: boolean }) {
   return (
     <svg
@@ -36,8 +34,7 @@ interface WorkloadTableProps {
   selected: Set<string>
   onSelectAll: (all: boolean) => void
   onSelectRow: (id: string) => void
-  /** Adds a "User" column - GET /api/workloads returns every user's workloads to an
-   * administrator (US 5.1), so the table needs to show whose is whose. */
+  /** Adds a "User" column, for administrators who see every user's workloads (US 5.1). */
   showOwner?: boolean
   currentUserEmail?: string | null
   /** Id of the workload whose specs/execution plan are expanded inline beneath its row. */
@@ -45,13 +42,8 @@ interface WorkloadTableProps {
   renderExpanded?: (workload: Workload) => ReactNode
 }
 
-/** Table view of the workload list (UIDesigner visual redesign, 23/09/2026 - see
- * docs/design-notes.md). Drops the earlier "Est. Price"/"Scheduled" columns and the logs/retry
- * row actions from the first Figma-reference pass: GET /api/workloads never populated either
- * (both always rendered "—"/nothing wired up), and showing a column or button with no real data
- * or endpoint behind it is worse than not showing it - flagged for architect sign-off rather than
- * silently dropped. A trailing chevron replaces the removed "Close" button in the expanded panel:
- * clicking the row toggles it open/closed either way, so the icon is a pure affordance. */
+/** Table view of the workload list (see docs/design-notes.md). Clicking a row expands or
+ * collapses its detail panel. */
 export function WorkloadTable({
   workloads,
   loading,

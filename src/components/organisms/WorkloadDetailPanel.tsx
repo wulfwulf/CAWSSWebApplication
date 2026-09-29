@@ -10,25 +10,13 @@ interface WorkloadDetailPanelProps {
   workloadId: string
 }
 
-/** While a workload is in flight, how often its status/plans are refetched and its progress
- * recomputed (the Execution Controller reports progress about once a minute while it overruns). */
+/** Refetch interval for an active workload's status, plans and progress. */
 const REFRESH_INTERVAL_MS = 30_000
 
 /**
- * Rendered as an inline dropdown directly beneath the selected row in WorkloadTable (via
- * DataTable's expanded-row slot). UIDesigner visual redesign (23/09/2026, see
- * docs/design-notes.md): no longer repeats Docker Image/Type/Resources/Deadline/Status - the row
- * directly above already shows all of those. There is likewise no "Close" button here -
- * WorkloadTable's row (via its trailing chevron) is the only expand/collapse control.
- *
- * No "Start workload" button either (removed 23/09/2026, redundant): the Create Workload flow
- * (WorkloadForm) estimates AND starts a workload in one confirm step. The one gap that reopens: a
- * workload left in "created" via WorkloadForm's "Edit" step has no way to start from here.
- *
- * Plan section per the Monitor design (24/09/2026): the latest plan (the Actual run once completed,
- * the revised estimate if it overran, else the Expected plan), with a progress block for a started
- * workload, a "not started yet" note before that, and - under an Actual run - how it deviated from
- * the plan it was started with.
+ * Details shown beneath an expanded row in WorkloadTable. Shows the latest plan (the Actual run,
+ * a revised estimate, or the Expected plan), progress or a "not started yet" note, and for an Actual
+ * run its deviation from the original plan.
  */
 export function WorkloadDetailPanel({ workloadId }: WorkloadDetailPanelProps) {
   const { workload, status, error, refetch: refetchWorkload } = useWorkload(workloadId)
@@ -54,8 +42,7 @@ export function WorkloadDetailPanel({ workloadId }: WorkloadDetailPanelProps) {
   const expected = expectedPlans(plans)
   const shownPlan = actual ?? expected[expected.length - 1]
   const revised = !actual && isRevised(plans)
-  // The plan the workload was started with stays visible once something replaces it (a revised
-  // estimate or the Actual run) - struck through when the workload ran past it.
+  // The original plan stays visible once replaced; struck through when the workload overran it.
   const originalPlan = expected[0]
   const showOriginal = originalPlan !== undefined && shownPlan !== originalPlan
   const originalSuperseded = isRevised(plans)
@@ -84,9 +71,7 @@ export function WorkloadDetailPanel({ workloadId }: WorkloadDetailPanelProps) {
 
       {status === 'success' && workload ? (
         <>
-          {/* Only the reason a workload failed or was cancelled ("Cancelled by user", "Container exited
-              with code 1") - the row above just shows the status pill. For a running workload the
-              progress block and revised estimate below already say everything the status text would. */}
+          {/* The reason a workload failed or was cancelled. */}
           {workload.statusCode === 'failed' && workload.statusText ? (
             <p className="workload-status-text">{workload.statusText}</p>
           ) : null}

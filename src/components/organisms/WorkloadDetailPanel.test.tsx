@@ -60,9 +60,6 @@ function withPlans(plans: ExecutionPlan[]) {
   return { plans, status: 'success', error: null, refetch: vi.fn() } as ReturnType<typeof useExecutionPlans>
 }
 
-// No "Start workload" button here anymore (removed 23/09/2026, redundant): WorkloadForm's Create
-// Workload flow now estimates AND starts a workload in one confirm step, so this panel - reached by
-// expanding an already-listed row - has nothing left to start. See its own doc comment.
 describe('WorkloadDetailPanel', () => {
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['Date'] })
@@ -91,8 +88,7 @@ describe('WorkloadDetailPanel', () => {
 
     expect(screen.getByText('Execution Plan')).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Expected plan' })).toBeInTheDocument()
-    // Docker image / type / resources / status are already columns on the row this panel expands
-    // beneath (WorkloadTable) - repeating them here was flagged as duplicate data and removed.
+    // These are shown as columns on the row above, not in the panel.
     expect(screen.queryByText('registry/img:tag')).not.toBeInTheDocument()
     expect(screen.queryByText('AI Training')).not.toBeInTheDocument()
   })

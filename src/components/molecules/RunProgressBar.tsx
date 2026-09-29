@@ -1,8 +1,8 @@
 import type { StatusCode } from '../../types/workload'
 import type { RunProgress } from '../../lib/runProgress'
 
-/** "Progress" block from the Monitor design: label + percentage, a bar in the status color, and a
- * one-line explanation underneath. Without a percentage (a failed run) only the explanation shows. */
+/** Label, percentage, a bar in the status color and an explanation. Without a percentage (a failed
+ * run) only the explanation shows. */
 export function RunProgressBar({ progress, statusCode }: { progress: RunProgress; statusCode: StatusCode }) {
   return (
     <div className="run-progress">

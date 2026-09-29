@@ -10,16 +10,8 @@ interface DockerImagePickerProps {
 }
 
 /**
- * Bug found 23/09/2026: a workload started with an image picked here used to fail immediately
- * (DockerWorkloadExecutor.StartAsync -> DockerImageNotFoundException). Root cause, confirmed
- * against `docker images` on the host: `docker push` tags an image locally as
- * `<registry-host>/<repository>:<tag>` (e.g. `localhost:5000/devuser-dev.test/testimg:v1`), but
- * RegistryImageDto only ever returns the bare `repository` (Docker Distribution's catalog API has
- * no concept of "its own public host") - options built from `repository:tag` alone therefore never
- * matched any image Docker Engine actually had, and CreateContainerAsync doesn't pull automatically
- * (it isn't `docker run` - see execution-controller/.../DockerWorkloadExecutor.cs). Prefixing with
- * the same registry host `ContainerRegistryPage`'s push instructions already use fixes it: the
- * resulting reference matches exactly what was pushed, so it resolves locally with no pull needed.
+ * Registry host prefixed to image options, so the reference matches what `docker push` tagged
+ * (`<registry-host>/<repository>:<tag>`). The Execution Controller doesn't pull images itself.
  */
 const REGISTRY_HOST = import.meta.env.VITE_DOCKER_REGISTRY_PUBLIC_URL
   ? toDockerCliHost(import.meta.env.VITE_DOCKER_REGISTRY_PUBLIC_URL)
@@ -37,12 +29,8 @@ function buildOptions(images: { repository: string; tags: string[] }[]): string[
 }
 
 /**
- * Docker image field for WorkloadForm - a searchable combobox over the images already pushed to
- * this system's Docker Registry (GET /api/registry/images), instead of a plain free-text input,
- * so picking one doesn't mean retyping/copy-pasting a full "repository:tag" reference by hand.
- * Stays a real text input underneath (not a hard-locked <select>): the registry list is a set of
- * suggestions, not the only value the field can ever hold - if it's empty, still loading, or the
- * fetch fails, typing a value directly still works exactly as it did before.
+ * Docker image field for WorkloadForm: a text input with suggestions from the registry
+ * (GET /api/registry/images). Any value can still be typed.
  */
 export function DockerImagePicker({ id, value, onChange, hasError = false }: DockerImagePickerProps) {
   const { images, status, error } = useRegistryImages()

@@ -23,9 +23,7 @@ function mockImages(overrides: Partial<ReturnType<typeof useRegistryImages>> = {
   })
 }
 
-/** DockerImagePicker is fully controlled (no internal text state) - a real onChange->value round
- * trip is needed for `user.type` to accumulate text the way it does inside the real WorkloadForm,
- * rather than the DOM value getting reset to a fixed prop after every keystroke. */
+/** Holds the value in state, since DockerImagePicker is fully controlled. */
 function ControlledPicker({ onChange }: { onChange: (value: string) => void }) {
   const [value, setValue] = useState('')
   return (
@@ -48,9 +46,7 @@ describe('DockerImagePicker', () => {
 
     await user.click(screen.getByRole('combobox'))
 
-    // Prefixed with the registry host (VITE_DOCKER_REGISTRY_PUBLIC_URL) - must match exactly what
-    // `docker push` tagged the image as locally, or starting a workload with it fails immediately
-    // (DockerImageNotFoundException, see the comment above REGISTRY_HOST in the component).
+    // Prefixed with the registry host (VITE_DOCKER_REGISTRY_PUBLIC_URL).
     expect(screen.getByRole('option', { name: 'localhost:5000/team/ml-train:latest' })).toBeInTheDocument()
     expect(screen.getByRole('option', { name: 'localhost:5000/team/ml-train:v2' })).toBeInTheDocument()
     expect(screen.getByRole('option', { name: 'localhost:5000/team/renderer:v1' })).toBeInTheDocument()

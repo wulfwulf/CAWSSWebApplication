@@ -17,7 +17,7 @@ export function ExecutionWindowRow({ window, struckThrough = false }: { window: 
 
   return (
     <li className={['execution-window-row', struckThrough ? 'execution-window-row-struck' : ''].join(' ').trim()}>
-      {/* <del> so assistive tech also announces the window as no longer valid, not just the visual line */}
+      {/* <del> so assistive tech also announces the window as invalid */}
       {struckThrough ? <del>{content}</del> : content}
     </li>
   )
