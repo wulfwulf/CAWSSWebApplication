@@ -38,7 +38,7 @@ function isPositiveNumber(raw: string): boolean {
   return Number.isFinite(value) && value > 0
 }
 
-/** P.3 (CLAUDE.md §6): "maks. 1 GB RAM pr. workload" - mirrors WorkloadService's server-side cap so
+/** P.3 (CLAUDE.md §6): "at most 1 GB RAM per workload" - mirrors WorkloadService's server-side cap so
  * the error shows up here instead of only after a round trip to POST /api/workloads. */
 const MAX_RAM_MB_PER_WORKLOAD = 1024
 
