@@ -69,7 +69,7 @@ inside one modal:
 
 1. **form** (unchanged fields) — its submit button is now labelled "Estimate", not "Create
    Workload". Under the hood it's still the same `POST /api/workloads` call: contracts.md states
-   that endpoint "kører Estimator+Scheduler synkront" and returns the plan directly — there's no
+   that endpoint "runs Estimator+Scheduler synchronously" and returns the plan directly — there's no
    separate preview-only endpoint, so this step DOES persist the workload (in `created` status),
    even though from the user's side it reads as "get an estimate."
 2. **review** — the plan comes back inline in the same modal (`ExecutionPlanPanel`, reused as-is).

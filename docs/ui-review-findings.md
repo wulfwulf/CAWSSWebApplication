@@ -1,57 +1,58 @@
-# UI-funktionalitet til gennemgang — fundet ved MVP-gap-analyse (22/09/2026)
+# UI functionality for review — found in the MVP gap analysis (22/09/2026)
 
-Ikke en aktiv arbejdsliste — dokumenteret her på samme måde som `backend-api/docs/architecture/backlog.md`,
-så disse punkter ikke går tabt, men afventer human-arkitekternes prioritering (CLAUDE.md §10 punkt 8:
-scope er alene arkitekternes beslutning). Fundet under en kodebaseret MVP-gap-analyse (ikke kun
-`design-notes.md`s beskrevne hensigt) — hvert punkt er verificeret direkte i `src/`.
+Not an active work list — documented here in the same way as `backend-api/docs/architecture/backlog.md`,
+so these items are not lost, but they await the human architects' prioritization (CLAUDE.md §10 point 8:
+scope is solely the architects' decision). Found during a code-based MVP gap analysis (not just
+`design-notes.md`'s described intent) — each item has been verified directly in `src/`.
 
-## 1. [LUKKET 22/09/2026] `AdminEnvironmentPanel` er bygget, men aldrig koblet til noget (US 5.1)
+## 1. [CLOSED 22/09/2026] `AdminEnvironmentPanel` is built, but never connected to anything (US 5.1)
 
-`design-notes.md` §MonitorPage beskriver eksplicit en "Admin cross-user environment status"-sektion
-drevet af `GET /api/admin/execution-environment`, og `apiClient.getAdminExecutionEnvironment()`
-(`src/api/client.ts`) fandtes allerede, men ingen `AdminEnvironmentPanel`-komponent eksisterede
-(tidligere reviews antog fejlagtigt den lå ubrugt et sted — den var reelt aldrig bygget). Løst: ny
-`AdminEnvironmentPanel`-organism + `useAdminExecutionEnvironment`-hook, komponeret ind i `MonitorPage`
-som en ekstra sektion nedenunder workload-listen, kun for `isAdmin`. Hooken tager et `enabled`-flag
-(samme mønster som `useCurrentUser`), så en almindelig bruger aldrig kalder admin-endpointet. Se
+`design-notes.md` §MonitorPage explicitly describes an "Admin cross-user environment status" section
+driven by `GET /api/admin/execution-environment`, and `apiClient.getAdminExecutionEnvironment()`
+(`src/api/client.ts`) already existed, but no `AdminEnvironmentPanel` component existed (earlier reviews
+wrongly assumed it was lying unused somewhere — it had in fact never been built). Solved: a new
+`AdminEnvironmentPanel` organism + `useAdminExecutionEnvironment` hook, composed into `MonitorPage` as an
+extra section below the workload list, only for `isAdmin`. The hook takes an `enabled` flag (the same
+pattern as `useCurrentUser`), so a regular user never calls the admin endpoint. See
 `AdminEnvironmentPanel.tsx`/`.test.tsx`, `useAdminExecutionEnvironment.ts`/`.test.tsx`.
 
-## 2. [LUKKET 22/09/2026] `ContainerRegistryPage` mangler reel per-bruger credential-udstedelse (KA-04, frontend-halvdel)
+## 2. [CLOSED 22/09/2026] `ContainerRegistryPage` lacks real per-user credential issuing (KA-04, frontend half)
 
-"Register Image"-modalen viste kun statiske `docker push`-instruktioner mod en placeholder-hostname
-(`registry.example.com`) — intet kald til backend-endpointet for at hente en rigtig registry-URL eller
-et per-bruger password, selvom backend-halvdelen (`POST /api/registry/credentials`) allerede fandtes og
-virkede. Løst: ny `useRegistryCredentials`-hook + `apiClient.rotateRegistryCredentials()` kalder
-endpointet; modalen viser nu en "Generate credentials"-knap, der henter et rigtigt
-(registryUrl, username, password)-sæt fra backend og bruger det i `docker login`/`tag`/`push`-
-kommandoerne i stedet for placeholderen. Passwordet vises kun i selve responsen (ikke gemt i state
-efter en refresh), med en tydelig "won't be shown again"-note, i tråd med CLAUDE.md §8/KA-04. Se
-`useRegistryCredentials.ts`/`.test.tsx` og `ContainerRegistryPage.tsx`/`.test.tsx`.
+The "Register Image" modal only showed static `docker push` instructions against a placeholder hostname
+(`registry.example.com`) — no call to the backend endpoint to fetch a real registry URL or a per-user
+password, even though the backend half (`POST /api/registry/credentials`) already existed and worked.
+Solved: a new `useRegistryCredentials` hook + `apiClient.rotateRegistryCredentials()` call the endpoint;
+the modal now shows a "Generate credentials" button that fetches a real (registryUrl, username, password)
+set from the backend and uses it in the `docker login`/`tag`/`push` commands instead of the placeholder.
+The password is only shown in the response itself (not kept in state after a refresh), with a clear
+"won't be shown again" note, in line with CLAUDE.md §8/KA-04. See
+`useRegistryCredentials.ts`/`.test.tsx` and `ContainerRegistryPage.tsx`/`.test.tsx`.
 
-## 3. Kosmetiske placeholder-felter uden data
+## 3. Cosmetic placeholder fields without data
 
-Ingen af disse er forkert funktionalitet — de er permanente "—"-streger, der aldrig er koblet til rigtige
-data:
-- `WorkloadDetailPanel.tsx` — "Est. Price"-feltet (duplikat af værdien, der allerede vises i
-  `ExecutionPlanPanel` nedenunder, men efterladt tomt her) og "Scheduled"-feltet.
-- `MonitorPage.tsx` — "Next cost recalculation: —" og "Total est. cost today: —".
-- `ContainerRegistryPage.tsx` — opsummeringsstatistik ("Valid/Validating/Invalid/Total size: —").
+None of these is incorrect functionality — they are permanent "—" dashes that have never been connected
+to real data:
+- `WorkloadDetailPanel.tsx` — the "Est. Price" field (a duplicate of the value already shown in
+  `ExecutionPlanPanel` below, but left empty here) and the "Scheduled" field.
+- `MonitorPage.tsx` — "Next cost recalculation: —" and "Total est. cost today: —".
+- `ContainerRegistryPage.tsx` — summary statistics ("Valid/Validating/Invalid/Total size: —").
 
-**Forslag**: enten fjern felterne (hvis de ikke er del af MVP-scope) eller kobl dem til rigtige data —
-arkitektbeslutning, ikke noget en agent bør fjerne/tilføje på egen hånd (CLAUDE.md §10 punkt 8).
+**Proposal**: either remove the fields (if they are not part of the MVP scope) or connect them to real
+data — an architect decision, not something an agent should remove/add on its own (CLAUDE.md §10
+point 8).
 
-## 4. US 3.3 ("forklar" køretid) er tyndt i UI'et, fordi backend kun leverer én linje
+## 4. US 3.3 ("explain" the runtime) is thin in the UI, because the backend only delivers one line
 
-Backend returnerer i dag kun `StatusText` ("Estimated via {method} ({N} historical samples)") — ingen
-struktureret breakdown (fx hvilken rate/median/formel der indgik). `ExecutionPlanPanel` viser denne linje
-pænt, men kan naturligvis ikke vise mere, end backend leverer. Hænger sammen med
-`backend-api/docs/architecture/backlog.md` — nævnes her, fordi det er en UI-synlig konsekvens, selvom
-roden er et backend-spørgsmål (skal Estimatoren/Scheduler-komponenten udvide `ExecutionPlanDto` med en
-struktureret forklaring? — CLAUDE.md §10 punkt 2 kræver arkitektgodkendelse for at røre Estimator/
-Scheduler-outputtets form).
+The backend today only returns `StatusText` ("Estimated via {method} ({N} historical samples)") — no
+structured breakdown (e.g. which rate/median/formula went into it). `ExecutionPlanPanel` shows this line
+nicely, but naturally cannot show more than the backend delivers. Related to
+`backend-api/docs/architecture/backlog.md` — mentioned here because it is a UI-visible consequence, even
+though the root is a backend question (should the Estimator/Scheduler component extend `ExecutionPlanDto`
+with a structured explanation? — CLAUDE.md §10 point 2 requires architect approval to touch the shape of
+the Estimator/Scheduler output).
 
-## Ikke inkluderet her
+## Not included here
 
-Ting der er reelt implementeret og fungerer korrekt er udeladt — se den fulde MVP-gap-analyse fra
-22/09/2026 (samtalehistorik) for den positive liste (login, workload-oprettelse, execution-plan-visning,
-rollebaseret adgang, osv.).
+Things that are actually implemented and work correctly are left out — see the full MVP gap analysis from
+22/09/2026 (conversation history) for the positive list (login, workload creation, execution plan
+display, role-based access, etc.).
