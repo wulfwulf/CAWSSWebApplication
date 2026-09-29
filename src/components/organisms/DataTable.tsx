@@ -16,11 +16,11 @@ interface DataTableProps<T extends { id: string }> {
   loading?: boolean
   onRowClick?: (row: T) => void
   selectedRowId?: string | null
-  /** Checkbox multi-select column, per the Figma reference's DataTable. */
+  /** Checkbox multi-select column. */
   selected?: Set<string>
   onSelectAll?: (all: boolean) => void
   onSelectRow?: (id: string) => void
-  /** Trailing actions column, per the Figma reference's DataTable. */
+  /** Trailing actions column. */
   actions?: (row: T) => ReactNode
   /** Row whose details are expanded inline directly beneath it, instead of in a separate panel. */
   expandedRowId?: string | null
@@ -48,8 +48,7 @@ function EmptyIcon() {
   )
 }
 
-/** Generic sortable table shell, ported from the Figma reference's DataTable - including its
- * checkbox multi-select column and trailing actions column, both opt-in via props. */
+/** Generic sortable table with optional multi-select and actions columns. */
 export function DataTable<T extends { id: string }>({
   columns,
   rows,

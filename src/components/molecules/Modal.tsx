@@ -8,9 +8,7 @@ interface ModalProps {
 }
 
 /**
- * Minimal modal built from plain React/CSS (no dialog/modal library - not part of the approved
- * dependency list in CLAUDE.md §2). Used by MonitorPage to host the "new workload" form in a
- * popup instead of a dedicated route.
+ * Minimal modal in plain React/CSS. Hosts the "new workload" form on MonitorPage.
  */
 export function Modal({ title, onClose, children }: ModalProps) {
   useEffect(() => {

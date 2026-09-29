@@ -1,5 +1,4 @@
-/** Presentational tiers only (ported from the Figma reference) - not part of the Estimator
- * algorithm (CLAUDE.md §7), which owns expectedPriceDkk's actual computation. */
+/** Presentational cost tiers only. */
 function costTierClass(valueDkk: number): string {
   if (valueDkk < 1.0) return 'cost-pill cost-tier-1'
   if (valueDkk < 3.0) return 'cost-pill cost-tier-2'
