@@ -1,0 +1,116 @@
+import { act, renderHook, waitFor } from '@testing-library/react'
+import { describe, expect, it, vi } from 'vitest'
+import { ApiError, apiClient } from '../api/client'
+import { useWhitelist } from './useWhitelist'
+import type { WhitelistedEmailDto } from '../types/whitelist'
+
+vi.mock('../api/client', async () => {
+  const actual = await vi.importActual<typeof import('../api/client')>('../api/client')
+  return {
+    ...actual,
+    apiClient: {
+      listWhitelistedEmails: vi.fn(),
+      addWhitelistedEmail: vi.fn(),
+      removeWhitelistedEmail: vi.fn(),
+    },
+  }
+})
+
+const emails: WhitelistedEmailDto[] = [
+  { email: 'a@example.com', addedByAdminUserId: 'admin', createdAt: '2026-09-10T10:00:00Z' },
+]
+
+describe('useWhitelist (US 1.1/1.3)', () => {
+  it('loads the whitelist on mount', async () => {
+    vi.mocked(apiClient.listWhitelistedEmails).mockResolvedValue(emails)
+
+    const { result } = renderHook(() => useWhitelist())
+    expect(result.current.status).toBe('loading')
+
+    await waitFor(() => expect(result.current.status).toBe('success'))
+    expect(result.current.emails).toEqual(emails)
+  })
+
+  it('surfaces a list error', async () => {
+    vi.mocked(apiClient.listWhitelistedEmails).mockRejectedValue(new Error('cannot load'))
+
+    const { result } = renderHook(() => useWhitelist())
+
+    await waitFor(() => expect(result.current.status).toBe('error'))
+    expect(result.current.error).toBe('cannot load')
+  })
+
+  it('addEmail() succeeds, refetches the list, and returns true', async () => {
+    vi.mocked(apiClient.listWhitelistedEmails).mockResolvedValue([])
+    vi.mocked(apiClient.addWhitelistedEmail).mockResolvedValue(undefined)
+
+    const { result } = renderHook(() => useWhitelist())
+    await waitFor(() => expect(result.current.status).toBe('success'))
+
+    vi.mocked(apiClient.listWhitelistedEmails).mockResolvedValue(emails)
+
+    let added = false
+    await act(async () => {
+      added = await result.current.addEmail('a@example.com')
+    })
+
+    expect(added).toBe(true)
+    expect(apiClient.addWhitelistedEmail).toHaveBeenCalledWith('a@example.com')
+    await waitFor(() => expect(result.current.emails).toEqual(emails))
+  })
+
+  it('addEmail() surfaces an ApiError message and returns false', async () => {
+    vi.mocked(apiClient.listWhitelistedEmails).mockResolvedValue([])
+    vi.mocked(apiClient.addWhitelistedEmail).mockRejectedValue(
+      new ApiError(409, { title: 'already whitelisted' }),
+    )
+
+    const { result } = renderHook(() => useWhitelist())
+    await waitFor(() => expect(result.current.status).toBe('success'))
+
+    let added = true
+    await act(async () => {
+      added = await result.current.addEmail('dup@example.com')
+    })
+
+    expect(added).toBe(false)
+    expect(result.current.addStatus).toBe('error')
+    expect(result.current.addError).toBe('already whitelisted')
+  })
+
+  it('removeEmail() succeeds, refetches, and clears removingEmail', async () => {
+    vi.mocked(apiClient.listWhitelistedEmails).mockResolvedValue(emails)
+    vi.mocked(apiClient.removeWhitelistedEmail).mockResolvedValue(undefined)
+
+    const { result } = renderHook(() => useWhitelist())
+    await waitFor(() => expect(result.current.status).toBe('success'))
+
+    vi.mocked(apiClient.listWhitelistedEmails).mockResolvedValue([])
+
+    let removed = false
+    await act(async () => {
+      removed = await result.current.removeEmail('a@example.com')
+    })
+
+    expect(removed).toBe(true)
+    expect(apiClient.removeWhitelistedEmail).toHaveBeenCalledWith('a@example.com')
+    expect(result.current.removingEmail).toBeNull()
+  })
+
+  it('removeEmail() surfaces a generic message for a non-ApiError failure and returns false', async () => {
+    vi.mocked(apiClient.listWhitelistedEmails).mockResolvedValue(emails)
+    vi.mocked(apiClient.removeWhitelistedEmail).mockRejectedValue(new Error('cannot remove'))
+
+    const { result } = renderHook(() => useWhitelist())
+    await waitFor(() => expect(result.current.status).toBe('success'))
+
+    let removed = true
+    await act(async () => {
+      removed = await result.current.removeEmail('a@example.com')
+    })
+
+    expect(removed).toBe(false)
+    expect(result.current.removeError).toBe('Could not remove email.')
+    expect(result.current.removingEmail).toBeNull()
+  })
+})

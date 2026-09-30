@@ -1,11 +1,13 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { AuthProvider, useAuth } from './auth/AuthContext'
-import { ProtectedRoute } from './auth/ProtectedRoute'
+import { AdminRoute, ProtectedRoute } from './auth/ProtectedRoute'
 import { AppShell } from './components/organisms/AppShell'
 import { PendingApprovalNotice } from './components/organisms/PendingApprovalNotice'
 import { useCurrentUser } from './hooks/useCurrentUser'
 import { LoginPage } from './pages/LoginPage'
 import { MonitorPage } from './pages/MonitorPage'
+import { UserRegisterPage } from './pages/UserRegisterPage'
+import { ContainerRegistryPage } from './pages/ContainerRegistryPage'
 import './App.css'
 
 /**
@@ -50,6 +52,22 @@ function AuthGate() {
           element={
             <ProtectedRoute>
               <MonitorPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/users"
+          element={
+            <AdminRoute>
+              <UserRegisterPage />
+            </AdminRoute>
+          }
+        />
+        <Route
+          path="/registry"
+          element={
+            <ProtectedRoute>
+              <ContainerRegistryPage />
             </ProtectedRoute>
           }
         />

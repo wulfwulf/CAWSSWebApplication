@@ -13,6 +13,10 @@ vi.mock('./auth/AuthContext', () => ({
 vi.mock('./hooks/useCurrentUser', () => ({ useCurrentUser: vi.fn() }))
 vi.mock('./pages/LoginPage', () => ({ LoginPage: () => <div>login-page-stub</div> }))
 vi.mock('./pages/MonitorPage', () => ({ MonitorPage: () => <div>monitor-page-stub</div> }))
+vi.mock('./pages/UserRegisterPage', () => ({ UserRegisterPage: () => <div>user-register-page-stub</div> }))
+vi.mock('./pages/ContainerRegistryPage', () => ({
+  ContainerRegistryPage: () => <div>registry-page-stub</div>,
+}))
 
 function setPath(path: string) {
   window.history.pushState({}, '', path)
@@ -92,6 +96,36 @@ describe('App (AuthGate branching + route table)', () => {
     render(<App />)
 
     expect(screen.getByText('monitor-page-stub')).toBeInTheDocument()
+  })
+
+  it('routes /registry to ContainerRegistryPage inside ProtectedRoute', () => {
+    setPath('/registry')
+    mockAuth({ authenticated: true })
+    vi.mocked(useCurrentUser).mockReturnValue({ user: null, status: 'success', error: null })
+
+    render(<App />)
+
+    expect(screen.getByText('registry-page-stub')).toBeInTheDocument()
+  })
+
+  it('blocks /users behind AdminRoute for a non-admin (US 5.1)', () => {
+    setPath('/users')
+    mockAuth({ authenticated: true, isAdmin: false })
+    vi.mocked(useCurrentUser).mockReturnValue({ user: null, status: 'success', error: null })
+
+    render(<App />)
+
+    expect(screen.getByRole('alert')).toHaveTextContent('administrator')
+  })
+
+  it('routes /users to UserRegisterPage for an administrator', () => {
+    setPath('/users')
+    mockAuth({ authenticated: true, isAdmin: true })
+    vi.mocked(useCurrentUser).mockReturnValue({ user: null, status: 'success', error: null })
+
+    render(<App />)
+
+    expect(screen.getByText('user-register-page-stub')).toBeInTheDocument()
   })
 
   it('redirects an unknown path to / (LoginPage)', () => {
