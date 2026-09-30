@@ -1,0 +1,190 @@
+:root {
+  /* Brand: warm ivory ground and a single ember accent (see docs/design-notes.md). */
+  --color-primary: #a6501f;
+  --color-primary-hover: #8b3f16;
+  --color-primary-active: #752f0e;
+  --color-primary-soft: #f2e1cc;
+  --color-primary-border: #e3c7a0;
+
+  /* Neutrals (warm ink scale) */
+  --color-navy-950: #17130e;
+  --color-navy-900: #1b1712;
+  --color-navy-800: #221d16;
+  --color-navy-700: #2b241a;
+
+  --color-text: #55503f;
+  --color-text-strong: #201d17;
+  --color-text-muted: #7d7660;
+  --color-border: #dfd5b8;
+  --color-border-strong: #c7ba93;
+  --color-bg: #f4efe3;
+  --color-surface: #fffdf8;
+  --color-surface-hover: #ece4ce;
+
+  /* Semantic */
+  --color-success: #29642f;
+  --color-success-bg: #e1eedf;
+  --color-warning: #8c5a12;
+  --color-warning-bg: #f5e7c8;
+  --color-danger: #a23327;
+  --color-danger-bg: #f6e0dc;
+  --color-danger-border: #ebbeb6;
+  --color-info: #6a4a8c;
+  --color-info-bg: #ece2f5;
+  --color-neutral: #55503f;
+  --color-neutral-bg: #ece4ce;
+
+  /* Status dot+text pairs (atoms/StatusPill) - real StatusCode has 6 values. */
+  --status-created-dot: #948c6e;
+  --status-created-text: #6b6552;
+  --status-scheduled-dot: #8a63b0;
+  --status-scheduled-text: #6a4a8c;
+  --status-running-dot: #1b9683;
+  --status-running-text: #0f6b5e;
+  --status-paused-dot: #c3821f;
+  --status-paused-text: #8c5a12;
+  --status-completed-dot: #3f8b46;
+  --status-completed-text: #29642f;
+  --status-failed-dot: #c24a3c;
+  --status-failed-text: #a23327;
+
+  /* Cost pill tiers (atoms/CostPill), presentational only. Cheapest is teal, priciest red. */
+  --cost-tier-1-bg: #dbeee9;
+  --cost-tier-1-text: #0f6b5e;
+  --cost-tier-1-border: #b7ddd3;
+  --cost-tier-2-bg: #f5e7c8;
+  --cost-tier-2-text: #8c5a12;
+  --cost-tier-2-border: #e6ce96;
+  --cost-tier-3-bg: #f2e1cc;
+  --cost-tier-3-text: #a6501f;
+  --cost-tier-3-border: #e3c7a0;
+  --cost-tier-4-bg: #f6e0dc;
+  --cost-tier-4-text: #a23327;
+  --cost-tier-4-border: #ebbeb6;
+
+  /* Elevation: cards use a hairline border; shadow is only for floating elements (modals). */
+  --shadow-sm: 0 1px 2px rgba(32, 29, 23, 0.06);
+  --shadow-md: 0 4px 10px -2px rgba(32, 29, 23, 0.1), 0 2px 4px -2px rgba(32, 29, 23, 0.06);
+  --shadow-lg: 0 24px 48px -16px rgba(32, 29, 23, 0.35);
+
+  /* Shape/spacing */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 18px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-8: 48px;
+
+  --font-sans: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial,
+    sans-serif;
+  --font-display: 'Fraunces', Georgia, 'Times New Roman', serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo,
+    monospace;
+
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.5;
+  color-scheme: light;
+  color: var(--color-text);
+  background: var(--color-bg);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+#root {
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+}
+
+body {
+  margin: 0;
+  background: var(--color-bg);
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+  font-weight: 600;
+  color: var(--color-text-strong);
+  letter-spacing: 0;
+}
+
+h1 {
+  font-size: 28px;
+  line-height: 1.25;
+  margin: 0 0 var(--space-1);
+}
+
+h2 {
+  font-size: 20px;
+  line-height: 1.3;
+  margin: 0 0 var(--space-2);
+}
+
+h3 {
+  font-size: 16px;
+  line-height: 1.35;
+  margin: 0 0 var(--space-2);
+}
+
+p {
+  margin: 0 0 var(--space-2);
+}
+
+a {
+  color: var(--color-primary);
+}
+
+label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-text-strong);
+}
+
+code {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  background: var(--color-neutral-bg);
+  border-radius: 4px;
+  padding: 2px 6px;
+  color: var(--color-text-strong);
+}
+
+::selection {
+  background: var(--color-primary-soft);
+  color: var(--color-primary-active);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+
+[role='status'] {
+  color: var(--color-text-muted);
+  font-size: 14px;
+  padding: var(--space-2) 0;
+}
+
+[role='alert'] {
+  color: var(--color-danger);
+  background: var(--color-danger-bg);
+  border: 1px solid var(--color-danger-border);
+  border-radius: var(--radius-sm);
+  padding: var(--space-2) var(--space-3);
+  font-size: 14px;
+  margin: var(--space-2) 0;
+}
