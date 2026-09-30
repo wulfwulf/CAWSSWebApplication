@@ -1,0 +1,95 @@
+import { useEffect, useState } from 'react'
+import { useWorkload } from '../../hooks/useWorkload'
+import { useExecutionPlans } from '../../hooks/useExecutionPlans'
+import { actualPlan, computeRunDeviation, computeRunProgress, expectedPlans, isRevised } from '../../lib/runProgress'
+import { RunDeviationCard } from '../molecules/RunDeviationCard'
+import { RunProgressBar } from '../molecules/RunProgressBar'
+import { ExecutionPlanPanel } from './ExecutionPlanPanel'
+
+interface WorkloadDetailPanelProps {
+  workloadId: string
+}
+
+/** Refetch interval for an active workload's status, plans and progress. */
+const REFRESH_INTERVAL_MS = 30_000
+
+/**
+ * Details shown beneath an expanded row in WorkloadTable. Shows the latest plan (the Actual run,
+ * a revised estimate, or the Expected plan), progress or a "not started yet" note, and for an Actual
+ * run its deviation from the original plan.
+ */
+export function WorkloadDetailPanel({ workloadId }: WorkloadDetailPanelProps) {
+  const { workload, status, error, refetch: refetchWorkload } = useWorkload(workloadId)
+  const { plans, status: planStatus, error: planError, refetch: refetchPlans } = useExecutionPlans(workloadId)
+  const [now, setNow] = useState(() => new Date())
+
+  const isActive =
+    workload?.statusCode === 'scheduled' || workload?.statusCode === 'running' || workload?.statusCode === 'paused'
+
+  useEffect(() => {
+    if (!isActive) {
+      return
+    }
+    const timer = setInterval(() => {
+      setNow(new Date())
+      refetchWorkload()
+      refetchPlans()
+    }, REFRESH_INTERVAL_MS)
+    return () => clearInterval(timer)
+  }, [isActive, refetchWorkload, refetchPlans])
+
+  const actual = actualPlan(plans)
+  const expected = expectedPlans(plans)
+  const shownPlan = actual ?? expected[expected.length - 1]
+  const revised = !actual && isRevised(plans)
+  // The original plan stays visible once replaced; struck through when the workload overran it.
+  const originalPlan = expected[0]
+  const showOriginal = originalPlan !== undefined && shownPlan !== originalPlan
+  const originalSuperseded = isRevised(plans)
+
+  let details = null
+  if (workload && shownPlan) {
+    if (actual) {
+      const deviation = computeRunDeviation(plans, workload.deadlineUtc)
+      details = deviation ? <RunDeviationCard deviation={deviation} /> : null
+    } else {
+      const progress = computeRunProgress(workload.statusCode, workload.firstRunningAtUtc, plans, now)
+      details = progress ? (
+        <RunProgressBar progress={progress} statusCode={workload.statusCode} />
+      ) : workload.statusCode === 'created' || workload.statusCode === 'scheduled' ? (
+        <p className="run-not-started">Not started yet — waiting for its scheduled execution window.</p>
+      ) : null
+    }
+  }
+
+  return (
+    <div className="workload-detail-panel">
+      {status === 'loading' || status === 'idle' ? <p role="status">Loading workload...</p> : null}
+      {status === 'error' || (status === 'success' && !workload) ? (
+        <p role="alert">{error ?? 'Workload not found.'}</p>
+      ) : null}
+
+      {status === 'success' && workload ? (
+        <>
+          {/* The reason a workload failed or was cancelled. */}
+          {workload.statusCode === 'failed' && workload.statusText ? (
+            <p className="workload-status-text">{workload.statusText}</p>
+          ) : null}
+          <h3>Execution Plan</h3>
+          {planStatus === 'loading' || planStatus === 'idle' ? (
+            <p role="status">Loading plan...</p>
+          ) : null}
+          {planStatus === 'error' ? (
+            <p role="alert">{planError ?? 'Could not load execution plan.'}</p>
+          ) : null}
+          {planStatus === 'success' && showOriginal ? (
+            <ExecutionPlanPanel executionPlan={originalPlan} original superseded={originalSuperseded} />
+          ) : null}
+          {planStatus === 'success' && shownPlan ? (
+            <ExecutionPlanPanel executionPlan={shownPlan} details={details} revised={revised} />
+          ) : null}
+        </>
+      ) : null}
+    </div>
+  )
+}
