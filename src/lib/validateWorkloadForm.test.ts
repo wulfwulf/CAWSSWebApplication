@@ -128,7 +128,8 @@ describe('toCreateWorkloadRequest', () => {
   it('builds a request without sizeHint when none was provided', () => {
     const request = toCreateWorkloadRequest(validValues())
     expect(request.sizeHint).toBeUndefined()
-    expect(request.deadlineUtc).toBe(new Date('2026-09-20T12:00').toISOString())
+    // 12:00 Danish summer time (UTC+2), independent of the machine's time zone.
+    expect(request.deadlineUtc).toBe('2026-09-20T10:00:00.000Z')
   })
 
   it('builds a request with an ai-training sizeHint', () => {
