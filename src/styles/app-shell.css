@@ -1,0 +1,116 @@
+.app-shell {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  overflow: hidden;
+}
+
+.app-header {
+  background: var(--color-navy-900);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 var(--space-5);
+  height: 48px;
+  flex-shrink: 0;
+  z-index: 10;
+}
+
+.app-header-brand {
+  display: flex;
+  flex-direction: column;
+  line-height: 1;
+}
+
+.app-header-eyebrow {
+  font-size: 9px;
+  letter-spacing: 0.12em;
+  color: #b98b5e;
+  text-transform: uppercase;
+  font-weight: 600;
+}
+
+.app-header-title {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: #f7efdd;
+  margin-top: 2px;
+}
+
+.app-header-user {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: 13px;
+}
+
+.app-header-email {
+  color: #c9bda3;
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+.app-header-divider {
+  color: #5a4f3c;
+}
+
+.app-header-logout {
+  color: #c9bda3;
+  background: none;
+  border: none;
+  cursor: pointer;
+  font: inherit;
+  font-size: 13px;
+  padding: 0;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.app-header-logout:hover {
+  color: #f7efdd;
+}
+
+.app-body {
+  display: flex;
+  flex: 1;
+  overflow: hidden;
+}
+
+.side-nav {
+  background: var(--color-navy-800);
+  width: 208px;
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-3) var(--space-2);
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.side-nav-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  color: #c9bda3;
+  font-size: 13px;
+  font-weight: 500;
+  text-decoration: none;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.side-nav-item:hover {
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.side-nav-item-active,
+.side-nav-item-active:hover {
+  background: rgba(230, 164, 102, 0.16);
+  color: #f2c89a;
+  font-weight: 600;
+}

@@ -1,0 +1,30 @@
+.data-table-expanded-row td.data-table-expanded-cell {
+  padding: 0;
+  background: var(--color-bg);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.workload-detail-panel {
+  padding: var(--space-5);
+}
+
+.workload-detail-panel .btn {
+  margin-bottom: var(--space-4);
+}
+
+.workload-status-text {
+  margin: 0 0 var(--space-4);
+  color: var(--color-text-muted);
+}
+
+/* ---------- Workload row chevron ---------- */
+
+.workload-row-chevron {
+  display: block;
+  color: var(--color-text-muted);
+  transition: transform 0.15s ease;
+}
+
+.workload-row-chevron-expanded {
+  transform: rotate(180deg);
+}

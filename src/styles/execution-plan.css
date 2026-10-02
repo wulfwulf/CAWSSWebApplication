@@ -1,0 +1,86 @@
+.workload-estimate-review .execution-plan-panel {
+  margin-top: var(--space-4);
+}
+
+.workload-estimate-review .field-error {
+  margin-top: var(--space-4);
+  background: var(--color-danger-bg);
+  border: 1px solid var(--color-danger-border);
+  border-radius: var(--radius-sm);
+  padding: var(--space-2) var(--space-3);
+}
+
+.execution-plan-panel {
+  margin-top: var(--space-5);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--color-border);
+}
+
+.execution-plan-panel p {
+  font-size: 14px;
+}
+
+.execution-window-list {
+  list-style: none;
+  padding: 0;
+  margin: var(--space-2) 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.execution-plan-heading {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+/* An overrun original plan: muted and struck through. */
+.execution-plan-panel-superseded {
+  color: var(--color-text-muted);
+}
+
+.execution-plan-panel-superseded h3 {
+  color: var(--color-text-muted);
+}
+
+.execution-plan-panel-superseded del {
+  text-decoration-thickness: 1.5px;
+}
+
+.execution-window-row-struck {
+  background: transparent;
+  color: var(--color-text-muted);
+}
+
+.execution-window-row-struck del {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.execution-window-intro {
+  margin-top: var(--space-3);
+  font-size: 13px;
+  color: var(--color-text-muted);
+}
+
+/* Window chip: "26 Sep 2026, 02:00 – 04:15 · 2h 15m" */
+.execution-window-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: fit-content;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  padding: var(--space-2) var(--space-3);
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  color: var(--color-text-strong);
+}
+
+.execution-window-duration {
+  color: var(--color-text-muted);
+}
