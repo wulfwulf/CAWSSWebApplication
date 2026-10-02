@@ -1,0 +1,448 @@
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { describe, expect, it, vi } from 'vitest'
+import { MonitorPage } from '@/pages/MonitorPage'
+import { useAdminExecutionEnvironment } from '@/hooks/useAdminExecutionEnvironment'
+import { useAuth } from '@/auth/AuthContext'
+import { useWorkloads } from '@/hooks/useWorkloads'
+import { useCreateWorkload } from '@/hooks/useCreateWorkload'
+import { useCurrentUser } from '@/hooks/useCurrentUser'
+import { useWorkload } from '@/hooks/useWorkload'
+import { useExecutionPlans } from '@/hooks/useExecutionPlans'
+import { useStartWorkload } from '@/hooks/useStartWorkload'
+import { useCancelWorkloads } from '@/hooks/useCancelWorkloads'
+import { useRegistryImages } from '@/hooks/useRegistryImages'
+import type { ExecutionPlan } from '@/types/executionPlan'
+import type { Workload } from '@/types/workload'
+import type { UserProfile } from '@/types/user'
+
+vi.mock('@/auth/AuthContext', () => ({ useAuth: vi.fn() }))
+vi.mock('@/hooks/useWorkloads', () => ({ useWorkloads: vi.fn() }))
+vi.mock('@/hooks/useCreateWorkload', () => ({ useCreateWorkload: vi.fn() }))
+vi.mock('@/hooks/useCurrentUser', () => ({ useCurrentUser: vi.fn() }))
+vi.mock('@/hooks/useWorkload', () => ({ useWorkload: vi.fn() }))
+vi.mock('@/hooks/useExecutionPlans', () => ({ useExecutionPlans: vi.fn() }))
+vi.mock('@/hooks/useStartWorkload', () => ({ useStartWorkload: vi.fn() }))
+vi.mock('@/hooks/useCancelWorkloads', () => ({ useCancelWorkloads: vi.fn() }))
+vi.mock('@/hooks/useAdminExecutionEnvironment', () => ({ useAdminExecutionEnvironment: vi.fn() }))
+vi.mock('@/hooks/useRegistryImages', () => ({ useRegistryImages: vi.fn() }))
+
+const workloadA: Workload = {
+  id: 'w1',
+  name: 'Train model',
+  dockerImage: 'registry/train:tag',
+  workloadType: 'ai-training',
+  vCpu: 2,
+  ramMb: 1024,
+  deadlineUtc: '2026-09-20T12:00:00Z',
+  statusCode: 'running',
+  statusText: 'In progress',
+  createdAt: '2026-09-15T10:00:00Z',
+}
+
+const workloadB: Workload = {
+  id: 'w2',
+  name: 'Render clip',
+  dockerImage: 'registry/render:tag',
+  workloadType: 'video-rendering',
+  vCpu: 4,
+  ramMb: 2048,
+  deadlineUtc: '2026-09-21T12:00:00Z',
+  statusCode: 'completed',
+  statusText: 'Done',
+  createdAt: '2026-09-14T10:00:00Z',
+}
+
+const currentUser: UserProfile = { id: 'u1', email: 'user@example.com', role: 'user', createdAt: '2026-09-01T00:00:00Z' }
+
+const feasiblePlan: ExecutionPlan = {
+  workloadId: 'new-1',
+  planType: 'Expected',
+  estimatedRuntimeMinutes: 60,
+  expectedPriceDkk: 2.5,
+  windows: [{ startUtc: '2026-09-15T10:00:00Z', endUtc: '2026-09-15T11:00:00Z' }],
+  createdAt: '2026-09-15T10:00:05Z',
+}
+
+// 120 minutes needed, only 30 scheduled before the deadline.
+const infeasiblePlan: ExecutionPlan = {
+  ...feasiblePlan,
+  estimatedRuntimeMinutes: 120,
+  windows: [{ startUtc: '2026-09-15T10:00:00Z', endUtc: '2026-09-15T10:30:00Z' }],
+}
+
+interface MonitorPageSetup {
+  isAdmin?: boolean
+  workloads?: Partial<ReturnType<typeof useWorkloads>>
+  adminEnvironment?: Partial<ReturnType<typeof useAdminExecutionEnvironment>>
+  estimatedPlan?: ExecutionPlan
+  cancelState?: Partial<ReturnType<typeof useCancelWorkloads>>
+}
+
+/** Mocks every hook MonitorPage uses; returns the mocks a test may want to assert on. */
+function arrangeMonitorPage({
+  isAdmin = false,
+  workloads = {},
+  adminEnvironment = {},
+  estimatedPlan = feasiblePlan,
+  cancelState = {},
+}: MonitorPageSetup = {}) {
+  vi.mocked(useAuth).mockReturnValue({ initialized: true, authenticated: true, isAdmin, login: vi.fn(), logout: vi.fn() })
+  const workloadsState = { workloads: [workloadA, workloadB], status: 'success', error: null, refetch: vi.fn(), ...workloads } as ReturnType<typeof useWorkloads>
+  vi.mocked(useWorkloads).mockReturnValue(workloadsState)
+  const environmentState = { environment: null, status: 'idle', error: null, refetch: vi.fn(), ...adminEnvironment } as ReturnType<typeof useAdminExecutionEnvironment>
+  vi.mocked(useAdminExecutionEnvironment).mockReturnValue(environmentState)
+  const submit = vi.fn().mockResolvedValue({ workload: { ...workloadA, id: 'new-1', name: 'New job' }, executionPlan: estimatedPlan })
+  vi.mocked(useCreateWorkload).mockReturnValue({ submit, status: 'idle', error: null })
+  vi.mocked(useCurrentUser).mockReturnValue({ user: currentUser, status: 'success', error: null })
+  vi.mocked(useWorkload).mockReturnValue({ workload: workloadA, status: 'success', error: null, refetch: vi.fn() })
+  vi.mocked(useExecutionPlans).mockReturnValue({ plans: [], status: 'idle', error: null, refetch: vi.fn() })
+  const start = vi.fn().mockResolvedValue({ ...workloadA, id: 'new-1', statusCode: 'scheduled' })
+  vi.mocked(useStartWorkload).mockReturnValue({ start, status: 'idle', error: null })
+  const cancel = vi.fn().mockResolvedValue(undefined)
+  vi.mocked(useCancelWorkloads).mockReturnValue({ cancel, status: 'idle', error: null, ...cancelState })
+  vi.mocked(useRegistryImages).mockReturnValue({ images: [], status: 'success', error: null, refetch: vi.fn() })
+  return { workloadsState, environmentState, submit, start, cancel }
+}
+
+/** Opens the Create Workload dialog and fills in a valid workload. */
+async function openAndFillCreateDialog(testUser: ReturnType<typeof userEvent.setup>) {
+  await testUser.click(screen.getByRole('button', { name: 'Create Workload' }))
+  const dialog = screen.getByRole('dialog', { name: 'Create Workload' })
+  await testUser.type(screen.getByLabelText('Workload name'), 'New job')
+  await testUser.type(screen.getByLabelText('Docker image'), 'registry/new:tag')
+  await testUser.type(screen.getByLabelText('CPU cores'), '1')
+  await testUser.type(screen.getByLabelText('RAM (MB)'), '512')
+  await testUser.selectOptions(screen.getByLabelText('Workload type'), 'ai-training')
+  await testUser.type(screen.getByLabelText('Deadline (Danish time)'), '2999-01-01T00:00')
+  return dialog
+}
+
+/** Opens the dialog, fills it and estimates, so the dialog shows the plan. */
+async function estimateNewWorkload(testUser: ReturnType<typeof userEvent.setup>) {
+  const dialog = await openAndFillCreateDialog(testUser)
+  await testUser.click(within(dialog).getByRole('button', { name: 'Estimate' }))
+  return dialog
+}
+
+describe('MonitorPage (US 2.1-2.4, 3.1-3.3, 5.1)', () => {
+  it('shows a loading table while workloads are loading', () => {
+    // Arrange
+    arrangeMonitorPage({ workloads: { workloads: [], status: 'loading' } })
+
+    // Act
+    const { container } = render(<MonitorPage />)
+
+    // Assert
+    expect(container.querySelectorAll('.data-table-shimmer').length).toBeGreaterThan(0)
+  })
+
+  it('shows an error message when workloads fail to load', () => {
+    // Arrange
+    arrangeMonitorPage({ workloads: { workloads: [], status: 'error', error: 'network down' } })
+
+    // Act
+    render(<MonitorPage />)
+
+    // Assert
+    expect(screen.getByRole('alert')).toHaveTextContent('network down')
+  })
+
+  it('lists workloads once loaded', () => {
+    // Arrange
+    arrangeMonitorPage()
+
+    // Act
+    render(<MonitorPage />)
+
+    // Assert
+    expect(screen.getByText('Train model')).toBeInTheDocument()
+    expect(screen.getByText('Render clip')).toBeInTheDocument()
+    expect(screen.getByText(/Track and manage your scheduled workloads/)).toBeInTheDocument()
+  })
+
+  it('shows the admin subtitle and a User column when the current user is an administrator (US 5.1)', () => {
+    // Arrange
+    arrangeMonitorPage({ isAdmin: true, workloads: { workloads: [{ ...workloadA, userEmail: 'someone@example.com' }] } })
+
+    // Act
+    render(<MonitorPage />)
+
+    // Assert
+    expect(screen.getByText(/Track and manage workloads across all users/)).toBeInTheDocument()
+    expect(screen.getByText('someone@example.com')).toBeInTheDocument()
+  })
+
+  it('renders the enabled AdminEnvironmentPanel for an administrator', () => {
+    // Arrange
+    arrangeMonitorPage({
+      isAdmin: true,
+      adminEnvironment: {
+        environment: { activeWorkloadCount: 3, totalVCpuAllocated: 6, totalRamMbAllocated: 3072, activeWorkloads: [] },
+        status: 'success',
+      },
+    })
+
+    // Act
+    render(<MonitorPage />)
+
+    // Assert
+    expect(useAdminExecutionEnvironment).toHaveBeenLastCalledWith(true)
+    expect(screen.getByRole('heading', { name: 'Execution Environment' })).toBeInTheDocument()
+    expect(screen.getByText('Active workloads:').closest('span')).toHaveTextContent('3')
+  })
+
+  it('does not fetch or render the AdminEnvironmentPanel for a regular user', () => {
+    // Arrange
+    arrangeMonitorPage({ isAdmin: false })
+
+    // Act
+    render(<MonitorPage />)
+
+    // Assert
+    expect(useAdminExecutionEnvironment).toHaveBeenLastCalledWith(false)
+    expect(screen.queryByRole('heading', { name: 'Execution Environment' })).not.toBeInTheDocument()
+  })
+
+  it('filters workloads by search text (name or docker image)', async () => {
+    // Arrange
+    const testUser = userEvent.setup()
+    arrangeMonitorPage()
+    render(<MonitorPage />)
+
+    // Act
+    await testUser.type(screen.getByLabelText('Search workloads'), 'render')
+
+    // Assert
+    expect(screen.getByText('Render clip')).toBeInTheDocument()
+    expect(screen.queryByText('Train model')).not.toBeInTheDocument()
+  })
+
+  it('filters workloads by status pill', async () => {
+    // Arrange
+    const testUser = userEvent.setup()
+    arrangeMonitorPage()
+    render(<MonitorPage />)
+
+    // Act
+    await testUser.click(screen.getByRole('button', { name: 'Completed' }))
+
+    // Assert
+    expect(screen.getByText('Render clip')).toBeInTheDocument()
+    expect(screen.queryByText('Train model')).not.toBeInTheDocument()
+  })
+
+  it('opens the Create Workload dialog', async () => {
+    // Arrange
+    const testUser = userEvent.setup()
+    arrangeMonitorPage()
+    render(<MonitorPage />)
+
+    // Act
+    await testUser.click(screen.getByRole('button', { name: 'Create Workload' }))
+
+    // Assert
+    expect(screen.getByRole('dialog', { name: 'Create Workload' })).toBeInTheDocument()
+  })
+
+  it('estimates the new workload and shows its expected plan for review', async () => {
+    // Arrange
+    const testUser = userEvent.setup()
+    const { submit } = arrangeMonitorPage()
+    render(<MonitorPage />)
+    const dialog = await openAndFillCreateDialog(testUser)
+
+    // Act
+    await testUser.click(within(dialog).getByRole('button', { name: 'Estimate' }))
+
+    // Assert
+    expect(submit).toHaveBeenCalled()
+    expect(within(dialog).getByText(/Expected plan/)).toBeInTheDocument()
+  })
+
+  it('starts the reviewed workload on Confirm & start', async () => {
+    // Arrange
+    const testUser = userEvent.setup()
+    const { start } = arrangeMonitorPage()
+    render(<MonitorPage />)
+    const dialog = await estimateNewWorkload(testUser)
+
+    // Act
+    await testUser.click(within(dialog).getByRole('button', { name: 'Confirm & start' }))
+
+    // Assert
+    expect(start).toHaveBeenCalledWith('new-1')
+    expect(within(dialog).getByText(/has started/)).toBeInTheDocument()
+  })
+
+  it('closes the dialog and refreshes the list on Done after starting', async () => {
+    // Arrange
+    const testUser = userEvent.setup()
+    const { workloadsState } = arrangeMonitorPage()
+    render(<MonitorPage />)
+    const dialog = await estimateNewWorkload(testUser)
+    await testUser.click(within(dialog).getByRole('button', { name: 'Confirm & start' }))
+
+    // Act
+    await testUser.click(within(dialog).getByRole('button', { name: 'Done' }))
+
+    // Assert
+    expect(screen.queryByRole('dialog', { name: 'Create Workload' })).not.toBeInTheDocument()
+    expect(workloadsState.refetch).toHaveBeenCalled()
+  })
+
+  it('blocks starting when the plan cannot fit before the deadline', async () => {
+    // Arrange
+    const testUser = userEvent.setup()
+    arrangeMonitorPage({ estimatedPlan: infeasiblePlan })
+    render(<MonitorPage />)
+    const dialog = await openAndFillCreateDialog(testUser)
+
+    // Act
+    await testUser.click(within(dialog).getByRole('button', { name: 'Estimate' }))
+
+    // Assert
+    expect(within(dialog).getByRole('button', { name: 'Confirm & start' })).toBeDisabled()
+    expect(within(dialog).getByText(/doesn't leave enough time/)).toBeInTheDocument()
+  })
+
+  it('goes back to the filled-in form on Edit after an infeasible estimate', async () => {
+    // Arrange
+    const testUser = userEvent.setup()
+    const { start } = arrangeMonitorPage({ estimatedPlan: infeasiblePlan })
+    render(<MonitorPage />)
+    const dialog = await estimateNewWorkload(testUser)
+
+    // Act
+    await testUser.click(within(dialog).getByRole('button', { name: 'Edit' }))
+
+    // Assert
+    expect(within(dialog).getByLabelText('Workload name')).toHaveValue('New job')
+    expect(start).not.toHaveBeenCalled()
+  })
+
+  it.each(['Cancel', 'Close'])('closes the Create Workload dialog with %s without submitting', async (button) => {
+    // Arrange
+    const testUser = userEvent.setup()
+    const { submit } = arrangeMonitorPage()
+    render(<MonitorPage />)
+    await testUser.click(screen.getByRole('button', { name: 'Create Workload' }))
+
+    // Act
+    await testUser.click(screen.getByRole('button', { name: button }))
+
+    // Assert
+    expect(screen.queryByRole('dialog', { name: 'Create Workload' })).not.toBeInTheDocument()
+    expect(submit).not.toHaveBeenCalled()
+  })
+
+  it('opens the detail panel when a workload row is clicked', async () => {
+    // Arrange
+    const testUser = userEvent.setup()
+    arrangeMonitorPage()
+    render(<MonitorPage />)
+
+    // Act
+    await testUser.click(screen.getAllByText('Train model')[0])
+
+    // Assert
+    expect(screen.getByText('Execution Plan')).toBeInTheDocument()
+  })
+
+  it('closes the detail panel when the same row is clicked again', async () => {
+    // Arrange
+    const testUser = userEvent.setup()
+    arrangeMonitorPage()
+    render(<MonitorPage />)
+    await testUser.click(screen.getAllByText('Train model')[0])
+
+    // Act
+    await testUser.click(screen.getAllByText('Train model')[0])
+
+    // Assert
+    expect(screen.queryByText('Execution Plan')).not.toBeInTheDocument()
+  })
+
+  it('selects every row via the select-all checkbox and shows the count', async () => {
+    // Arrange
+    const testUser = userEvent.setup()
+    arrangeMonitorPage()
+    render(<MonitorPage />)
+
+    // Act
+    await testUser.click(screen.getByLabelText('Select all rows'))
+
+    // Assert
+    expect(screen.getByText('2 selected')).toBeInTheDocument()
+  })
+
+  it('deselects one row after select-all and updates the count', async () => {
+    // Arrange
+    const testUser = userEvent.setup()
+    arrangeMonitorPage()
+    render(<MonitorPage />)
+    await testUser.click(screen.getByLabelText('Select all rows'))
+
+    // Act
+    await testUser.click(within(screen.getByText('Render clip').closest('tr')!).getByRole('checkbox'))
+
+    // Assert
+    expect(screen.getByText('1 selected')).toBeInTheDocument()
+  })
+
+  it('selects a single row checkbox without select-all', async () => {
+    // Arrange
+    const testUser = userEvent.setup()
+    arrangeMonitorPage()
+    render(<MonitorPage />)
+
+    // Act
+    await testUser.click(within(screen.getByText('Render clip').closest('tr')!).getByRole('checkbox'))
+
+    // Assert
+    expect(screen.getByText('1 selected')).toBeInTheDocument()
+  })
+
+  it('cancels only the still-cancellable selected workloads, then clears the selection and refetches', async () => {
+    // Arrange
+    const testUser = userEvent.setup()
+    const { cancel, workloadsState, environmentState } = arrangeMonitorPage()
+    render(<MonitorPage />)
+    await testUser.click(screen.getByLabelText('Select all rows'))
+
+    // Act
+    await testUser.click(screen.getByRole('button', { name: 'Cancel selected' }))
+
+    // Assert
+    // workloadB is completed - only the running workloadA is sent.
+    expect(cancel).toHaveBeenCalledWith(['w1'])
+    expect(workloadsState.refetch).toHaveBeenCalled()
+    expect(environmentState.refetch).toHaveBeenCalled()
+    expect(screen.queryByText(/selected$/)).not.toBeInTheDocument()
+  })
+
+  it('disables Cancel selected when only finished workloads are selected', async () => {
+    // Arrange
+    const testUser = userEvent.setup()
+    arrangeMonitorPage()
+    render(<MonitorPage />)
+
+    // Act
+    await testUser.click(within(screen.getByText('Render clip').closest('tr')!).getByRole('checkbox'))
+
+    // Assert
+    expect(screen.getByRole('button', { name: 'Cancel selected' })).toBeDisabled()
+  })
+
+  it('shows the cancel error when cancelling fails', () => {
+    // Arrange
+    const error = 'Could not cancel 1 of 1 workload.'
+    arrangeMonitorPage({ cancelState: { status: 'error', error } })
+
+    // Act
+    render(<MonitorPage />)
+
+    // Assert
+    expect(screen.getByRole('alert')).toHaveTextContent(error)
+  })
+})
