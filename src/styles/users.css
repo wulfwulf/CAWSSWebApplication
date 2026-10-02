@@ -1,0 +1,65 @@
+.users-search {
+  max-width: 360px;
+  margin-bottom: var(--space-4);
+}
+
+.user-row-name {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-weight: 500;
+}
+
+.user-row-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  background: var(--color-navy-900);
+  color: #f2c89a;
+  font-size: 11px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.user-role-badge {
+  display: inline-flex;
+  padding: 3px 10px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 600;
+  background: var(--color-bg);
+  color: var(--color-text-muted);
+  border: 1px solid var(--color-border);
+}
+
+.user-delete-confirm {
+  align-items: center;
+  gap: var(--space-2);
+  font-size: 12px;
+  color: var(--color-text-muted);
+}
+
+.btn-confirm-delete,
+.btn-cancel-delete {
+  padding: 4px 10px;
+  border-radius: 4px;
+  font-size: 12px;
+  font: inherit;
+  cursor: pointer;
+}
+
+.btn-confirm-delete {
+  border: none;
+  background: var(--color-danger);
+  color: #fff;
+  font-weight: 600;
+}
+
+.btn-cancel-delete {
+  border: 1px solid var(--color-border-strong);
+  background: var(--color-surface);
+  color: var(--color-text-muted);
+}

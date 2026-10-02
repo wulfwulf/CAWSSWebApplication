@@ -99,7 +99,7 @@ decision (CLAUDE.md §10), not something to guess at here.
 
 **Revised 23/09/2026 — visual redesign** (structure unchanged; see below). The earlier
 navy/blue-on-white Figma-reference palette (Inter + DM Mono) has been replaced with a warm
-ivory/ember system: `--color-bg`/`--color-surface`/`--color-navy-*` etc. in `src/index.css` now
+ivory/ember system: `--color-bg`/`--color-surface`/`--color-navy-*` etc. in `src/styles/base.css` now
 hold warm ink/parchment tones instead of navy/slate, `--color-primary` is an ember/amber instead of
 blue, and typography is Fraunces (headings) + IBM Plex Sans (UI text) + IBM Plex Mono (data/code),
 loaded via `index.html`. Built and reviewed first as a clickable prototype (a Design-canvas

@@ -8,7 +8,6 @@ import { LoginPage } from './pages/LoginPage'
 import { MonitorPage } from './pages/MonitorPage'
 import { UserRegisterPage } from './pages/UserRegisterPage'
 import { ContainerRegistryPage } from './pages/ContainerRegistryPage'
-import './App.css'
 
 /**
  * Gates the app shell behind GET /api/me, once per session, and shows the pending notice for

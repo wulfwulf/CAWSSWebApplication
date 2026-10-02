@@ -1,0 +1,113 @@
+.run-progress,
+.run-deviation {
+  margin-top: 18px;
+  max-width: 460px;
+}
+
+.run-progress-header,
+.run-deviation-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: 6px;
+}
+
+.run-progress-title {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.run-progress-percent {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--color-text-strong);
+}
+
+.run-progress-track {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  overflow: hidden;
+}
+
+.run-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.4s ease;
+}
+
+.run-progress-fill-running { background: var(--status-running-dot); }
+.run-progress-fill-paused { background: var(--status-paused-dot); }
+.run-progress-fill-completed { background: var(--status-completed-dot); }
+.run-progress-fill-failed { background: var(--status-failed-dot); }
+
+.execution-plan-panel .run-progress-label {
+  font-size: 12.5px;
+  color: var(--color-text-muted);
+  margin-top: 6px;
+}
+
+.execution-plan-panel .run-not-started {
+  font-size: 13px;
+  color: var(--color-text-muted);
+  margin-top: var(--space-4);
+}
+
+.run-deviation {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  padding: 14px 16px;
+}
+
+.run-deviation-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+  gap: var(--space-3);
+  margin: var(--space-3) 0 0;
+}
+
+.run-deviation-grid dt {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.run-deviation-grid dd {
+  margin: 2px 0 0;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--color-text-strong);
+}
+
+.run-deviation-grid dd.run-deviation-good { color: var(--color-success); }
+.run-deviation-grid dd.run-deviation-bad { color: var(--color-danger); }
+
+.deviation-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  border: 1px solid;
+}
+
+.deviation-pill-good {
+  background: var(--color-success-bg);
+  color: var(--color-success);
+  border-color: #c3dcc0;
+}
+
+.deviation-pill-warn {
+  background: var(--color-warning-bg);
+  color: var(--color-warning);
+  border-color: #e6ce96;
+}

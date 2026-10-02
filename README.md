@@ -1,32 +1,43 @@
-# React + TypeScript + Vite
+# Web Application
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+React + TypeScript (Vite) front end of the Cost-Aware Workload Scheduling System. Users create and
+monitor their workloads; administrators also manage the email whitelist and see the execution
+environment. Login goes through Keycloak (OIDC).
 
-Currently, two official plugins are available:
+Project context, requirements and conventions are in `backend-api/CLAUDE.md`, which covers all three
+repositories.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Commands
 
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `oxlint-tsgolint` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```bash
+npm ci              # install
+npm run dev         # dev server on http://localhost:5173
+npm run build       # type-check (tsc -b) and build to dist/
+npm run lint        # oxlint
+npm test            # Vitest, once
+npx vitest run --coverage
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+Copy `.env.example` to `.env` and fill in the `VITE_*` values (described in
+`backend-api/docs/architecture/env-vars.md`). For the full local stack, see
+`backend-api/docs/LOCAL_DEVELOPMENT.md`.
+
+## Structure
+
+```
+src/
+  api/          REST client for the Backend API
+  auth/         Keycloak login, auth context and route guards
+  components/   atoms/, molecules/, organisms/ (Atomic Design)
+  hooks/        data-fetching hooks, one per API resource
+  lib/          pure helpers (formatting, validation, run progress)
+  pages/        LoginPage, MonitorPage, UserRegisterPage, ContainerRegistryPage
+  styles/       base.css (design tokens and reset) plus one file per UI area, imported in
+                order by styles/index.css
+  types/        API types
+tests/          Vitest tests, mirroring src/
+```
+
+Tests import the code under test through the `@/` alias for `src/` (configured in `vite.config.ts`
+and `tsconfig.app.json`), e.g. `import { Button } from '@/components/atoms/Button'`.
+Test conventions (Arrange/Act/Assert, one act per test) are in `backend-api/CLAUDE.md` §14.

@@ -1,0 +1,59 @@
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.status-pill-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  flex-shrink: 0;
+  background: currentColor;
+  box-shadow: 0 0 0 2px color-mix(in srgb, currentColor 20%, transparent);
+}
+
+.status-created {
+  color: var(--status-created-text);
+}
+.status-created .status-pill-dot {
+  color: var(--status-created-dot);
+}
+
+.status-scheduled {
+  color: var(--status-scheduled-text);
+}
+.status-scheduled .status-pill-dot {
+  color: var(--status-scheduled-dot);
+}
+
+.status-running {
+  color: var(--status-running-text);
+}
+.status-running .status-pill-dot {
+  color: var(--status-running-dot);
+}
+
+.status-paused {
+  color: var(--status-paused-text);
+}
+.status-paused .status-pill-dot {
+  color: var(--status-paused-dot);
+}
+
+.status-completed {
+  color: var(--status-completed-text);
+}
+.status-completed .status-pill-dot {
+  color: var(--status-completed-dot);
+}
+
+.status-failed {
+  color: var(--status-failed-text);
+}
+.status-failed .status-pill-dot {
+  color: var(--status-failed-dot);
+}

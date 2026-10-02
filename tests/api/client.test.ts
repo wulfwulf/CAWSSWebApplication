@@ -1,0 +1,186 @@
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { ApiError, apiClient, setAuthToken } from '@/api/client'
+
+function jsonResponse(body: unknown, init: ResponseInit = {}) {
+  return new Response(JSON.stringify(body), {
+    status: 200,
+    headers: { 'Content-Type': 'application/json' },
+    ...init,
+  })
+}
+
+/** Replaces the global fetch with a mock that answers every request with the given response. */
+function mockFetch(response: () => Response) {
+  const fetchMock = vi.fn(() => Promise.resolve(response()))
+  vi.stubGlobal('fetch', fetchMock)
+  return fetchMock
+}
+
+function requestOf(fetchMock: ReturnType<typeof mockFetch>) {
+  const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit | undefined]
+  return { url, init, headers: new Headers(init?.headers) }
+}
+
+const validationProblem = {
+  title: 'One or more validation errors occurred.',
+  status: 400,
+  errors: { dockerImage: ['dockerImage must be one of your own images (under "alice-example.com/").'] },
+}
+
+describe('apiClient', () => {
+  afterEach(() => {
+    setAuthToken(null)
+    vi.unstubAllGlobals()
+  })
+
+  it('attaches the bearer token from setAuthToken to every request', async () => {
+    // Arrange
+    setAuthToken('token-123')
+    const fetchMock = mockFetch(() => jsonResponse([]))
+
+    // Act
+    await apiClient.listWorkloads()
+
+    // Assert
+    expect(requestOf(fetchMock).headers.get('Authorization')).toBe('Bearer token-123')
+  })
+
+  it('sends no Authorization header when there is no token (SE.2 — never fabricate auth)', async () => {
+    // Arrange
+    const fetchMock = mockFetch(() => jsonResponse([]))
+
+    // Act
+    await apiClient.listWorkloads()
+
+    // Assert
+    expect(requestOf(fetchMock).headers.has('Authorization')).toBe(false)
+  })
+
+  it('sends CreateWorkloadRequest as a JSON body to POST /api/workloads', async () => {
+    // Arrange
+    const fetchMock = mockFetch(() => jsonResponse({ workload: {}, executionPlan: {} }))
+
+    // Act
+    await apiClient.createWorkload({
+      name: 'n',
+      dockerImage: 'img',
+      workloadType: 'ai-training',
+      vCpu: 1,
+      ramMb: 512,
+      deadlineUtc: '2026-09-20T12:00:00Z',
+    })
+
+    // Assert
+    const { url, init } = requestOf(fetchMock)
+    expect(url).toContain('/api/workloads')
+    expect(init?.method).toBe('POST')
+    expect(JSON.parse(init?.body as string)).toMatchObject({ dockerImage: 'img' })
+  })
+
+  it('throws an ApiError with parsed ProblemDetails on a 400 response', async () => {
+    // Arrange
+    mockFetch(() => jsonResponse({ title: 'Bad Request', detail: 'dockerImage is required', status: 400 }, { status: 400 }))
+
+    // Act
+    const request = apiClient.createWorkload({} as never)
+
+    // Assert
+    await expect(request).rejects.toBeInstanceOf(ApiError)
+    await expect(request).rejects.toMatchObject({ status: 400, problem: { detail: 'dockerImage is required' } })
+  })
+
+  it('uses the per-field validation messages of a 400 ValidationProblem, not its generic title', async () => {
+    // Arrange
+    mockFetch(() => jsonResponse(validationProblem, { status: 400 }))
+
+    // Act
+    const request = apiClient.createWorkload({} as never)
+
+    // Assert
+    await expect(request).rejects.toThrow(validationProblem.errors.dockerImage[0])
+  })
+
+  it('falls back to a status-derived message when an error response body is not JSON', async () => {
+    // Arrange
+    mockFetch(() => new Response('not json', { status: 500, headers: { 'Content-Type': 'text/plain' } }))
+
+    // Act
+    const request = apiClient.listWorkloads()
+
+    // Assert
+    await expect(request).rejects.toBeInstanceOf(ApiError)
+    await expect(request).rejects.toThrow('Request failed with status 500')
+  })
+
+  it('returns undefined for a 204 No Content response (e.g. DELETE whitelist entry)', async () => {
+    // Arrange
+    const fetchMock = mockFetch(() => new Response(null, { status: 204 }))
+
+    // Act
+    const result = await apiClient.removeWhitelistedEmail('user@example.com')
+
+    // Assert
+    expect(result).toBeUndefined()
+    expect(requestOf(fetchMock).url).toContain('/api/admin/whitelist/user%40example.com')
+  })
+
+  it('does not set a Content-Type header for a request with no body (GET)', async () => {
+    // Arrange
+    const fetchMock = mockFetch(() => jsonResponse({ id: 'me' }))
+
+    // Act
+    await apiClient.getMe()
+
+    // Assert
+    expect(requestOf(fetchMock).headers.has('Content-Type')).toBe(false)
+  })
+
+  it.each([
+    { name: 'getWorkload', call: () => apiClient.getWorkload('w1'), path: '/api/workloads/w1' },
+    { name: 'getExecutionPlan', call: () => apiClient.getExecutionPlan('w1'), path: '/api/workloads/w1/execution-plan' },
+    { name: 'listExecutionPlans', call: () => apiClient.listExecutionPlans('w1'), path: '/api/workloads/w1/execution-plans' },
+    { name: 'getAdminExecutionEnvironment', call: () => apiClient.getAdminExecutionEnvironment(), path: '/api/admin/execution-environment' },
+    { name: 'listWhitelistedEmails', call: () => apiClient.listWhitelistedEmails(), path: '/api/admin/whitelist' },
+    { name: 'listRegistryImages', call: () => apiClient.listRegistryImages(), path: '/api/registry/images' },
+  ])('$name reads $path', async ({ call, path }) => {
+    // Arrange
+    const fetchMock = mockFetch(() => jsonResponse({}))
+
+    // Act
+    await call()
+
+    // Assert
+    expect(requestOf(fetchMock).url).toContain(path)
+  })
+
+  it.each([
+    { name: 'rotateRegistryCredentials', call: () => apiClient.rotateRegistryCredentials(), path: '/api/registry/credentials' },
+    { name: 'startWorkload', call: () => apiClient.startWorkload('w1'), path: '/api/workloads/w1/start' },
+    { name: 'cancelWorkload', call: () => apiClient.cancelWorkload('w1'), path: '/api/workloads/w1/cancel' },
+  ])('$name posts to $path', async ({ call, path }) => {
+    // Arrange
+    const fetchMock = mockFetch(() => jsonResponse({}))
+
+    // Act
+    await call()
+
+    // Assert
+    const { url, init } = requestOf(fetchMock)
+    expect(url).toContain(path)
+    expect(init?.method).toBe('POST')
+  })
+
+  it('sends addWhitelistedEmail as a JSON POST body', async () => {
+    // Arrange
+    const fetchMock = mockFetch(() => jsonResponse({}))
+
+    // Act
+    await apiClient.addWhitelistedEmail('new@example.com')
+
+    // Assert
+    const { url, init } = requestOf(fetchMock)
+    expect(url).toContain('/api/admin/whitelist')
+    expect(init?.method).toBe('POST')
+    expect(JSON.parse(init?.body as string)).toEqual({ email: 'new@example.com' })
+  })
+})
