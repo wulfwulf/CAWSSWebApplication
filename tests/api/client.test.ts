@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ApiError, apiClient, setAuthToken } from '@/api/client'
+import type { CreateWorkloadRequest } from '@/types/workload'
 
 function jsonResponse(body: unknown, init: ResponseInit = {}) {
   return new Response(JSON.stringify(body), {
@@ -135,6 +136,21 @@ describe('apiClient', () => {
     const { url, init } = requestOf(fetchMock)
     expect(url).toContain('/api/registry/images/alice-example.com/my%20image')
     expect(init?.method).toBe('DELETE')
+  })
+
+  it('posts the workload request to the estimate endpoint', async () => {
+    // Arrange
+    const fetchMock = mockFetch(() => jsonResponse({}))
+    const body: CreateWorkloadRequest = { name: 'n', dockerImage: 'img', workloadType: 'ai-training', vCpu: 1, ramMb: 512, deadlineUtc: '2026-09-20T12:00:00Z' }
+
+    // Act
+    await apiClient.estimateWorkload(body)
+
+    // Assert
+    const { url, init } = requestOf(fetchMock)
+    expect(url).toContain('/api/workloads/estimate')
+    expect(init?.method).toBe('POST')
+    expect(init?.body).toBe(JSON.stringify(body))
   })
 
   it('does not set a Content-Type header for a request with no body (GET)', async () => {

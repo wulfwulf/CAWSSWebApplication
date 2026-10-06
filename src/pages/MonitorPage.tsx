@@ -3,6 +3,7 @@ import { useAdminExecutionEnvironment } from '../hooks/useAdminExecutionEnvironm
 import { useAuth } from '../auth/AuthContext'
 import { useCancelWorkloads } from '../hooks/useCancelWorkloads'
 import { useCreateWorkload } from '../hooks/useCreateWorkload'
+import { useEstimateWorkload } from '../hooks/useEstimateWorkload'
 import { useCurrentUser } from '../hooks/useCurrentUser'
 import { useWorkloads } from '../hooks/useWorkloads'
 import { AdminEnvironmentPanel } from '../components/organisms/AdminEnvironmentPanel'
@@ -40,6 +41,7 @@ const STATUS_FILTER_LABELS: Record<StatusCode | 'All', string> = {
 export function MonitorPage() {
   const { isAdmin } = useAuth()
   const { workloads, status, error, refetch } = useWorkloads()
+  const { estimate, status: estimateStatus, error: estimateError } = useEstimateWorkload()
   const { submit, status: createStatus, error: createError } = useCreateWorkload()
   const { cancel, status: cancelStatus, error: cancelError } = useCancelWorkloads()
   const { user } = useCurrentUser(true)
@@ -128,11 +130,14 @@ export function MonitorPage() {
       {isFormOpen ? (
         <Modal title="Create Workload" onClose={() => setFormOpen(false)}>
           <WorkloadForm
-            onEstimate={submit}
+            onEstimate={estimate}
+            onCreate={submit}
             onDone={handleWorkloadCreatedAndStarted}
             onCancel={() => setFormOpen(false)}
-            isEstimating={createStatus === 'submitting'}
-            estimateError={createError}
+            isEstimating={estimateStatus === 'estimating'}
+            estimateError={estimateError}
+            isCreating={createStatus === 'submitting'}
+            createError={createError}
           />
         </Modal>
       ) : null}
