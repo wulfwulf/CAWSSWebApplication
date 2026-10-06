@@ -6,6 +6,7 @@ import { useAdminExecutionEnvironment } from '@/hooks/useAdminExecutionEnvironme
 import { useAuth } from '@/auth/AuthContext'
 import { useWorkloads } from '@/hooks/useWorkloads'
 import { useCreateWorkload } from '@/hooks/useCreateWorkload'
+import { useEstimateWorkload } from '@/hooks/useEstimateWorkload'
 import { useCurrentUser } from '@/hooks/useCurrentUser'
 import { useWorkload } from '@/hooks/useWorkload'
 import { useExecutionPlans } from '@/hooks/useExecutionPlans'
@@ -19,6 +20,7 @@ import type { UserProfile } from '@/types/user'
 vi.mock('@/auth/AuthContext', () => ({ useAuth: vi.fn() }))
 vi.mock('@/hooks/useWorkloads', () => ({ useWorkloads: vi.fn() }))
 vi.mock('@/hooks/useCreateWorkload', () => ({ useCreateWorkload: vi.fn() }))
+vi.mock('@/hooks/useEstimateWorkload', () => ({ useEstimateWorkload: vi.fn() }))
 vi.mock('@/hooks/useCurrentUser', () => ({ useCurrentUser: vi.fn() }))
 vi.mock('@/hooks/useWorkload', () => ({ useWorkload: vi.fn() }))
 vi.mock('@/hooks/useExecutionPlans', () => ({ useExecutionPlans: vi.fn() }))
@@ -92,6 +94,8 @@ function arrangeMonitorPage({
   vi.mocked(useWorkloads).mockReturnValue(workloadsState)
   const environmentState = { environment: null, status: 'idle', error: null, refetch: vi.fn(), ...adminEnvironment } as ReturnType<typeof useAdminExecutionEnvironment>
   vi.mocked(useAdminExecutionEnvironment).mockReturnValue(environmentState)
+  const estimate = vi.fn().mockResolvedValue({ ...estimatedPlan, workloadId: '00000000-0000-0000-0000-000000000000' })
+  vi.mocked(useEstimateWorkload).mockReturnValue({ estimate, status: 'idle', error: null })
   const submit = vi.fn().mockResolvedValue({ workload: { ...workloadA, id: 'new-1', name: 'New job' }, executionPlan: estimatedPlan })
   vi.mocked(useCreateWorkload).mockReturnValue({ submit, status: 'idle', error: null })
   vi.mocked(useCurrentUser).mockReturnValue({ user: currentUser, status: 'success', error: null })
@@ -110,7 +114,7 @@ function arrangeMonitorPage({
     deletingRepository: null,
     deleteError: null,
   })
-  return { workloadsState, environmentState, submit, start, cancel }
+  return { workloadsState, environmentState, estimate, submit, start, cancel }
 }
 
 /** Opens the Create Workload dialog and fills in a valid workload. */
@@ -253,10 +257,10 @@ describe('MonitorPage (US 2.1-2.4, 3.1-3.3, 5.1)', () => {
     expect(screen.getByRole('dialog', { name: 'Create Workload' })).toBeInTheDocument()
   })
 
-  it('estimates the new workload and shows its expected plan for review', async () => {
+  it('estimates the new workload and shows its expected plan without creating it', async () => {
     // Arrange
     const testUser = userEvent.setup()
-    const { submit } = arrangeMonitorPage()
+    const { estimate, submit } = arrangeMonitorPage()
     render(<MonitorPage />)
     const dialog = await openAndFillCreateDialog(testUser)
 
@@ -264,14 +268,15 @@ describe('MonitorPage (US 2.1-2.4, 3.1-3.3, 5.1)', () => {
     await testUser.click(within(dialog).getByRole('button', { name: 'Estimate' }))
 
     // Assert
-    expect(submit).toHaveBeenCalled()
+    expect(estimate).toHaveBeenCalled()
+    expect(submit).not.toHaveBeenCalled()
     expect(within(dialog).getByText(/Expected plan/)).toBeInTheDocument()
   })
 
-  it('starts the reviewed workload on Confirm & start', async () => {
+  it('creates the reviewed workload and then starts it on Confirm & start', async () => {
     // Arrange
     const testUser = userEvent.setup()
-    const { start } = arrangeMonitorPage()
+    const { submit, start } = arrangeMonitorPage()
     render(<MonitorPage />)
     const dialog = await estimateNewWorkload(testUser)
 
@@ -279,8 +284,61 @@ describe('MonitorPage (US 2.1-2.4, 3.1-3.3, 5.1)', () => {
     await testUser.click(within(dialog).getByRole('button', { name: 'Confirm & start' }))
 
     // Assert
+    expect(submit).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ name: 'New job' }))
     expect(start).toHaveBeenCalledWith('new-1')
     expect(within(dialog).getByText(/has started/)).toBeInTheDocument()
+  })
+
+  it('starts the already created workload without creating another when retrying a failed start', async () => {
+    // Arrange
+    const testUser = userEvent.setup()
+    const { submit, start } = arrangeMonitorPage()
+    start.mockResolvedValueOnce(null)
+    render(<MonitorPage />)
+    const dialog = await estimateNewWorkload(testUser)
+    await testUser.click(within(dialog).getByRole('button', { name: 'Confirm & start' }))
+
+    // Act
+    await testUser.click(within(dialog).getByRole('button', { name: 'Confirm & start' }))
+
+    // Assert
+    expect(submit).toHaveBeenCalledTimes(1)
+    expect(start).toHaveBeenNthCalledWith(2, 'new-1')
+  })
+
+  it('creates nothing when the dialog is cancelled after editing an estimate', async () => {
+    // Arrange
+    const testUser = userEvent.setup()
+    const { submit } = arrangeMonitorPage({ estimatedPlan: infeasiblePlan })
+    render(<MonitorPage />)
+    const dialog = await estimateNewWorkload(testUser)
+    await testUser.click(within(dialog).getByRole('button', { name: 'Edit' }))
+
+    // Act
+    await testUser.click(within(dialog).getByRole('button', { name: 'Cancel' }))
+
+    // Assert
+    expect(screen.queryByRole('dialog', { name: 'Create Workload' })).not.toBeInTheDocument()
+    expect(submit).not.toHaveBeenCalled()
+  })
+
+  it('creates only the final workload when re-estimating after Edit', async () => {
+    // Arrange
+    const testUser = userEvent.setup()
+    const { estimate, submit } = arrangeMonitorPage()
+    render(<MonitorPage />)
+    const dialog = await estimateNewWorkload(testUser)
+    await testUser.click(within(dialog).getByRole('button', { name: 'Edit' }))
+    await testUser.clear(within(dialog).getByLabelText('Workload name'))
+    await testUser.type(within(dialog).getByLabelText('Workload name'), 'Renamed job')
+    await testUser.click(within(dialog).getByRole('button', { name: 'Estimate' }))
+
+    // Act
+    await testUser.click(within(dialog).getByRole('button', { name: 'Confirm & start' }))
+
+    // Assert
+    expect(estimate).toHaveBeenCalledTimes(2)
+    expect(submit).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ name: 'Renamed job' }))
   })
 
   it('closes the dialog and refreshes the list on Done after starting', async () => {
@@ -332,7 +390,7 @@ describe('MonitorPage (US 2.1-2.4, 3.1-3.3, 5.1)', () => {
   it.each(['Cancel', 'Close'])('closes the Create Workload dialog with %s without submitting', async (button) => {
     // Arrange
     const testUser = userEvent.setup()
-    const { submit } = arrangeMonitorPage()
+    const { estimate, submit } = arrangeMonitorPage()
     render(<MonitorPage />)
     await testUser.click(screen.getByRole('button', { name: 'Create Workload' }))
 
@@ -341,6 +399,7 @@ describe('MonitorPage (US 2.1-2.4, 3.1-3.3, 5.1)', () => {
 
     // Assert
     expect(screen.queryByRole('dialog', { name: 'Create Workload' })).not.toBeInTheDocument()
+    expect(estimate).not.toHaveBeenCalled()
     expect(submit).not.toHaveBeenCalled()
   })
 

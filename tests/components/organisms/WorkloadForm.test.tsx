@@ -19,7 +19,7 @@ function renderForm(props: Partial<ComponentProps<typeof WorkloadForm>> = {}) {
     deletingRepository: null,
     deleteError: null,
   })
-  render(<WorkloadForm onEstimate={vi.fn()} onDone={vi.fn()} onCancel={vi.fn()} {...props} />)
+  render(<WorkloadForm onEstimate={vi.fn()} onCreate={vi.fn()} onDone={vi.fn()} onCancel={vi.fn()} {...props} />)
 }
 
 /** Fills every required field; leave one out by passing it as `skip`. */

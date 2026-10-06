@@ -71,6 +71,13 @@ export const apiClient = {
 
   getWorkload: (id: string) => request<Workload>(`/api/workloads/${id}`),
 
+  /** The plan the workload would get; nothing is saved (POST /api/workloads/estimate). */
+  estimateWorkload: (body: CreateWorkloadRequest) =>
+    request<ExecutionPlan>('/api/workloads/estimate', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
+
   createWorkload: (body: CreateWorkloadRequest) =>
     request<CreateWorkloadResponse>('/api/workloads', {
       method: 'POST',
