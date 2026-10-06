@@ -10,7 +10,7 @@ interface UseStartWorkloadResult {
   error: string | null
 }
 
-/** US 2.4 — release a created/scheduled workload for execution according to its plan. */
+/** US 2.4 — release a created workload for execution according to its plan. */
 export function useStartWorkload(): UseStartWorkloadResult {
   const [status, setStatus] = useState<StartStatus>('idle')
   const [error, setError] = useState<string | null>(null)
