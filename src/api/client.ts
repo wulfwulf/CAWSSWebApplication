@@ -106,6 +106,12 @@ export const apiClient = {
 
   listRegistryImages: () => request<RegistryImageDto[]>('/api/registry/images'),
 
+  /** Deletes every tag of the repository. Its `/` stays a path separator; each segment is encoded. */
+  deleteRegistryImage: (repository: string) =>
+    request<void>(`/api/registry/images/${repository.split('/').map(encodeURIComponent).join('/')}`, {
+      method: 'DELETE',
+    }),
+
   /** KA-04: issues/rotates the caller's Docker Registry password. It can't be fetched again. */
   rotateRegistryCredentials: () =>
     request<RegistryCredentialDto>('/api/registry/credentials', { method: 'POST' }),

@@ -124,6 +124,19 @@ describe('apiClient', () => {
     expect(requestOf(fetchMock).url).toContain('/api/admin/whitelist/user%40example.com')
   })
 
+  it('sends DELETE to the repository path, keeping its slash and encoding each segment', async () => {
+    // Arrange
+    const fetchMock = mockFetch(() => new Response(null, { status: 204 }))
+
+    // Act
+    await apiClient.deleteRegistryImage('alice-example.com/my image')
+
+    // Assert
+    const { url, init } = requestOf(fetchMock)
+    expect(url).toContain('/api/registry/images/alice-example.com/my%20image')
+    expect(init?.method).toBe('DELETE')
+  })
+
   it('does not set a Content-Type header for a request with no body (GET)', async () => {
     // Arrange
     const fetchMock = mockFetch(() => jsonResponse({ id: 'me' }))

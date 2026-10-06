@@ -18,7 +18,16 @@ const credential: RegistryCredentialDto = {
 }
 
 function mockImages(overrides: Partial<ReturnType<typeof useRegistryImages>> = {}) {
-  vi.mocked(useRegistryImages).mockReturnValue({ images, status: 'success', error: null, refetch: vi.fn(), ...overrides })
+  vi.mocked(useRegistryImages).mockReturnValue({
+    images,
+    status: 'success',
+    error: null,
+    refetch: vi.fn(),
+    deleteImage: vi.fn(),
+    deletingRepository: null,
+    deleteError: null,
+    ...overrides,
+  })
 }
 
 function mockCredentials(overrides: Partial<ReturnType<typeof useRegistryCredentials>> = {}) {
