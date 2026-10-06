@@ -10,7 +10,15 @@ vi.mock('@/hooks/useRegistryImages', () => ({ useRegistryImages: vi.fn() }))
 const FUTURE_DEADLINE = '2999-01-01T00:00'
 
 function renderForm(props: Partial<ComponentProps<typeof WorkloadForm>> = {}) {
-  vi.mocked(useRegistryImages).mockReturnValue({ images: [], status: 'success', error: null, refetch: vi.fn() })
+  vi.mocked(useRegistryImages).mockReturnValue({
+    images: [],
+    status: 'success',
+    error: null,
+    refetch: vi.fn(),
+    deleteImage: vi.fn(),
+    deletingRepository: null,
+    deleteError: null,
+  })
   render(<WorkloadForm onEstimate={vi.fn()} onDone={vi.fn()} onCancel={vi.fn()} {...props} />)
 }
 

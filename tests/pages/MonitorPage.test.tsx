@@ -101,7 +101,15 @@ function arrangeMonitorPage({
   vi.mocked(useStartWorkload).mockReturnValue({ start, status: 'idle', error: null })
   const cancel = vi.fn().mockResolvedValue(undefined)
   vi.mocked(useCancelWorkloads).mockReturnValue({ cancel, status: 'idle', error: null, ...cancelState })
-  vi.mocked(useRegistryImages).mockReturnValue({ images: [], status: 'success', error: null, refetch: vi.fn() })
+  vi.mocked(useRegistryImages).mockReturnValue({
+    images: [],
+    status: 'success',
+    error: null,
+    refetch: vi.fn(),
+    deleteImage: vi.fn(),
+    deletingRepository: null,
+    deleteError: null,
+  })
   return { workloadsState, environmentState, submit, start, cancel }
 }
 

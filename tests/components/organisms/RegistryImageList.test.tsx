@@ -1,6 +1,7 @@
-import { render, screen } from '@testing-library/react'
+import type { ComponentProps } from 'react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { RegistryImageList } from '@/components/organisms/RegistryImageList'
 import type { RegistryImageDto } from '@/types/registry'
 
@@ -9,8 +10,13 @@ const images: RegistryImageDto[] = [
   { repository: 'team/renderer', tags: [] },
 ]
 
-function renderLoadedList() {
-  return render(<RegistryImageList images={images} status="success" error={null} />)
+function renderLoadedList(props: Partial<ComponentProps<typeof RegistryImageList>> = {}) {
+  return render(<RegistryImageList images={images} status="success" error={null} onDelete={vi.fn()} {...props} />)
+}
+
+/** The delete button of the given row, found through the row's selection checkbox. */
+function deleteButtonOf(repository: string) {
+  return within(screen.getByLabelText(`Select row ${repository}`).closest('tr')!).getByLabelText('Delete image')
 }
 
 describe('RegistryImageList', () => {
@@ -19,7 +25,7 @@ describe('RegistryImageList', () => {
     const status = 'loading'
 
     // Act
-    const { container } = render(<RegistryImageList images={[]} status={status} error={null} />)
+    const { container } = render(<RegistryImageList images={[]} status={status} error={null} onDelete={vi.fn()} />)
 
     // Assert
     expect(container.querySelectorAll('.data-table-shimmer').length).toBeGreaterThan(0)
@@ -33,7 +39,7 @@ describe('RegistryImageList', () => {
     const status = 'error'
 
     // Act
-    render(<RegistryImageList images={[]} status={status} error={error} />)
+    render(<RegistryImageList images={[]} status={status} error={error} onDelete={vi.fn()} />)
 
     // Assert
     expect(screen.getByRole('alert')).toHaveTextContent(expected)
@@ -44,7 +50,7 @@ describe('RegistryImageList', () => {
     const noImages: RegistryImageDto[] = []
 
     // Act
-    render(<RegistryImageList images={noImages} status="success" error={null} />)
+    render(<RegistryImageList images={noImages} status="success" error={null} onDelete={vi.fn()} />)
 
     // Assert
     expect(screen.getByText('No images pushed to the registry yet')).toBeInTheDocument()
@@ -55,7 +61,7 @@ describe('RegistryImageList', () => {
     const loadedImages = images
 
     // Act
-    render(<RegistryImageList images={loadedImages} status="success" error={null} />)
+    render(<RegistryImageList images={loadedImages} status="success" error={null} onDelete={vi.fn()} />)
 
     // Assert
     expect(screen.getByText('team/ml-train')).toBeInTheDocument()
@@ -120,7 +126,7 @@ describe('RegistryImageList', () => {
     const loadedImages = images
 
     // Act
-    render(<RegistryImageList images={loadedImages} status="success" error={null} />)
+    render(<RegistryImageList images={loadedImages} status="success" error={null} onDelete={vi.fn()} />)
 
     // Assert
     expect(screen.getAllByLabelText('View details')).toHaveLength(2)
@@ -137,5 +143,71 @@ describe('RegistryImageList', () => {
 
     // Assert
     expect(screen.getAllByRole('row')[1]).toHaveTextContent('team/ml-train')
+  })
+
+  it('asks for confirmation instead of deleting when the delete button is clicked', async () => {
+    // Arrange
+    const user = userEvent.setup()
+    const onDelete = vi.fn()
+    renderLoadedList({ onDelete })
+
+    // Act
+    await user.click(deleteButtonOf('team/ml-train'))
+
+    // Assert
+    expect(screen.getByText('Delete all tags?')).toBeInTheDocument()
+    expect(onDelete).not.toHaveBeenCalled()
+  })
+
+  it('deletes the repository when the deletion is confirmed', async () => {
+    // Arrange
+    const user = userEvent.setup()
+    const onDelete = vi.fn()
+    renderLoadedList({ onDelete })
+    await user.click(deleteButtonOf('team/ml-train'))
+
+    // Act
+    await user.click(screen.getByRole('button', { name: 'Delete' }))
+
+    // Assert
+    expect(onDelete).toHaveBeenCalledWith('team/ml-train')
+  })
+
+  it('goes back to the row actions without deleting when the deletion is cancelled', async () => {
+    // Arrange
+    const user = userEvent.setup()
+    const onDelete = vi.fn()
+    renderLoadedList({ onDelete })
+    await user.click(deleteButtonOf('team/ml-train'))
+
+    // Act
+    await user.click(screen.getByRole('button', { name: 'Cancel' }))
+
+    // Assert
+    expect(screen.queryByText('Delete all tags?')).not.toBeInTheDocument()
+    expect(onDelete).not.toHaveBeenCalled()
+  })
+
+  it('disables the delete button of the repository being deleted', () => {
+    // Arrange
+    const deletingRepository = 'team/ml-train'
+
+    // Act
+    renderLoadedList({ deletingRepository })
+
+    // Assert
+    expect(deleteButtonOf('team/ml-train')).toBeDisabled()
+    expect(deleteButtonOf('team/renderer')).toBeEnabled()
+  })
+
+  it('shows the delete error when there is one', () => {
+    // Arrange
+    const deleteError = 'Not Found'
+
+    // Act
+    renderLoadedList({ deleteError })
+
+    // Assert
+    expect(screen.getByRole('alert')).toHaveTextContent(deleteError)
   })
 })

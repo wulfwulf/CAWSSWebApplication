@@ -24,6 +24,9 @@ function mockImages(overrides: Partial<ReturnType<typeof useRegistryImages>> = {
     status: 'success',
     error: null,
     refetch: vi.fn(),
+    deleteImage: vi.fn(),
+    deletingRepository: null,
+    deleteError: null,
     ...overrides,
   })
 }
