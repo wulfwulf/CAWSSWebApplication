@@ -302,4 +302,26 @@ describe('WorkloadDetailPanel', () => {
     expect(workloadState.refetch).toHaveBeenCalledTimes(1)
     expect(planState.refetch).toHaveBeenCalledTimes(1)
   })
+
+  it('offers the output and logs once the workload has been released (US 4.7)', () => {
+    // Arrange
+    mockHooks({ workloadState: withWorkload({ statusCode: 'completed' }) })
+
+    // Act
+    render(<WorkloadDetailPanel workloadId="w1" />)
+
+    // Assert
+    expect(screen.getByRole('heading', { name: 'Output & logs' })).toBeInTheDocument()
+  })
+
+  it('does not offer output or logs for a workload that was never started', () => {
+    // Arrange
+    mockHooks({ workloadState: withWorkload({ statusCode: 'created' }) })
+
+    // Act
+    render(<WorkloadDetailPanel workloadId="w1" />)
+
+    // Assert
+    expect(screen.queryByRole('heading', { name: 'Output & logs' })).not.toBeInTheDocument()
+  })
 })

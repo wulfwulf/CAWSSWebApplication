@@ -184,4 +184,35 @@ describe('WorkloadForm (US 2.1-2.3) - the "form" phase (estimating and confirmin
     // Assert
     expect(screen.getByRole('button', { name: 'Loading...' })).toBeDisabled()
   })
+
+  it('estimates with the output path the user typed (US 4.7)', async () => {
+    // Arrange
+    const user = userEvent.setup()
+    const onEstimate = vi.fn().mockResolvedValue(null)
+    renderForm({ onEstimate })
+    await fillForm(user)
+    await user.type(screen.getByLabelText('Output path (optional)'), '/results')
+
+    // Act
+    await user.click(screen.getByRole('button', { name: 'Estimate' }))
+
+    // Assert
+    expect(onEstimate).toHaveBeenCalledWith(expect.objectContaining({ outputPath: '/results' }))
+  })
+
+  it('blocks submission and explains a relative output path (US 4.7)', async () => {
+    // Arrange
+    const user = userEvent.setup()
+    const onEstimate = vi.fn()
+    renderForm({ onEstimate })
+    await fillForm(user)
+    await user.type(screen.getByLabelText('Output path (optional)'), 'results')
+
+    // Act
+    await user.click(screen.getByRole('button', { name: 'Estimate' }))
+
+    // Assert
+    expect(screen.getByRole('alert')).toHaveTextContent('Output path must be an absolute directory')
+    expect(onEstimate).not.toHaveBeenCalled()
+  })
 })

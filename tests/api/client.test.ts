@@ -212,4 +212,40 @@ describe('apiClient', () => {
     expect(init?.method).toBe('POST')
     expect(JSON.parse(init?.body as string)).toEqual({ email: 'new@example.com' })
   })
+
+  it('downloads a workload output zip as a Blob (US 4.7)', async () => {
+    // Arrange
+    const fetchMock = mockFetch(() => new Response('zip bytes', { status: 200, headers: { 'Content-Type': 'application/zip' } }))
+
+    // Act
+    const blob = await apiClient.downloadWorkloadOutput('w1')
+
+    // Assert
+    expect(await blob.text()).toBe('zip bytes')
+    expect(requestOf(fetchMock).url).toContain('/api/workloads/w1/output')
+    expect(requestOf(fetchMock).headers.get('Accept')).toBe('application/zip, application/problem+json')
+  })
+
+  it('fetches a workload container logs as text (US 4.7.3)', async () => {
+    // Arrange
+    const fetchMock = mockFetch(() => new Response('step 1/2 complete', { status: 200, headers: { 'Content-Type': 'text/plain' } }))
+
+    // Act
+    const logs = await apiClient.getWorkloadLogs('w1')
+
+    // Assert
+    expect(logs).toBe('step 1/2 complete')
+    expect(requestOf(fetchMock).url).toContain('/api/workloads/w1/logs')
+  })
+
+  it('throws the problem detail when a workload has no output yet', async () => {
+    // Arrange
+    mockFetch(() => jsonResponse({ title: 'Not available', detail: 'The workload has no output volume yet.', status: 404 }, { status: 404 }))
+
+    // Act
+    const request = apiClient.downloadWorkloadOutput('w1')
+
+    // Assert
+    await expect(request).rejects.toThrow('The workload has no output volume yet.')
+  })
 })

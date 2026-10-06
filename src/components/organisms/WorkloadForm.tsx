@@ -20,6 +20,7 @@ import {
 import type { WorkloadFormErrors, WorkloadFormValues } from '../../lib/validateWorkloadForm'
 import type { CreateWorkloadResponse } from '../../types/api'
 import type { ExecutionPlan } from '../../types/executionPlan'
+import { DEFAULT_OUTPUT_PATH } from '../../types/workload'
 import type { CreateWorkloadRequest, Workload } from '../../types/workload'
 
 interface WorkloadFormProps {
@@ -308,6 +309,19 @@ export function WorkloadForm({
             </FormField>
           </fieldset>
         ) : null}
+
+        <FormField label="Output path (optional)" htmlFor="workload-output-path" error={errors.outputPath}>
+          <Input
+            id="workload-output-path"
+            placeholder={DEFAULT_OUTPUT_PATH}
+            hasError={Boolean(errors.outputPath)}
+            value={values.outputPath}
+            onChange={(event) => updateField('outputPath', event.target.value)}
+          />
+        </FormField>
+        <p className="workload-form-hint">
+          The directory your program writes its results to. Everything there can be downloaded afterwards.
+        </p>
 
         <p className="workload-form-cost-note">
           <strong>Cost estimate</strong> will be calculated from a third-party electricity price

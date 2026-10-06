@@ -153,6 +153,37 @@ describe('validateWorkloadForm', () => {
   })
 })
 
+describe('validateWorkloadForm outputPath (US 4.7)', () => {
+  it.each(['', '   ', '/data/output', '/results/', '/home/user/my results'])('accepts outputPath %j', (outputPath) => {
+    // Arrange
+    const values = validValues({ outputPath })
+
+    // Act
+    const errors = validateWorkloadForm(values, NOW)
+
+    // Assert
+    expect(errors.outputPath).toBeUndefined()
+  })
+
+  it.each([
+    ['results', 'absolute'],
+    ['/', 'absolute'],
+    ['/data/../etc', '".."'],
+    ['/data/./output', '".."'],
+    ['/data//output', 'empty segments'],
+    [`/${'a'.repeat(255)}`, '255'],
+  ])('rejects outputPath %j, saying why', (outputPath, expectedReason) => {
+    // Arrange
+    const values = validValues({ outputPath })
+
+    // Act
+    const errors = validateWorkloadForm(values, NOW)
+
+    // Assert
+    expect(errors.outputPath).toContain(expectedReason)
+  })
+})
+
 describe('toCreateWorkloadRequest', () => {
   it('builds a request without sizeHint when none was provided', () => {
     // Arrange
@@ -204,5 +235,20 @@ describe('toCreateWorkloadRequest', () => {
 
     // Assert
     expect(act).toThrow()
+  })
+
+  it.each([
+    ['', undefined],
+    ['  /results/  ', '/results'],
+    ['/data/output', '/data/output'],
+  ])('builds a request with outputPath %j as %j (US 4.7)', (outputPath, expected) => {
+    // Arrange
+    const values = validValues({ outputPath })
+
+    // Act
+    const request = toCreateWorkloadRequest(values)
+
+    // Assert
+    expect(request.outputPath).toBe(expected)
   })
 })
