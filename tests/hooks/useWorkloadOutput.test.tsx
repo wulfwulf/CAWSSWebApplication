@@ -1,10 +1,11 @@
 import { act, renderHook } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-import { apiClient } from '@/api/client'
+import { ApiError, apiClient } from '@/api/client'
 import { useDownloadWorkloadOutput, useWorkloadLogs } from '@/hooks/useWorkloadOutput'
 import { saveBlob } from '@/lib/saveBlob'
 
-vi.mock('@/api/client', () => ({
+vi.mock('@/api/client', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/api/client')>()),
   apiClient: { downloadWorkloadOutput: vi.fn(), getWorkloadLogs: vi.fn() },
 }))
 vi.mock('@/lib/saveBlob', async () => {
@@ -18,6 +19,7 @@ const LOGS = 'step 1/2 complete\nstep 2/2 complete\n'
 const DOWNLOAD_ERROR = 'The workload has no output volume yet.'
 const LOGS_ERROR = 'The workload has no logs yet.'
 const NON_ERROR_FAILURE = 'boom'
+const expiredError = new ApiError(410, { title: 'Expired', detail: 'The workload\'s output was deleted.' })
 
 describe('useDownloadWorkloadOutput (US 4.7)', () => {
   it('saves the downloaded zip under the workload name when the download succeeds', async () => {
@@ -68,6 +70,30 @@ describe('useDownloadWorkloadOutput (US 4.7)', () => {
 
     // Assert
     expect(saveBlob).not.toHaveBeenCalled()
+  })
+
+  it('reports the output as expired instead of failed when the API answers 410', async () => {
+    // Arrange
+    vi.mocked(apiClient.downloadWorkloadOutput).mockRejectedValue(expiredError)
+    const { result } = renderHook(() => useDownloadWorkloadOutput())
+
+    // Act
+    await act(() => result.current.download(workload))
+
+    // Assert
+    expect([result.current.expired, result.current.error]).toEqual([true, null])
+  })
+
+  it('does not report other failures as expired', async () => {
+    // Arrange
+    vi.mocked(apiClient.downloadWorkloadOutput).mockRejectedValue(new ApiError(404, null))
+    const { result } = renderHook(() => useDownloadWorkloadOutput())
+
+    // Act
+    await act(() => result.current.download(workload))
+
+    // Assert
+    expect(result.current.expired).toBe(false)
   })
 
   it('falls back to a generic message when the failure is not an Error', async () => {
@@ -132,5 +158,17 @@ describe('useWorkloadLogs (US 4.7.3)', () => {
 
     // Assert
     expect([result.current.status, result.current.error]).toEqual(['error', expectedMessage])
+  })
+
+  it('reports the logs as expired instead of failed when the API answers 410', async () => {
+    // Arrange
+    vi.mocked(apiClient.getWorkloadLogs).mockRejectedValue(expiredError)
+    const { result } = renderHook(() => useWorkloadLogs('w1'))
+
+    // Act
+    await act(() => result.current.load())
+
+    // Assert
+    expect([result.current.expired, result.current.error]).toEqual([true, null])
   })
 })

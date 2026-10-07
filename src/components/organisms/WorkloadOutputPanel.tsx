@@ -12,8 +12,8 @@ interface WorkloadOutputPanelProps {
  * stdout/stderr (4.7.3), which are never part of that download.
  */
 export function WorkloadOutputPanel({ workload }: WorkloadOutputPanelProps) {
-  const { download, status: downloadStatus, error: downloadError } = useDownloadWorkloadOutput()
-  const { logs, status: logStatus, error: logError, load } = useWorkloadLogs(workload.id)
+  const { download, status: downloadStatus, error: downloadError, expired: outputExpired } = useDownloadWorkloadOutput()
+  const { logs, status: logStatus, error: logError, expired: logsExpired, load } = useWorkloadLogs(workload.id)
 
   return (
     <section className="workload-output-panel">
@@ -29,6 +29,12 @@ export function WorkloadOutputPanel({ workload }: WorkloadOutputPanelProps) {
           {logs === null ? 'Show logs' : 'Refresh logs'}
         </Button>
       </div>
+      {outputExpired || logsExpired ? (
+        <p className="workload-output-expired" role="status">
+          The output and logs of this workload have been deleted. They are only kept for a limited time after
+          a workload finishes.
+        </p>
+      ) : null}
       {downloadError ? (
         <p className="field-error" role="alert">
           {downloadError}

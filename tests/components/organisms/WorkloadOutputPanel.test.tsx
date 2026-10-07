@@ -36,8 +36,8 @@ function renderPanel({
   logs = {},
   shown = workload,
 }: { download?: Partial<DownloadState>; logs?: Partial<LogsState>; shown?: Workload } = {}) {
-  const downloadState: DownloadState = { download: vi.fn(), status: 'idle', error: null, ...download }
-  const logsState: LogsState = { logs: null, status: 'idle', error: null, load: vi.fn(), ...logs }
+  const downloadState: DownloadState = { download: vi.fn(), status: 'idle', error: null, expired: false, ...download }
+  const logsState: LogsState = { logs: null, status: 'idle', error: null, expired: false, load: vi.fn(), ...logs }
   vi.mocked(useDownloadWorkloadOutput).mockReturnValue(downloadState)
   vi.mocked(useWorkloadLogs).mockReturnValue(logsState)
   render(<WorkloadOutputPanel workload={shown} />)
@@ -145,6 +145,32 @@ describe('WorkloadOutputPanel (US 4.7)', () => {
     // Assert
     expect(screen.getByText('No log output yet.')).toBeInTheDocument()
     expect(screen.queryByLabelText('Container logs')).not.toBeInTheDocument()
+  })
+
+  it.each([
+    ['output', { download: { status: 'error' as const, expired: true } }],
+    ['logs', { logs: { status: 'error' as const, expired: true } }],
+  ])('says the output and logs were deleted when the %s expired', (_resource, states) => {
+    // Arrange
+    const expectedNote = /have been deleted\. They are only kept for a limited time/
+
+    // Act
+    renderPanel(states)
+
+    // Assert
+    expect(screen.getByRole('status')).toHaveTextContent(expectedNote)
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('shows no deletion note while nothing has expired', () => {
+    // Arrange
+    const download = { status: 'error' as const, error: 'The workload has no output volume yet.' }
+
+    // Act
+    renderPanel({ download })
+
+    // Assert
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
   })
 
   it('shows why the logs could not be loaded when loading fails', () => {
