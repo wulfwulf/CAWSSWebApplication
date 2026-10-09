@@ -22,10 +22,10 @@ export function useStartWorkload(): UseStartWorkloadResult {
       const result = await apiClient.startWorkload(id)
       setStatus('idle')
       return result
-    } catch (err: unknown) {
+    } catch (error: unknown) {
       const message =
-        err instanceof ApiError
-          ? (err.problem?.detail ?? err.problem?.title ?? err.message)
+        error instanceof ApiError
+          ? (error.problem?.detail ?? error.problem?.title ?? error.message)
           : 'Could not start workload.'
       setError(message)
       setStatus('error')
