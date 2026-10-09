@@ -58,6 +58,3 @@ export interface CreateWorkloadRequest {
 
 /** The server's default outputPath (US 4.7). */
 export const DEFAULT_OUTPUT_PATH = '/data/output'
-
-/** Statuses from which POST /api/workloads/{id}/start (US 2.4) is meaningful to offer. */
-export const STARTABLE_STATUS_CODES: readonly StatusCode[] = ['created', 'scheduled']
