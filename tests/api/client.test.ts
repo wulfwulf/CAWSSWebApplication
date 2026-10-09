@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { ApiError, apiClient, setAuthToken } from '@/api/client'
+import { ApiError, apiClient, getAuthToken, setAuthToken } from '@/api/client'
 import type { CreateWorkloadRequest } from '@/types/workload'
 
 function jsonResponse(body: unknown, init: ResponseInit = {}) {
@@ -34,6 +34,17 @@ describe('apiClient', () => {
   afterEach(() => {
     setAuthToken(null)
     vi.unstubAllGlobals()
+  })
+
+  it('returns the token from setAuthToken when asked for the current token', () => {
+    // Arrange
+    setAuthToken('token-123')
+
+    // Act
+    const token = getAuthToken()
+
+    // Assert
+    expect(token).toBe('token-123')
   })
 
   it('attaches the bearer token from setAuthToken to every request', async () => {

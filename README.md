@@ -22,11 +22,21 @@ Copy `.env.example` to `.env` and fill in the `VITE_*` values (described in
 `backend-api/docs/architecture/env-vars.md`). For the full local stack, see
 `backend-api/docs/LOCAL_DEVELOPMENT.md`.
 
+## Real-time updates
+
+While a user is signed in, the app keeps one SignalR connection to the Backend API's
+`/hubs/workloads` hub (`src/api/workloadUpdates.ts`, opened in `App.tsx`). The server pushes
+`WorkloadUpdated` with the changed workload, and the Monitor page's list and detail panel apply it
+straight away. Pushes missed while disconnected aren't replayed, so the hooks refetch each time the
+connection goes live. While it is down, the list and an active workload's detail panel poll every
+30 s instead.
+See `docs/design-notes.md` ("Data flow notes").
+
 ## Structure
 
 ```
 src/
-  api/          REST client for the Backend API
+  api/          REST client and workload updates (SignalR) connection for the Backend API
   auth/         Keycloak login, auth context and route guards
   components/   atoms/, molecules/, organisms/ (Atomic Design)
   hooks/        data-fetching hooks, one per API resource

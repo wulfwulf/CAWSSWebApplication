@@ -6,13 +6,18 @@ import type { UserProfile } from '../types/user'
 import type { WhitelistedEmailDto } from '../types/whitelist'
 import type { CreateWorkloadRequest, Workload } from '../types/workload'
 
-const API_BASE_URL: string = import.meta.env.VITE_API_BASE_URL ?? ''
+export const API_BASE_URL: string = import.meta.env.VITE_API_BASE_URL ?? ''
 
 let authToken: string | null = null
 
 /** Called by AuthProvider whenever the Keycloak adapter issues/refreshes/clears a token. */
 export function setAuthToken(token: string | null): void {
   authToken = token
+}
+
+/** The current token, for callers that authenticate outside this module (the workload updates hub). */
+export function getAuthToken(): string | null {
+  return authToken
 }
 
 export class ApiError extends Error {
