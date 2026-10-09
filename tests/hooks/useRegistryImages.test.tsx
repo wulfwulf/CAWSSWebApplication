@@ -1,14 +1,26 @@
-import { renderHook, waitFor } from '@testing-library/react'
+import { act, renderHook, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-import { apiClient } from '@/api/client'
+import { ApiError, apiClient } from '@/api/client'
 import { useRegistryImages } from '@/hooks/useRegistryImages'
 import type { RegistryImageDto } from '@/types/registry'
 
-vi.mock('@/api/client', () => ({
-  apiClient: { listRegistryImages: vi.fn() },
-}))
+vi.mock('@/api/client', async () => {
+  const actual = await vi.importActual<typeof import('@/api/client')>('@/api/client')
+  return {
+    ...actual,
+    apiClient: { listRegistryImages: vi.fn(), deleteRegistryImage: vi.fn() },
+  }
+})
 
-const images: RegistryImageDto[] = [{ repository: 'team/img', tags: ['latest'] }]
+const repository = 'team/img'
+const images: RegistryImageDto[] = [{ repository, tags: ['latest'] }]
+
+async function renderLoadedImages() {
+  vi.mocked(apiClient.listRegistryImages).mockResolvedValue(images)
+  const rendered = renderHook(() => useRegistryImages())
+  await waitFor(() => expect(rendered.result.current.status).toBe('success'))
+  return rendered
+}
 
 describe('useRegistryImages', () => {
   it('starts in the loading state', () => {
@@ -58,5 +70,44 @@ describe('useRegistryImages', () => {
 
     // Assert
     await waitFor(() => expect(apiClient.listRegistryImages).toHaveBeenCalledTimes(1))
+  })
+
+  it('deleteImage() deletes the repository, refetches the list and returns true when it succeeds', async () => {
+    // Arrange
+    const { result } = await renderLoadedImages()
+    vi.mocked(apiClient.deleteRegistryImage).mockResolvedValue(undefined)
+    vi.mocked(apiClient.listRegistryImages).mockClear().mockResolvedValue([])
+    let deleted = false
+
+    // Act
+    await act(async () => {
+      deleted = await result.current.deleteImage(repository)
+    })
+
+    // Assert
+    expect(deleted).toBe(true)
+    expect(apiClient.deleteRegistryImage).toHaveBeenCalledWith(repository)
+    await waitFor(() => expect(apiClient.listRegistryImages).toHaveBeenCalledTimes(1))
+    expect(result.current.deletingRepository).toBeNull()
+  })
+
+  it.each([
+    { name: "the API's problem title", error: new ApiError(404, { title: 'Not Found', status: 404 }), expected: 'Not Found' },
+    { name: 'a generic message', error: new Error('network down'), expected: 'Could not delete image.' },
+  ])('deleteImage() surfaces $name and returns false when it fails', async ({ error, expected }) => {
+    // Arrange
+    const { result } = await renderLoadedImages()
+    vi.mocked(apiClient.deleteRegistryImage).mockRejectedValue(error)
+    let deleted = true
+
+    // Act
+    await act(async () => {
+      deleted = await result.current.deleteImage(repository)
+    })
+
+    // Assert
+    expect(deleted).toBe(false)
+    expect(result.current.deleteError).toBe(expected)
+    expect(result.current.deletingRepository).toBeNull()
   })
 })

@@ -40,6 +40,8 @@ export interface Workload {
   userEmail?: string | null
   /** When the workload was first observed running; null/absent until then. */
   firstRunningAtUtc?: string | null
+  /** Where its output volume is mounted in the container (US 4.7). */
+  outputPath?: string
 }
 
 export interface CreateWorkloadRequest {
@@ -50,7 +52,9 @@ export interface CreateWorkloadRequest {
   ramMb: number
   deadlineUtc: string
   sizeHint?: SizeHint
+  /** Absolute directory the workload writes its output to; the server defaults it to DEFAULT_OUTPUT_PATH. */
+  outputPath?: string
 }
 
-/** Statuses from which POST /api/workloads/{id}/start (US 2.4) is meaningful to offer. */
-export const STARTABLE_STATUS_CODES: readonly StatusCode[] = ['created', 'scheduled']
+/** The server's default outputPath (US 4.7). */
+export const DEFAULT_OUTPUT_PATH = '/data/output'

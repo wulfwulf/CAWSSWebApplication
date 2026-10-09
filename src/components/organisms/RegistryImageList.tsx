@@ -12,6 +12,9 @@ interface RegistryImageListProps {
   images: RegistryImageDto[]
   status: FetchStatus
   error: string | null
+  onDelete: (repository: string) => void
+  deletingRepository?: string | null
+  deleteError?: string | null
 }
 
 function InfoIcon() {
@@ -69,10 +72,18 @@ const columns: DataTableColumn<RegistryImageRow>[] = [
   },
 ]
 
-/** Table of registry images. Only repository and tags come from the API; the other columns and
- * actions are presentational. */
-export function RegistryImageList({ images, status, error }: RegistryImageListProps) {
+/** Table of registry images. Only repository and tags come from the API; the other columns and the
+ * details action are presentational. Delete asks for confirmation inline first. */
+export function RegistryImageList({
+  images,
+  status,
+  error,
+  onDelete,
+  deletingRepository = null,
+  deleteError = null,
+}: RegistryImageListProps) {
   const [selected, setSelected] = useState<Set<string>>(new Set())
+  const [confirmingRepository, setConfirmingRepository] = useState<string | null>(null)
 
   if (status === 'loading' || status === 'idle') {
     return <DataTable columns={columns} rows={[]} loading emptyMessage="Loading images..." />
@@ -85,38 +96,66 @@ export function RegistryImageList({ images, status, error }: RegistryImageListPr
   const rows: RegistryImageRow[] = images.map((image) => ({ ...image, id: image.repository }))
 
   return (
-    <DataTable
-      columns={columns}
-      rows={rows}
-      emptyMessage="No images pushed to the registry yet"
-      selected={selected}
-      onSelectAll={(all) => setSelected(all ? new Set(rows.map((row) => row.id)) : new Set())}
-      onSelectRow={(id) =>
-        setSelected((prev) => {
-          const next = new Set(prev)
-          if (next.has(id)) {
-            next.delete(id)
-          } else {
-            next.add(id)
-          }
-          return next
-        })
-      }
-      actions={() => (
-        <div className="data-table-row-actions">
-          <button type="button" className="data-table-icon-btn" title="View details" aria-label="View details">
-            <InfoIcon />
-          </button>
-          <button
-            type="button"
-            className="data-table-icon-btn data-table-icon-btn-danger"
-            title="Delete image"
-            aria-label="Delete image"
-          >
-            <TrashIcon />
-          </button>
-        </div>
-      )}
-    />
+    <>
+      {deleteError ? (
+        <p className="field-error" role="alert">
+          {deleteError}
+        </p>
+      ) : null}
+      <DataTable
+        columns={columns}
+        rows={rows}
+        emptyMessage="No images pushed to the registry yet"
+        selected={selected}
+        onSelectAll={(all) => setSelected(all ? new Set(rows.map((row) => row.id)) : new Set())}
+        onSelectRow={(id) =>
+          setSelected((prev) => {
+            const next = new Set(prev)
+            if (next.has(id)) {
+              next.delete(id)
+            } else {
+              next.add(id)
+            }
+            return next
+          })
+        }
+        actions={(row) =>
+          confirmingRepository === row.repository ? (
+            <div className="data-table-row-actions data-table-delete-confirm">
+              <span>Delete all tags?</span>
+              <button
+                type="button"
+                className="btn-confirm-delete"
+                onClick={() => {
+                  onDelete(row.repository)
+                  setConfirmingRepository(null)
+                }}
+              >
+                Delete
+              </button>
+              <button type="button" className="btn-cancel-delete" onClick={() => setConfirmingRepository(null)}>
+                Cancel
+              </button>
+            </div>
+          ) : (
+            <div className="data-table-row-actions">
+              <button type="button" className="data-table-icon-btn" title="View details" aria-label="View details">
+                <InfoIcon />
+              </button>
+              <button
+                type="button"
+                className="data-table-icon-btn data-table-icon-btn-danger"
+                title="Delete image"
+                aria-label="Delete image"
+                disabled={deletingRepository === row.repository}
+                onClick={() => setConfirmingRepository(row.repository)}
+              >
+                <TrashIcon />
+              </button>
+            </div>
+          )
+        }
+      />
+    </>
   )
 }

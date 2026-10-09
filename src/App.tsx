@@ -1,4 +1,6 @@
+import { useEffect } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { startWorkloadUpdates, stopWorkloadUpdates } from './api/workloadUpdates'
 import { AuthProvider, useAuth } from './auth/AuthContext'
 import { AdminRoute, ProtectedRoute } from './auth/ProtectedRoute'
 import { AppShell } from './components/organisms/AppShell'
@@ -11,11 +13,21 @@ import { ContainerRegistryPage } from './pages/ContainerRegistryPage'
 
 /**
  * Gates the app shell behind GET /api/me, once per session, and shows the pending notice for
- * accounts that aren't whitelisted.
+ * accounts that aren't whitelisted. Holds the workload updates connection open while signed in.
  */
 function AuthGate() {
   const { initialized, authenticated } = useAuth()
   const { user, status: meStatus, error: meError } = useCurrentUser(initialized && authenticated)
+  const signedIn = initialized && authenticated && meStatus === 'success'
+
+  // Both calls are idempotent and there is no cleanup, so StrictMode's second run opens no extra connection.
+  useEffect(() => {
+    if (signedIn) {
+      startWorkloadUpdates()
+    } else {
+      stopWorkloadUpdates()
+    }
+  }, [signedIn])
 
   if (initialized && authenticated && meStatus === 'pending') {
     return (

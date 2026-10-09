@@ -20,7 +20,7 @@ function UploadIcon() {
  * Registry images and push credentials. Available to every authenticated user.
  */
 export function ContainerRegistryPage() {
-  const { images, status, error } = useRegistryImages()
+  const { images, status, error, deleteImage, deletingRepository, deleteError } = useRegistryImages()
   const { credential, rotate, status: rotateStatus, error: rotateError } = useRegistryCredentials()
   const [isRegisterModalOpen, setRegisterModalOpen] = useState(false)
 
@@ -125,7 +125,14 @@ export function ContainerRegistryPage() {
         <strong>Registry endpoint:</strong> {credential?.registryUrl ?? '—'}
       </p>
 
-      <RegistryImageList images={images} status={status} error={error} />
+      <RegistryImageList
+        images={images}
+        status={status}
+        error={error}
+        onDelete={(repository) => void deleteImage(repository)}
+        deletingRepository={deletingRepository}
+        deleteError={deleteError}
+      />
 
       {status === 'success' ? (
         <div className="monitor-summary">

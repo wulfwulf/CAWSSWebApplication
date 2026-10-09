@@ -8,10 +8,20 @@ import { useRegistryImages } from '@/hooks/useRegistryImages'
 vi.mock('@/hooks/useRegistryImages', () => ({ useRegistryImages: vi.fn() }))
 
 const FUTURE_DEADLINE = '2999-01-01T00:00'
+const OUTPUT_PATH_LABEL = 'Output path (optional)'
+const RELATIVE_OUTPUT_PATH = 'results'
 
 function renderForm(props: Partial<ComponentProps<typeof WorkloadForm>> = {}) {
-  vi.mocked(useRegistryImages).mockReturnValue({ images: [], status: 'success', error: null, refetch: vi.fn() })
-  render(<WorkloadForm onEstimate={vi.fn()} onDone={vi.fn()} onCancel={vi.fn()} {...props} />)
+  vi.mocked(useRegistryImages).mockReturnValue({
+    images: [],
+    status: 'success',
+    error: null,
+    refetch: vi.fn(),
+    deleteImage: vi.fn(),
+    deletingRepository: null,
+    deleteError: null,
+  })
+  render(<WorkloadForm onEstimate={vi.fn()} onCreate={vi.fn()} onDone={vi.fn()} onCancel={vi.fn()} {...props} />)
 }
 
 /** Fills every required field; leave one out by passing it as `skip`. */
@@ -175,5 +185,50 @@ describe('WorkloadForm (US 2.1-2.3) - the "form" phase (estimating and confirmin
 
     // Assert
     expect(screen.getByRole('button', { name: 'Loading...' })).toBeDisabled()
+  })
+
+  it('estimates with the output path the user typed when one is given (US 4.7)', async () => {
+    // Arrange
+    const outputPath = '/results'
+    const user = userEvent.setup()
+    const onEstimate = vi.fn().mockResolvedValue(null)
+    renderForm({ onEstimate })
+    await fillForm(user)
+    await user.type(screen.getByLabelText(OUTPUT_PATH_LABEL), outputPath)
+
+    // Act
+    await user.click(screen.getByRole('button', { name: 'Estimate' }))
+
+    // Assert
+    expect(onEstimate).toHaveBeenCalledWith(expect.objectContaining({ outputPath }))
+  })
+
+  it('explains the output path rule when the output path is relative (US 4.7)', async () => {
+    // Arrange
+    const user = userEvent.setup()
+    renderForm()
+    await fillForm(user)
+    await user.type(screen.getByLabelText(OUTPUT_PATH_LABEL), RELATIVE_OUTPUT_PATH)
+
+    // Act
+    await user.click(screen.getByRole('button', { name: 'Estimate' }))
+
+    // Assert
+    expect(screen.getByRole('alert')).toHaveTextContent('Output path must be an absolute directory')
+  })
+
+  it('blocks submission when the output path is relative (US 4.7)', async () => {
+    // Arrange
+    const user = userEvent.setup()
+    const onEstimate = vi.fn()
+    renderForm({ onEstimate })
+    await fillForm(user)
+    await user.type(screen.getByLabelText(OUTPUT_PATH_LABEL), RELATIVE_OUTPUT_PATH)
+
+    // Act
+    await user.click(screen.getByRole('button', { name: 'Estimate' }))
+
+    // Assert
+    expect(onEstimate).not.toHaveBeenCalled()
   })
 })

@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { ApiError, apiClient, setAuthToken } from '@/api/client'
+import { ApiError, apiClient, getAuthToken, setAuthToken } from '@/api/client'
+import type { CreateWorkloadRequest } from '@/types/workload'
 
 function jsonResponse(body: unknown, init: ResponseInit = {}) {
   return new Response(JSON.stringify(body), {
@@ -21,6 +22,8 @@ function requestOf(fetchMock: ReturnType<typeof mockFetch>) {
   return { url, init, headers: new Headers(init?.headers) }
 }
 
+const WORKLOAD_ID = 'w1'
+
 const validationProblem = {
   title: 'One or more validation errors occurred.',
   status: 400,
@@ -31,6 +34,17 @@ describe('apiClient', () => {
   afterEach(() => {
     setAuthToken(null)
     vi.unstubAllGlobals()
+  })
+
+  it('returns the token from setAuthToken when asked for the current token', () => {
+    // Arrange
+    setAuthToken('token-123')
+
+    // Act
+    const token = getAuthToken()
+
+    // Assert
+    expect(token).toBe('token-123')
   })
 
   it('attaches the bearer token from setAuthToken to every request', async () => {
@@ -124,6 +138,34 @@ describe('apiClient', () => {
     expect(requestOf(fetchMock).url).toContain('/api/admin/whitelist/user%40example.com')
   })
 
+  it('sends DELETE to the repository path, keeping its slash and encoding each segment', async () => {
+    // Arrange
+    const fetchMock = mockFetch(() => new Response(null, { status: 204 }))
+
+    // Act
+    await apiClient.deleteRegistryImage('alice-example.com/my image')
+
+    // Assert
+    const { url, init } = requestOf(fetchMock)
+    expect(url).toContain('/api/registry/images/alice-example.com/my%20image')
+    expect(init?.method).toBe('DELETE')
+  })
+
+  it('posts the workload request to the estimate endpoint', async () => {
+    // Arrange
+    const fetchMock = mockFetch(() => jsonResponse({}))
+    const body: CreateWorkloadRequest = { name: 'n', dockerImage: 'img', workloadType: 'ai-training', vCpu: 1, ramMb: 512, deadlineUtc: '2026-09-20T12:00:00Z' }
+
+    // Act
+    await apiClient.estimateWorkload(body)
+
+    // Assert
+    const { url, init } = requestOf(fetchMock)
+    expect(url).toContain('/api/workloads/estimate')
+    expect(init?.method).toBe('POST')
+    expect(init?.body).toBe(JSON.stringify(body))
+  })
+
   it('does not set a Content-Type header for a request with no body (GET)', async () => {
     // Arrange
     const fetchMock = mockFetch(() => jsonResponse({ id: 'me' }))
@@ -182,5 +224,54 @@ describe('apiClient', () => {
     expect(url).toContain('/api/admin/whitelist')
     expect(init?.method).toBe('POST')
     expect(JSON.parse(init?.body as string)).toEqual({ email: 'new@example.com' })
+  })
+
+  it('returns the output endpoint zip as a Blob when downloading the output of a workload (US 4.7)', async () => {
+    // Arrange
+    const zipContent = 'zip bytes'
+    const fetchMock = mockFetch(() => new Response(zipContent, { status: 200, headers: { 'Content-Type': 'application/zip' } }))
+
+    // Act
+    const blob = await apiClient.downloadWorkloadOutput(WORKLOAD_ID)
+
+    // Assert
+    expect(await blob.text()).toBe(zipContent)
+    expect(requestOf(fetchMock).url).toContain(`/api/workloads/${WORKLOAD_ID}/output`)
+  })
+
+  it('accepts a zip or problem details when downloading the output of a workload (US 4.7)', async () => {
+    // Arrange
+    const fetchMock = mockFetch(() => new Response('zip bytes', { status: 200, headers: { 'Content-Type': 'application/zip' } }))
+
+    // Act
+    await apiClient.downloadWorkloadOutput(WORKLOAD_ID)
+
+    // Assert
+    expect(requestOf(fetchMock).headers.get('Accept')).toBe('application/zip, application/problem+json')
+  })
+
+  it('returns the logs endpoint text when fetching the container logs of a workload (US 4.7.3)', async () => {
+    // Arrange
+    const logLine = 'step 1/2 complete'
+    const fetchMock = mockFetch(() => new Response(logLine, { status: 200, headers: { 'Content-Type': 'text/plain' } }))
+
+    // Act
+    const logs = await apiClient.getWorkloadLogs(WORKLOAD_ID)
+
+    // Assert
+    expect(logs).toBe(logLine)
+    expect(requestOf(fetchMock).url).toContain(`/api/workloads/${WORKLOAD_ID}/logs`)
+  })
+
+  it('throws the problem detail when the workload has no output yet', async () => {
+    // Arrange
+    const detail = 'The workload has no output volume yet.'
+    mockFetch(() => jsonResponse({ title: 'Not available', detail, status: 404 }, { status: 404 }))
+
+    // Act
+    const request = apiClient.downloadWorkloadOutput(WORKLOAD_ID)
+
+    // Assert
+    await expect(request).rejects.toThrow(detail)
   })
 })

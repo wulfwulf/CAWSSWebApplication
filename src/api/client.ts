@@ -6,13 +6,18 @@ import type { UserProfile } from '../types/user'
 import type { WhitelistedEmailDto } from '../types/whitelist'
 import type { CreateWorkloadRequest, Workload } from '../types/workload'
 
-const API_BASE_URL: string = import.meta.env.VITE_API_BASE_URL ?? ''
+export const API_BASE_URL: string = import.meta.env.VITE_API_BASE_URL ?? ''
 
 let authToken: string | null = null
 
 /** Called by AuthProvider whenever the Keycloak adapter issues/refreshes/clears a token. */
 export function setAuthToken(token: string | null): void {
   authToken = token
+}
+
+/** The current token, for callers that authenticate outside this module (the workload updates hub). */
+export function getAuthToken(): string | null {
+  return authToken
 }
 
 export class ApiError extends Error {
@@ -41,9 +46,11 @@ async function parseProblemDetails(response: Response): Promise<ProblemDetails |
   }
 }
 
-async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
+/** Sends an authenticated request and throws ApiError for a non-2xx response. */
+async function send(path: string, accept: string, options: RequestInit = {}): Promise<Response> {
   const headers = new Headers(options.headers)
-  headers.set('Accept', 'application/json')
+  // Problem details come back as JSON whatever the requested type.
+  headers.set('Accept', `${accept}, application/problem+json`)
   if (options.body !== undefined) {
     headers.set('Content-Type', 'application/json')
   }
@@ -56,6 +63,12 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   if (!response.ok) {
     throw new ApiError(response.status, await parseProblemDetails(response))
   }
+
+  return response
+}
+
+async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
+  const response = await send(path, 'application/json', options)
 
   if (response.status === 204) {
     return undefined as T
@@ -70,6 +83,13 @@ export const apiClient = {
   listWorkloads: () => request<Workload[]>('/api/workloads'),
 
   getWorkload: (id: string) => request<Workload>(`/api/workloads/${id}`),
+
+  /** The plan the workload would get; nothing is saved (POST /api/workloads/estimate). */
+  estimateWorkload: (body: CreateWorkloadRequest) =>
+    request<ExecutionPlan>('/api/workloads/estimate', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
 
   createWorkload: (body: CreateWorkloadRequest) =>
     request<CreateWorkloadResponse>('/api/workloads', {
@@ -89,6 +109,14 @@ export const apiClient = {
   cancelWorkload: (id: string) =>
     request<Workload>(`/api/workloads/${id}/cancel`, { method: 'POST' }),
 
+  /** US 4.7: a zip of the files the workload wrote to its output volume. */
+  downloadWorkloadOutput: async (id: string): Promise<Blob> =>
+    (await send(`/api/workloads/${id}/output`, 'application/zip')).blob(),
+
+  /** US 4.7.3: the container's stdout/stderr, never part of the output zip. */
+  getWorkloadLogs: async (id: string): Promise<string> =>
+    (await send(`/api/workloads/${id}/logs`, 'text/plain')).text(),
+
   getAdminExecutionEnvironment: () =>
     request<AdminExecutionEnvironmentStatus>('/api/admin/execution-environment'),
 
@@ -105,6 +133,12 @@ export const apiClient = {
     request<void>(`/api/admin/whitelist/${encodeURIComponent(email)}`, { method: 'DELETE' }),
 
   listRegistryImages: () => request<RegistryImageDto[]>('/api/registry/images'),
+
+  /** Deletes every tag of the repository. Its `/` stays a path separator; each segment is encoded. */
+  deleteRegistryImage: (repository: string) =>
+    request<void>(`/api/registry/images/${repository.split('/').map(encodeURIComponent).join('/')}`, {
+      method: 'DELETE',
+    }),
 
   /** KA-04: issues/rotates the caller's Docker Registry password. It can't be fetched again. */
   rotateRegistryCredentials: () =>

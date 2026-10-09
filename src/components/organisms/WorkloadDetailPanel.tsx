@@ -1,27 +1,43 @@
 import { useEffect, useState } from 'react'
 import { useWorkload } from '../../hooks/useWorkload'
 import { useExecutionPlans } from '../../hooks/useExecutionPlans'
+import { useWorkloadUpdates } from '../../hooks/useWorkloadUpdates'
+import { FALLBACK_POLL_INTERVAL_MS } from '../../api/workloadUpdates'
 import { actualPlan, computeRunDeviation, computeRunProgress, expectedPlans, isRevised } from '../../lib/runProgress'
 import { RunDeviationCard } from '../molecules/RunDeviationCard'
 import { RunProgressBar } from '../molecules/RunProgressBar'
 import { ExecutionPlanPanel } from './ExecutionPlanPanel'
+import { WorkloadOutputPanel } from './WorkloadOutputPanel'
 
 interface WorkloadDetailPanelProps {
   workloadId: string
 }
 
-/** Refetch interval for an active workload's status, plans and progress. */
-const REFRESH_INTERVAL_MS = 30_000
+/** How often an active workload's progress is redrawn. */
+const PROGRESS_REDRAW_INTERVAL_MS = 30_000
 
 /**
  * Details shown beneath an expanded row in WorkloadTable. Shows the latest plan (the Actual run,
  * a revised estimate, or the Expected plan), progress or a "not started yet" note, and for an Actual
- * run its deviation from the original plan.
+ * run its deviation from the original plan. Once released for execution, also its output and logs.
+ * Kept current by pushed workload updates; polls only while the hub connection is down.
  */
 export function WorkloadDetailPanel({ workloadId }: WorkloadDetailPanelProps) {
   const { workload, status, error, refetch: refetchWorkload } = useWorkload(workloadId)
   const { plans, status: planStatus, error: planError, refetch: refetchPlans } = useExecutionPlans(workloadId)
   const [now, setNow] = useState(() => new Date())
+
+  // useWorkload applies the pushed workload itself; its plans change on overrun and completion.
+  const connected = useWorkloadUpdates({
+    onWorkloadUpdated: (pushed) => {
+      if (pushed.id !== workloadId) {
+        return
+      }
+      setNow(new Date())
+      refetchPlans()
+    },
+    onConnected: refetchPlans,
+  })
 
   const isActive =
     workload?.statusCode === 'scheduled' || workload?.statusCode === 'running' || workload?.statusCode === 'paused'
@@ -30,13 +46,21 @@ export function WorkloadDetailPanel({ workloadId }: WorkloadDetailPanelProps) {
     if (!isActive) {
       return
     }
+    const timer = setInterval(() => setNow(new Date()), PROGRESS_REDRAW_INTERVAL_MS)
+    return () => clearInterval(timer)
+  }, [isActive])
+
+  // Fallback for when pushes can't arrive.
+  useEffect(() => {
+    if (!isActive || connected) {
+      return
+    }
     const timer = setInterval(() => {
-      setNow(new Date())
       refetchWorkload()
       refetchPlans()
-    }, REFRESH_INTERVAL_MS)
+    }, FALLBACK_POLL_INTERVAL_MS)
     return () => clearInterval(timer)
-  }, [isActive, refetchWorkload, refetchPlans])
+  }, [isActive, connected, refetchWorkload, refetchPlans])
 
   const actual = actualPlan(plans)
   const expected = expectedPlans(plans)
@@ -88,6 +112,7 @@ export function WorkloadDetailPanel({ workloadId }: WorkloadDetailPanelProps) {
           {planStatus === 'success' && shownPlan ? (
             <ExecutionPlanPanel executionPlan={shownPlan} details={details} revised={revised} />
           ) : null}
+          {workload.statusCode !== 'created' ? <WorkloadOutputPanel workload={workload} /> : null}
         </>
       ) : null}
     </div>

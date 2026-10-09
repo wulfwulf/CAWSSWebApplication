@@ -20,16 +20,21 @@ import {
 import type { WorkloadFormErrors, WorkloadFormValues } from '../../lib/validateWorkloadForm'
 import type { CreateWorkloadResponse } from '../../types/api'
 import type { ExecutionPlan } from '../../types/executionPlan'
+import { DEFAULT_OUTPUT_PATH } from '../../types/workload'
 import type { CreateWorkloadRequest, Workload } from '../../types/workload'
 
 interface WorkloadFormProps {
-  /** Creates the workload and returns its plan (POST /api/workloads). */
-  onEstimate: (request: CreateWorkloadRequest) => Promise<CreateWorkloadResponse | null>
+  /** Returns the plan the workload would get, without creating it (POST /api/workloads/estimate). */
+  onEstimate: (request: CreateWorkloadRequest) => Promise<ExecutionPlan | null>
+  /** Creates the workload (POST /api/workloads); only called on "Confirm & start". */
+  onCreate: (request: CreateWorkloadRequest) => Promise<CreateWorkloadResponse | null>
   /** Called once the reviewed plan has been confirmed and the workload actually started. */
   onDone: (workload: Workload) => void
   onCancel: () => void
   isEstimating?: boolean
   estimateError?: string | null
+  isCreating?: boolean
+  createError?: string | null
 }
 
 function CheckIcon() {
@@ -44,18 +49,32 @@ function CheckIcon() {
 /**
  * US 2.1-2.4/3.1-3.3: three-phase flow in one modal.
  *
- * 1. **form** - "Estimate" calls `onEstimate` (POST /api/workloads), which persists the workload in
- *    "created" status and returns its plan.
+ * 1. **form** - "Estimate" calls `onEstimate`, which returns the plan without creating anything, so
+ *    Edit and Cancel leave no workload behind.
  * 2. **review** - the plan (runtime, cost, windows). If it can't cover the runtime before the deadline,
  *    a warning and a suggested deadline are shown and "Confirm & start" is disabled. "Edit" returns
  *    to the filled-in form.
- * 3. **started** - confirmation after "Confirm & start" (POST /api/workloads/{id}/start) succeeds.
+ * 3. **started** - "Confirm & start" creates the workload (`onCreate`), then starts it
+ *    (POST /api/workloads/{id}/start). If starting fails, a retry only starts the created workload.
  */
-export function WorkloadForm({ onEstimate, onDone, onCancel, isEstimating = false, estimateError }: WorkloadFormProps) {
+export function WorkloadForm({
+  onEstimate,
+  onCreate,
+  onDone,
+  onCancel,
+  isEstimating = false,
+  estimateError,
+  isCreating = false,
+  createError,
+}: WorkloadFormProps) {
   const [values, setValues] = useState<WorkloadFormValues>(EMPTY_WORKLOAD_FORM_VALUES)
   const [errors, setErrors] = useState<WorkloadFormErrors>({})
   const [phase, setPhase] = useState<'form' | 'review' | 'started'>('form')
+  /** The request the reviewed plan was estimated from; "Confirm & start" creates exactly this. */
+  const [estimatedRequest, setEstimatedRequest] = useState<CreateWorkloadRequest | null>(null)
   const [createdWorkload, setCreatedWorkload] = useState<Workload | null>(null)
+  /** Errors from an earlier confirm attempt stay hidden after a new estimate. */
+  const [hasConfirmed, setHasConfirmed] = useState(false)
   const [plan, setPlan] = useState<ExecutionPlan | null>(null)
   /** Computed once when the plan arrives, from the submitted deadline. */
   const [feasibility, setFeasibility] = useState<PlanFeasibility | null>(null)
@@ -72,28 +91,35 @@ export function WorkloadForm({ onEstimate, onDone, onCancel, isEstimating = fals
     if (!isWorkloadFormValid(nextErrors)) {
       return
     }
-    const result = await onEstimate(toCreateWorkloadRequest(values))
-    if (result) {
-      setCreatedWorkload(result.workload)
-      setPlan(result.executionPlan)
-      setFeasibility(evaluatePlanFeasibility(result.executionPlan, parseDanishLocal(values.deadlineLocal)))
+    const request = toCreateWorkloadRequest(values)
+    const estimatedPlan = await onEstimate(request)
+    if (estimatedPlan) {
+      setEstimatedRequest(request)
+      setCreatedWorkload(null)
+      setHasConfirmed(false)
+      setPlan(estimatedPlan)
+      setFeasibility(evaluatePlanFeasibility(estimatedPlan, parseDanishLocal(values.deadlineLocal)))
       setPhase('review')
     }
   }
 
   async function handleConfirm() {
-    if (!createdWorkload) return
-    const result = await start(createdWorkload.id)
+    if (!estimatedRequest) return
+    setHasConfirmed(true)
+    const workload = createdWorkload ?? (await onCreate(estimatedRequest))?.workload
+    if (!workload) return
+    setCreatedWorkload(workload)
+    const result = await start(workload.id)
     if (result) {
       setPhase('started')
     }
   }
 
-  if (phase === 'review' && createdWorkload && plan && feasibility) {
+  if (phase === 'review' && estimatedRequest && plan && feasibility) {
     return (
       <div className="workload-estimate-review">
         <p className="modal-subtitle">
-          Review the plan for <strong>{createdWorkload.name}</strong>, then confirm to schedule it.
+          Review the plan for <strong>{estimatedRequest.name}</strong>, then confirm to schedule it.
         </p>
         <ExecutionPlanPanel executionPlan={plan} />
 
@@ -110,9 +136,9 @@ export function WorkloadForm({ onEstimate, onDone, onCancel, isEstimating = fals
             ) : null}
           </p>
         ) : null}
-        {startError ? (
+        {hasConfirmed && (createError ?? startError) ? (
           <p className="field-error" role="alert">
-            {startError}
+            {createError ?? startError}
           </p>
         ) : null}
 
@@ -123,7 +149,7 @@ export function WorkloadForm({ onEstimate, onDone, onCancel, isEstimating = fals
           <Button
             type="button"
             onClick={handleConfirm}
-            isLoading={startStatus === 'starting'}
+            isLoading={isCreating || startStatus === 'starting'}
             disabled={!feasibility.isFeasible}
           >
             Confirm &amp; start
@@ -283,6 +309,19 @@ export function WorkloadForm({ onEstimate, onDone, onCancel, isEstimating = fals
             </FormField>
           </fieldset>
         ) : null}
+
+        <FormField label="Output path (optional)" htmlFor="workload-output-path" error={errors.outputPath}>
+          <Input
+            id="workload-output-path"
+            placeholder={DEFAULT_OUTPUT_PATH}
+            hasError={Boolean(errors.outputPath)}
+            value={values.outputPath}
+            onChange={(event) => updateField('outputPath', event.target.value)}
+          />
+        </FormField>
+        <p className="workload-form-hint">
+          The directory your program writes its results to. Everything there can be downloaded afterwards.
+        </p>
 
         <p className="workload-form-cost-note">
           <strong>Cost estimate</strong> will be calculated from a third-party electricity price

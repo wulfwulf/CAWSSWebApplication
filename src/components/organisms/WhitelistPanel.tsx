@@ -241,7 +241,7 @@ export function WhitelistPanel() {
           emptyMessage="No users found"
           actions={(row) =>
             confirmingEmail === row.email ? (
-              <div className="data-table-row-actions user-delete-confirm">
+              <div className="data-table-row-actions data-table-delete-confirm">
                 <span>Confirm?</span>
                 <button
                   type="button"

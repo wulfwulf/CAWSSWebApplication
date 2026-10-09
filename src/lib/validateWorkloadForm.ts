@@ -13,6 +13,8 @@ export interface WorkloadFormValues {
   sizeHintDatasetSizeSamples: string
   sizeHintDurationSeconds: string
   sizeHintFrameRate: string
+  /** Optional; blank means the server's default. */
+  outputPath: string
 }
 
 export const EMPTY_WORKLOAD_FORM_VALUES: WorkloadFormValues = {
@@ -26,6 +28,7 @@ export const EMPTY_WORKLOAD_FORM_VALUES: WorkloadFormValues = {
   sizeHintDatasetSizeSamples: '',
   sizeHintDurationSeconds: '',
   sizeHintFrameRate: '',
+  outputPath: '',
 }
 
 export type WorkloadFormErrors = Partial<Record<keyof WorkloadFormValues, string>>
@@ -40,6 +43,34 @@ function isPositiveNumber(raw: string): boolean {
 
 /** P.3: at most 1 GB RAM per workload, same as the server-side cap. */
 const MAX_RAM_MB_PER_WORKLOAD = 1024
+
+/** Same as the server's Workloads.OutputPath column. */
+const MAX_OUTPUT_PATH_LENGTH = 255
+
+/** Trimmed and without trailing slashes, as the server stores it; undefined when blank. */
+function normalizeOutputPath(raw: string): string | undefined {
+  const trimmed = raw.trim()
+  return trimmed === '' ? undefined : trimmed.replace(/\/+$/, '')
+}
+
+/** The server's rules for outputPath (contracts.md), so the user learns before estimating. */
+function outputPathError(raw: string): string | undefined {
+  const path = normalizeOutputPath(raw)
+  if (path === undefined) {
+    return undefined
+  }
+  if (!path.startsWith('/')) {
+    return 'Output path must be an absolute directory other than "/", e.g. /data/output.'
+  }
+  if (path.length > MAX_OUTPUT_PATH_LENGTH) {
+    return `Output path must not exceed ${MAX_OUTPUT_PATH_LENGTH} characters.`
+  }
+  // slice(1) skips the empty segment before the leading slash.
+  if (path.split('/').slice(1).some((segment) => segment === '' || segment === '.' || segment === '..')) {
+    return 'Output path must not contain ".", ".." or empty segments.'
+  }
+  return undefined
+}
 
 /**
  * Client-side validation. sizeHint is optional, but once one of its fields is filled in, both fields
@@ -108,6 +139,11 @@ export function validateWorkloadForm(
     }
   }
 
+  const outputPathMessage = outputPathError(values.outputPath)
+  if (outputPathMessage) {
+    errors.outputPath = outputPathMessage
+  }
+
   return errors
 }
 
@@ -129,6 +165,10 @@ export function toCreateWorkloadRequest(values: WorkloadFormValues): CreateWorkl
     ramMb: Number(values.ramMb),
     // The deadline field is Danish wall-clock time, whatever zone the browser is in.
     deadlineUtc: parseDanishLocal(values.deadlineLocal).toISOString(),
+  }
+  const outputPath = normalizeOutputPath(values.outputPath)
+  if (outputPath !== undefined) {
+    base.outputPath = outputPath
   }
 
   if (

@@ -1,15 +1,19 @@
-import { render, screen } from '@testing-library/react'
+import { act, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { WorkloadDetailPanel } from '@/components/organisms/WorkloadDetailPanel'
 import { useWorkload } from '@/hooks/useWorkload'
 import { useExecutionPlans } from '@/hooks/useExecutionPlans'
+import { useWorkloadUpdates } from '@/hooks/useWorkloadUpdates'
+import type { WorkloadUpdatesHandlers } from '@/hooks/useWorkloadUpdates'
 import type { StatusCode, Workload } from '@/types/workload'
 import type { ExecutionPlan } from '@/types/executionPlan'
 
 vi.mock('@/hooks/useWorkload', () => ({ useWorkload: vi.fn() }))
 vi.mock('@/hooks/useExecutionPlans', () => ({ useExecutionPlans: vi.fn() }))
+vi.mock('@/hooks/useWorkloadUpdates', () => ({ useWorkloadUpdates: vi.fn() }))
 
 const NOW = new Date('2026-09-24T10:30:00Z')
+const OUTPUT_HEADING = 'Output & logs'
 
 const workload: Workload = {
   id: 'w1',
@@ -56,12 +60,24 @@ const actualRun: ExecutionPlan = {
   createdAt: '2026-09-24T11:30:00Z',
 }
 
+/** Mocks the data hooks, and returns the handlers the panel gives useWorkloadUpdates on each render. */
 function mockHooks({
   workloadState = withWorkload({}),
   planState = withPlans([expectedPlan]),
-}: { workloadState?: ReturnType<typeof useWorkload>; planState?: ReturnType<typeof useExecutionPlans> } = {}) {
+  connected = true,
+}: {
+  workloadState?: ReturnType<typeof useWorkload>
+  planState?: ReturnType<typeof useExecutionPlans>
+  connected?: boolean
+} = {}) {
   vi.mocked(useWorkload).mockReturnValue(workloadState)
   vi.mocked(useExecutionPlans).mockReturnValue(planState)
+  const captured: { handlers: WorkloadUpdatesHandlers } = { handlers: {} }
+  vi.mocked(useWorkloadUpdates).mockImplementation((handlers = {}) => {
+    captured.handlers = handlers
+    return connected
+  })
+  return captured
 }
 
 function withWorkload(overrides: Partial<Workload>) {
@@ -286,20 +302,112 @@ describe('WorkloadDetailPanel', () => {
     expect(screen.getByText('plan boom')).toBeInTheDocument()
   })
 
-  it('refreshes an active workload and its plans every 30 seconds', () => {
+  it('polls an active workload and its plans every 30 seconds when the updates connection is down', () => {
     // Arrange
     vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] })
     vi.setSystemTime(NOW)
     const workloadState = withWorkload({ statusCode: 'running' })
     const planState = withPlans([expectedPlan])
-    mockHooks({ workloadState, planState })
+    mockHooks({ workloadState, planState, connected: false })
     render(<WorkloadDetailPanel workloadId="w1" />)
 
     // Act
-    vi.advanceTimersByTime(30_000)
+    act(() => vi.advanceTimersByTime(30_000))
 
     // Assert
     expect(workloadState.refetch).toHaveBeenCalledTimes(1)
     expect(planState.refetch).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not poll when the updates connection is live', () => {
+    // Arrange
+    vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] })
+    vi.setSystemTime(NOW)
+    const workloadState = withWorkload({ statusCode: 'running' })
+    const planState = withPlans([expectedPlan])
+    mockHooks({ workloadState, planState, connected: true })
+    render(<WorkloadDetailPanel workloadId="w1" />)
+
+    // Act
+    act(() => vi.advanceTimersByTime(60_000))
+
+    // Assert
+    expect(workloadState.refetch).not.toHaveBeenCalled()
+    expect(planState.refetch).not.toHaveBeenCalled()
+  })
+
+  it('keeps the progress of a running workload moving when the updates connection is live', () => {
+    // Arrange
+    vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] })
+    vi.setSystemTime(NOW)
+    mockHooks({ connected: true })
+    render(<WorkloadDetailPanel workloadId="w1" />)
+
+    // Act
+    act(() => vi.advanceTimersByTime(60_000))
+
+    // Assert
+    expect(screen.getByText('31m elapsed of 1h · 29m remaining')).toBeInTheDocument()
+  })
+
+  it('refetches the plans when the server pushes an update for its workload', () => {
+    // Arrange
+    const planState = withPlans([expectedPlan])
+    const captured = mockHooks({ planState })
+    render(<WorkloadDetailPanel workloadId={workload.id} />)
+
+    // Act
+    act(() => captured.handlers.onWorkloadUpdated?.({ ...workload, statusCode: 'completed' }))
+
+    // Assert
+    expect(planState.refetch).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not refetch the plans when the server pushes an update for another workload', () => {
+    // Arrange
+    const planState = withPlans([expectedPlan])
+    const captured = mockHooks({ planState })
+    render(<WorkloadDetailPanel workloadId={workload.id} />)
+
+    // Act
+    act(() => captured.handlers.onWorkloadUpdated?.({ ...workload, id: 'w2' }))
+
+    // Assert
+    expect(planState.refetch).not.toHaveBeenCalled()
+  })
+
+  it('refetches the plans when the updates connection has (re)connected', () => {
+    // Arrange
+    const planState = withPlans([expectedPlan])
+    const captured = mockHooks({ planState })
+    render(<WorkloadDetailPanel workloadId={workload.id} />)
+
+    // Act
+    act(() => captured.handlers.onConnected?.())
+
+    // Assert
+    expect(planState.refetch).toHaveBeenCalledTimes(1)
+  })
+
+  it('offers the output and logs when the workload has been released (US 4.7)', () => {
+    // Arrange
+    mockHooks({ workloadState: withWorkload({ statusCode: 'completed' }) })
+
+    // Act
+    render(<WorkloadDetailPanel workloadId={workload.id} />)
+
+    // Assert
+    expect(screen.getByRole('heading', { name: OUTPUT_HEADING })).toBeInTheDocument()
+  })
+
+  it('does not offer the output or logs when the workload was never started', () => {
+    // Arrange
+    mockHooks({ workloadState: withWorkload({ statusCode: 'created' }) })
+
+    // Act
+    render(<WorkloadDetailPanel workloadId={workload.id} />)
+
+    // Assert
+    expect(screen.queryByRole('heading', { name: OUTPUT_HEADING })).not.toBeInTheDocument()
   })
 })

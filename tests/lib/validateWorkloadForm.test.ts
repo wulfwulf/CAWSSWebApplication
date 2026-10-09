@@ -151,6 +151,35 @@ describe('validateWorkloadForm', () => {
     // Assert
     expect(errors.workloadType).toBe('Select a workload type.')
   })
+
+  it.each(['', '   ', '/data/output', '/results/', '/home/user/my results'])('accepts outputPath %j when it is blank or an absolute directory (US 4.7)', (outputPath) => {
+    // Arrange
+    const values = validValues({ outputPath })
+
+    // Act
+    const errors = validateWorkloadForm(values, NOW)
+
+    // Assert
+    expect(errors.outputPath).toBeUndefined()
+  })
+
+  it.each([
+    ['results', 'absolute'],
+    ['/', 'absolute'],
+    ['/data/../etc', '".."'],
+    ['/data/./output', '".."'],
+    ['/data//output', 'empty segments'],
+    [`/${'a'.repeat(255)}`, '255'],
+  ])('rejects outputPath %j with a reason when it breaks a server rule (US 4.7)', (outputPath, expectedReason) => {
+    // Arrange
+    const values = validValues({ outputPath })
+
+    // Act
+    const errors = validateWorkloadForm(values, NOW)
+
+    // Assert
+    expect(errors.outputPath).toContain(expectedReason)
+  })
 })
 
 describe('toCreateWorkloadRequest', () => {
@@ -204,5 +233,20 @@ describe('toCreateWorkloadRequest', () => {
 
     // Assert
     expect(act).toThrow()
+  })
+
+  it.each([
+    ['', undefined],
+    ['  /results/  ', '/results'],
+    ['/data/output', '/data/output'],
+  ])('sends outputPath %j as %j when building a request (US 4.7)', (outputPath, expectedOutputPath) => {
+    // Arrange
+    const values = validValues({ outputPath })
+
+    // Act
+    const request = toCreateWorkloadRequest(values)
+
+    // Assert
+    expect(request.outputPath).toBe(expectedOutputPath)
   })
 })

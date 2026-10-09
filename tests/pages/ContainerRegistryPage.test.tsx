@@ -18,7 +18,16 @@ const credential: RegistryCredentialDto = {
 }
 
 function mockImages(overrides: Partial<ReturnType<typeof useRegistryImages>> = {}) {
-  vi.mocked(useRegistryImages).mockReturnValue({ images, status: 'success', error: null, refetch: vi.fn(), ...overrides })
+  vi.mocked(useRegistryImages).mockReturnValue({
+    images,
+    status: 'success',
+    error: null,
+    refetch: vi.fn(),
+    deleteImage: vi.fn(),
+    deletingRepository: null,
+    deleteError: null,
+    ...overrides,
+  })
 }
 
 function mockCredentials(overrides: Partial<ReturnType<typeof useRegistryCredentials>> = {}) {
@@ -165,5 +174,21 @@ describe('ContainerRegistryPage', () => {
 
     // Assert
     expect(screen.getByRole('alert')).toHaveTextContent(error)
+  })
+
+  it('deletes an image once its deletion is confirmed', async () => {
+    // Arrange
+    const user = userEvent.setup()
+    const deleteImage = vi.fn().mockResolvedValue(true)
+    mockImages({ deleteImage })
+    mockCredentials()
+    render(<ContainerRegistryPage />)
+    await user.click(screen.getByLabelText('Delete image'))
+
+    // Act
+    await user.click(screen.getByRole('button', { name: 'Delete' }))
+
+    // Assert
+    expect(deleteImage).toHaveBeenCalledWith('team/img')
   })
 })

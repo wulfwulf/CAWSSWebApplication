@@ -10,7 +10,7 @@ interface UseStartWorkloadResult {
   error: string | null
 }
 
-/** US 2.4 — release a created/scheduled workload for execution according to its plan. */
+/** US 2.4 — release a created workload for execution according to its plan. */
 export function useStartWorkload(): UseStartWorkloadResult {
   const [status, setStatus] = useState<StartStatus>('idle')
   const [error, setError] = useState<string | null>(null)
@@ -22,10 +22,10 @@ export function useStartWorkload(): UseStartWorkloadResult {
       const result = await apiClient.startWorkload(id)
       setStatus('idle')
       return result
-    } catch (err: unknown) {
+    } catch (error: unknown) {
       const message =
-        err instanceof ApiError
-          ? (err.problem?.detail ?? err.problem?.title ?? err.message)
+        error instanceof ApiError
+          ? (error.problem?.detail ?? error.problem?.title ?? error.message)
           : 'Could not start workload.'
       setError(message)
       setStatus('error')

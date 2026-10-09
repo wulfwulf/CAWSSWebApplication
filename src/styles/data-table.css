@@ -162,3 +162,33 @@
   font-size: 12px;
   color: var(--color-text-muted);
 }
+
+/* Inline "Confirm? Delete / Cancel" row action. */
+.data-table-delete-confirm {
+  align-items: center;
+  gap: var(--space-2);
+  font-size: 12px;
+  color: var(--color-text-muted);
+}
+
+.btn-confirm-delete,
+.btn-cancel-delete {
+  padding: 4px 10px;
+  border-radius: 4px;
+  font-size: 12px;
+  font: inherit;
+  cursor: pointer;
+}
+
+.btn-confirm-delete {
+  border: none;
+  background: var(--color-danger);
+  color: #fff;
+  font-weight: 600;
+}
+
+.btn-cancel-delete {
+  border: 1px solid var(--color-border-strong);
+  background: var(--color-surface);
+  color: var(--color-text-muted);
+}
