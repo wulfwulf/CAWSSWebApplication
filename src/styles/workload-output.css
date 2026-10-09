@@ -28,7 +28,8 @@
   word-break: break-word;
 }
 
-.workload-logs-empty {
+.workload-logs-empty,
+.workload-output-expired {
   font-size: 14px;
   color: var(--color-text-muted);
 }
