@@ -19,7 +19,7 @@ const LOGS = 'step 1/2 complete\nstep 2/2 complete\n'
 const DOWNLOAD_ERROR = 'The workload has no output volume yet.'
 const LOGS_ERROR = 'The workload has no logs yet.'
 const NON_ERROR_FAILURE = 'boom'
-const expiredError = new ApiError(410, { title: 'Expired', detail: 'The workload\'s output was deleted.' })
+const expiredError = new ApiError(410, { title: 'Expired', detail: 'The output was deleted.' })
 
 describe('useDownloadWorkloadOutput (US 4.7)', () => {
   it('saves the downloaded zip under the workload name when the download succeeds', async () => {
@@ -84,7 +84,7 @@ describe('useDownloadWorkloadOutput (US 4.7)', () => {
     expect([result.current.expired, result.current.error]).toEqual([true, null])
   })
 
-  it('does not report other failures as expired', async () => {
+  it('does not report the output as expired when the API answers another error status', async () => {
     // Arrange
     vi.mocked(apiClient.downloadWorkloadOutput).mockRejectedValue(new ApiError(404, null))
     const { result } = renderHook(() => useDownloadWorkloadOutput())
@@ -163,7 +163,7 @@ describe('useWorkloadLogs (US 4.7.3)', () => {
   it('reports the logs as expired instead of failed when the API answers 410', async () => {
     // Arrange
     vi.mocked(apiClient.getWorkloadLogs).mockRejectedValue(expiredError)
-    const { result } = renderHook(() => useWorkloadLogs('w1'))
+    const { result } = renderHook(() => useWorkloadLogs(workload.id))
 
     // Act
     await act(() => result.current.load())

@@ -5,12 +5,12 @@ import type { Workload } from '../types/workload'
 import type { FetchStatus } from './useWorkloads'
 
 /** 410: deleted once the retention period after the workload's final status passed. */
-function isExpired(err: unknown): boolean {
-  return err instanceof ApiError && err.status === 410
+function isExpired(error: unknown): boolean {
+  return error instanceof ApiError && error.status === 410
 }
 
-function errorMessage(err: unknown, fallback: string): string {
-  return err instanceof Error ? err.message : fallback
+function errorMessage(error: unknown, fallback: string): string {
+  return error instanceof Error ? error.message : fallback
 }
 
 interface UseDownloadWorkloadOutputResult {
@@ -33,9 +33,9 @@ export function useDownloadWorkloadOutput(): UseDownloadWorkloadOutputResult {
     try {
       saveBlob(await apiClient.downloadWorkloadOutput(workload.id), outputFileName(workload.name))
       setStatus('idle')
-    } catch (err: unknown) {
-      setExpired(isExpired(err))
-      setError(isExpired(err) ? null : errorMessage(err, 'Could not download the output.'))
+    } catch (error: unknown) {
+      setExpired(isExpired(error))
+      setError(isExpired(error) ? null : errorMessage(error, 'Could not download the output.'))
       setStatus('error')
     }
   }
@@ -66,9 +66,9 @@ export function useWorkloadLogs(id: string): UseWorkloadLogsResult {
     try {
       setLogs(await apiClient.getWorkloadLogs(id))
       setStatus('success')
-    } catch (err: unknown) {
-      setExpired(isExpired(err))
-      setError(isExpired(err) ? null : errorMessage(err, 'Could not load the logs.'))
+    } catch (error: unknown) {
+      setExpired(isExpired(error))
+      setError(isExpired(error) ? null : errorMessage(error, 'Could not load the logs.'))
       setStatus('error')
     }
   }, [id])

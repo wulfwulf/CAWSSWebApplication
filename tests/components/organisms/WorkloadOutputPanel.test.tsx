@@ -162,9 +162,9 @@ describe('WorkloadOutputPanel (US 4.7)', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 
-  it('shows no deletion note while nothing has expired', () => {
+  it('shows no deletion note when nothing has expired', () => {
     // Arrange
-    const download = { status: 'error' as const, error: 'The workload has no output volume yet.' }
+    const download = { status: 'error' as const, error: DOWNLOAD_ERROR }
 
     // Act
     renderPanel({ download })
