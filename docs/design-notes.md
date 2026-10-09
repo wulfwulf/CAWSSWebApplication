@@ -189,8 +189,8 @@ WorkloadDetailPage + AdminPage now lives here, gated by role where relevant:
   panel (active workloads only, with per-workload owner email and aggregate vCPU/RAM allocation)
   answer different questions and `contracts.md`'s `WorkloadDto` has no owner field, so the
   environment panel remains the only place an admin sees *who* owns an active workload.
-- Data source note: still plain REST/request-response for MVP scope — no WebSocket consumption by
-  the browser (the WebSocket hub in `contracts.md` is Execution Controller ↔ Backend API only).
+- Data source note: every request is REST; status changes are pushed to the list and the detail
+  panel over the workload updates hub (SignalR, see "Data flow notes").
 
 ### 3. UserRegisterPage (`/users`, admin-only)
 - New page (US 1.1, 1.3). Two parts:
@@ -250,7 +250,25 @@ WorkloadDetailPage + AdminPage now lives here, gated by role where relevant:
 
 ## Data flow notes
 
-- All data in MVP scope is REST request/response — no WebSocket use in the browser.
+- Requests are REST. Status changes are pushed over SignalR (KA-09, `@microsoft/signalr`):
+  - `AuthGate` (`App.tsx`) opens one connection to `${VITE_API_BASE_URL}/hubs/workloads` once the
+    user is signed in and whitelisted, and closes it on logout (`api/workloadUpdates.ts`). The
+    Keycloak token is read at every (re)connect and sent as the `access_token` query parameter; no
+    cookies (`withCredentials: false`).
+  - The server calls `WorkloadUpdated` with a `Workload` shaped like `GET /api/workloads/{id}`: the
+    user's own workloads only, every user's for an administrator. The client invokes no hub methods.
+  - Components subscribe through `useWorkloadUpdates`. `useWorkloads` replaces the pushed workload in
+    the list, or puts it first if it's new; `useWorkload` applies a push for its id, and
+    `WorkloadDetailPanel` then refetches that workload's plans (they change on overrun and completion).
+    A push without `userEmail` (the owner's copy) keeps the owner email already shown.
+  - A push that arrives while a GET is in flight is applied on top of that GET's result, so an older
+    response can't overwrite it.
+  - Pushes missed while disconnected are not replayed, so these hooks refetch each time the
+    connection goes live, the first time included. A lost or failed connection is retried forever
+    (after 0 s, 2 s, 10 s, then every 30 s), with a fresh token each time; this also covers the hub
+    closing the connection when the token expires.
+  - While the connection is down, the list and the detail panel of an active workload (with its
+    plans) fall back to polling every 30 s. The progress bar redraws every 30 s either way.
 - Auth token lifecycle is owned by the Keycloak adapter (`keycloak-js`), unchanged from the first
   pass.
 - **New app-shell-level gate**: after Keycloak authentication succeeds, the app calls `GET /api/me`

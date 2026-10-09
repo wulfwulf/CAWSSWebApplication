@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import App from '@/App'
+import { startWorkloadUpdates, stopWorkloadUpdates } from '@/api/workloadUpdates'
 import { useAuth } from '@/auth/AuthContext'
 import { useCurrentUser } from '@/hooks/useCurrentUser'
 
@@ -11,6 +12,7 @@ vi.mock('@/auth/AuthContext', () => ({
   useAuth: vi.fn(),
 }))
 vi.mock('@/hooks/useCurrentUser', () => ({ useCurrentUser: vi.fn() }))
+vi.mock('@/api/workloadUpdates', () => ({ startWorkloadUpdates: vi.fn(), stopWorkloadUpdates: vi.fn() }))
 vi.mock('@/pages/LoginPage', () => ({ LoginPage: () => <div>login-page-stub</div> }))
 vi.mock('@/pages/MonitorPage', () => ({ MonitorPage: () => <div>monitor-page-stub</div> }))
 vi.mock('@/pages/UserRegisterPage', () => ({ UserRegisterPage: () => <div>user-register-page-stub</div> }))
@@ -19,6 +21,8 @@ vi.mock('@/pages/ContainerRegistryPage', () => ({
 }))
 
 type CurrentUserState = ReturnType<typeof useCurrentUser>
+
+const whitelistedUser = { id: 'u1', email: 'user@example.com', role: 'user', createdAt: '2026-01-01T00:00:00Z' }
 
 /** Puts the browser at the path with the given auth and /api/me state. */
 function arrange(path: string, auth: Partial<ReturnType<typeof useAuth>>, currentUser: Partial<CurrentUserState>) {
@@ -88,9 +92,7 @@ describe('App (AuthGate branching + route table)', () => {
     { path: '/users', page: 'user-register-page-stub', isAdmin: true },
   ])('routes $path to its page once whitelisted', ({ path, page, isAdmin }) => {
     // Arrange
-    arrange(path, { authenticated: true, isAdmin }, {
-      user: { id: 'u1', email: 'user@example.com', role: 'user', createdAt: '2026-01-01T00:00:00Z' },
-    })
+    arrange(path, { authenticated: true, isAdmin }, { user: whitelistedUser })
 
     // Act
     render(<App />)
@@ -108,5 +110,47 @@ describe('App (AuthGate branching + route table)', () => {
 
     // Assert
     expect(screen.getByRole('alert')).toHaveTextContent('administrator')
+  })
+
+  it('opens the workload updates connection when signed in and whitelisted', () => {
+    // Arrange
+    arrange('/monitor', { authenticated: true }, { user: whitelistedUser })
+
+    // Act
+    render(<App />)
+
+    // Assert
+    expect(startWorkloadUpdates).toHaveBeenCalled()
+    expect(stopWorkloadUpdates).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    { name: 'not signed in', auth: { authenticated: false }, currentUser: { status: 'idle' as const } },
+    { name: 'Keycloak is still initializing', auth: { initialized: false }, currentUser: { status: 'idle' as const } },
+    { name: 'awaiting approval', auth: { authenticated: true }, currentUser: { status: 'pending' as const } },
+    { name: 'loading the profile', auth: { authenticated: true }, currentUser: { status: 'loading' as const } },
+  ])('keeps the workload updates connection closed when $name', ({ auth, currentUser }) => {
+    // Arrange
+    arrange('/monitor', auth, currentUser)
+
+    // Act
+    render(<App />)
+
+    // Assert
+    expect(stopWorkloadUpdates).toHaveBeenCalled()
+    expect(startWorkloadUpdates).not.toHaveBeenCalled()
+  })
+
+  it('closes the workload updates connection when the user signs out', () => {
+    // Arrange
+    arrange('/monitor', { authenticated: true }, { user: whitelistedUser })
+    const { rerender } = render(<App />)
+    arrange('/monitor', { authenticated: false }, { status: 'idle' })
+
+    // Act
+    rerender(<App />)
+
+    // Assert
+    expect(stopWorkloadUpdates).toHaveBeenCalledTimes(1)
   })
 })
