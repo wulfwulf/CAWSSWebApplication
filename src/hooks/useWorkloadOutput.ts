@@ -21,8 +21,8 @@ export function useDownloadWorkloadOutput(): UseDownloadWorkloadOutputResult {
     try {
       saveBlob(await apiClient.downloadWorkloadOutput(workload.id), outputFileName(workload.name))
       setStatus('idle')
-    } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Could not download the output.')
+    } catch (error: unknown) {
+      setError(error instanceof Error ? error.message : 'Could not download the output.')
       setStatus('error')
     }
   }
@@ -50,8 +50,8 @@ export function useWorkloadLogs(id: string): UseWorkloadLogsResult {
     try {
       setLogs(await apiClient.getWorkloadLogs(id))
       setStatus('success')
-    } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Could not load the logs.')
+    } catch (error: unknown) {
+      setError(error instanceof Error ? error.message : 'Could not load the logs.')
       setStatus('error')
     }
   }, [id])

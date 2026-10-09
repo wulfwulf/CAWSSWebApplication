@@ -22,6 +22,8 @@ function requestOf(fetchMock: ReturnType<typeof mockFetch>) {
   return { url, init, headers: new Headers(init?.headers) }
 }
 
+const WORKLOAD_ID = 'w1'
+
 const validationProblem = {
   title: 'One or more validation errors occurred.',
   status: 400,
@@ -213,39 +215,52 @@ describe('apiClient', () => {
     expect(JSON.parse(init?.body as string)).toEqual({ email: 'new@example.com' })
   })
 
-  it('downloads a workload output zip as a Blob (US 4.7)', async () => {
+  it('returns the output endpoint zip as a Blob when downloading the output of a workload (US 4.7)', async () => {
+    // Arrange
+    const zipContent = 'zip bytes'
+    const fetchMock = mockFetch(() => new Response(zipContent, { status: 200, headers: { 'Content-Type': 'application/zip' } }))
+
+    // Act
+    const blob = await apiClient.downloadWorkloadOutput(WORKLOAD_ID)
+
+    // Assert
+    expect(await blob.text()).toBe(zipContent)
+    expect(requestOf(fetchMock).url).toContain(`/api/workloads/${WORKLOAD_ID}/output`)
+  })
+
+  it('accepts a zip or problem details when downloading the output of a workload (US 4.7)', async () => {
     // Arrange
     const fetchMock = mockFetch(() => new Response('zip bytes', { status: 200, headers: { 'Content-Type': 'application/zip' } }))
 
     // Act
-    const blob = await apiClient.downloadWorkloadOutput('w1')
+    await apiClient.downloadWorkloadOutput(WORKLOAD_ID)
 
     // Assert
-    expect(await blob.text()).toBe('zip bytes')
-    expect(requestOf(fetchMock).url).toContain('/api/workloads/w1/output')
     expect(requestOf(fetchMock).headers.get('Accept')).toBe('application/zip, application/problem+json')
   })
 
-  it('fetches a workload container logs as text (US 4.7.3)', async () => {
+  it('returns the logs endpoint text when fetching the container logs of a workload (US 4.7.3)', async () => {
     // Arrange
-    const fetchMock = mockFetch(() => new Response('step 1/2 complete', { status: 200, headers: { 'Content-Type': 'text/plain' } }))
+    const logLine = 'step 1/2 complete'
+    const fetchMock = mockFetch(() => new Response(logLine, { status: 200, headers: { 'Content-Type': 'text/plain' } }))
 
     // Act
-    const logs = await apiClient.getWorkloadLogs('w1')
+    const logs = await apiClient.getWorkloadLogs(WORKLOAD_ID)
 
     // Assert
-    expect(logs).toBe('step 1/2 complete')
-    expect(requestOf(fetchMock).url).toContain('/api/workloads/w1/logs')
+    expect(logs).toBe(logLine)
+    expect(requestOf(fetchMock).url).toContain(`/api/workloads/${WORKLOAD_ID}/logs`)
   })
 
-  it('throws the problem detail when a workload has no output yet', async () => {
+  it('throws the problem detail when the workload has no output yet', async () => {
     // Arrange
-    mockFetch(() => jsonResponse({ title: 'Not available', detail: 'The workload has no output volume yet.', status: 404 }, { status: 404 }))
+    const detail = 'The workload has no output volume yet.'
+    mockFetch(() => jsonResponse({ title: 'Not available', detail, status: 404 }, { status: 404 }))
 
     // Act
-    const request = apiClient.downloadWorkloadOutput('w1')
+    const request = apiClient.downloadWorkloadOutput(WORKLOAD_ID)
 
     // Assert
-    await expect(request).rejects.toThrow('The workload has no output volume yet.')
+    await expect(request).rejects.toThrow(detail)
   })
 })

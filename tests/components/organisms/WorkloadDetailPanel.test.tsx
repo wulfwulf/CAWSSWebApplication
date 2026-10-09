@@ -10,6 +10,7 @@ vi.mock('@/hooks/useWorkload', () => ({ useWorkload: vi.fn() }))
 vi.mock('@/hooks/useExecutionPlans', () => ({ useExecutionPlans: vi.fn() }))
 
 const NOW = new Date('2026-09-24T10:30:00Z')
+const OUTPUT_HEADING = 'Output & logs'
 
 const workload: Workload = {
   id: 'w1',
@@ -303,25 +304,25 @@ describe('WorkloadDetailPanel', () => {
     expect(planState.refetch).toHaveBeenCalledTimes(1)
   })
 
-  it('offers the output and logs once the workload has been released (US 4.7)', () => {
+  it('offers the output and logs when the workload has been released (US 4.7)', () => {
     // Arrange
     mockHooks({ workloadState: withWorkload({ statusCode: 'completed' }) })
 
     // Act
-    render(<WorkloadDetailPanel workloadId="w1" />)
+    render(<WorkloadDetailPanel workloadId={workload.id} />)
 
     // Assert
-    expect(screen.getByRole('heading', { name: 'Output & logs' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: OUTPUT_HEADING })).toBeInTheDocument()
   })
 
-  it('does not offer output or logs for a workload that was never started', () => {
+  it('does not offer the output or logs when the workload was never started', () => {
     // Arrange
     mockHooks({ workloadState: withWorkload({ statusCode: 'created' }) })
 
     // Act
-    render(<WorkloadDetailPanel workloadId="w1" />)
+    render(<WorkloadDetailPanel workloadId={workload.id} />)
 
     // Assert
-    expect(screen.queryByRole('heading', { name: 'Output & logs' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: OUTPUT_HEADING })).not.toBeInTheDocument()
   })
 })

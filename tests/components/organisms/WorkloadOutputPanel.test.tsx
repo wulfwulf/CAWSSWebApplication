@@ -21,6 +21,13 @@ const workload: Workload = {
   outputPath: '/results',
 }
 
+const CUSTOM_OUTPUT_PATH = '/results/custom'
+const DEFAULT_OUTPUT_PATH = '/data/output'
+const LAST_LOG_LINE = 'step 2/2 complete'
+const LOGS = `step 1/2 complete\n${LAST_LOG_LINE}`
+const DOWNLOAD_ERROR = 'The workload has no output volume yet.'
+const LOGS_ERROR = 'The Execution Controller could not be reached.'
+
 type DownloadState = ReturnType<typeof useDownloadWorkloadOutput>
 type LogsState = ReturnType<typeof useWorkloadLogs>
 
@@ -38,18 +45,18 @@ function renderPanel({
 }
 
 describe('WorkloadOutputPanel (US 4.7)', () => {
-  it('shows where the output volume is mounted', () => {
+  it('shows the output path when the workload has one', () => {
     // Arrange
-    const shown = workload
+    const shown = { ...workload, outputPath: CUSTOM_OUTPUT_PATH }
 
     // Act
     renderPanel({ shown })
 
     // Assert
-    expect(screen.getByText('/results')).toBeInTheDocument()
+    expect(screen.getByText(CUSTOM_OUTPUT_PATH)).toBeInTheDocument()
   })
 
-  it('shows the default path when the workload has none', () => {
+  it('shows the default output path when the workload has none', () => {
     // Arrange
     const shown = { ...workload, outputPath: undefined }
 
@@ -57,7 +64,7 @@ describe('WorkloadOutputPanel (US 4.7)', () => {
     renderPanel({ shown })
 
     // Assert
-    expect(screen.getByText('/data/output')).toBeInTheDocument()
+    expect(screen.getByText(DEFAULT_OUTPUT_PATH)).toBeInTheDocument()
   })
 
   it('downloads the workload output when "Download output" is clicked', async () => {
@@ -72,7 +79,7 @@ describe('WorkloadOutputPanel (US 4.7)', () => {
     expect(downloadState.download).toHaveBeenCalledWith(workload)
   })
 
-  it('shows Loading... on the download button while downloading', () => {
+  it('shows Loading... on the download button when downloading', () => {
     // Arrange
     const download = { status: 'downloading' as const }
 
@@ -83,15 +90,15 @@ describe('WorkloadOutputPanel (US 4.7)', () => {
     expect(screen.getAllByRole('button')[0]).toHaveTextContent('Loading...')
   })
 
-  it('shows why the download failed', () => {
+  it('shows why the download failed when it fails', () => {
     // Arrange
-    const download = { status: 'error' as const, error: 'The workload has no output volume yet.' }
+    const download = { status: 'error' as const, error: DOWNLOAD_ERROR }
 
     // Act
     renderPanel({ download })
 
     // Assert
-    expect(screen.getByRole('alert')).toHaveTextContent('The workload has no output volume yet.')
+    expect(screen.getByRole('alert')).toHaveTextContent(DOWNLOAD_ERROR)
   })
 
   it('loads the logs when "Show logs" is clicked (US 4.7.3)', async () => {
@@ -106,19 +113,29 @@ describe('WorkloadOutputPanel (US 4.7)', () => {
     expect(logsState.load).toHaveBeenCalledOnce()
   })
 
-  it('shows the loaded logs separately from the output, with a refresh button (US 4.7.3)', () => {
+  it('shows the logs apart from the output when they have loaded (US 4.7.3)', () => {
     // Arrange
-    const logs = { logs: 'step 1/2 complete\nstep 2/2 complete', status: 'success' as const }
+    const logs = { logs: LOGS, status: 'success' as const }
 
     // Act
     renderPanel({ logs })
 
     // Assert
-    expect(screen.getByLabelText('Container logs')).toHaveTextContent('step 2/2 complete')
+    expect(screen.getByLabelText('Container logs')).toHaveTextContent(LAST_LOG_LINE)
+  })
+
+  it('offers to refresh the logs when they have loaded (US 4.7.3)', () => {
+    // Arrange
+    const logs = { logs: LOGS, status: 'success' as const }
+
+    // Act
+    renderPanel({ logs })
+
+    // Assert
     expect(screen.getByRole('button', { name: 'Refresh logs' })).toBeInTheDocument()
   })
 
-  it('says so when the container has not logged anything yet', () => {
+  it('says there is no log output instead of showing logs when the container has not logged anything', () => {
     // Arrange
     const logs = { logs: '', status: 'success' as const }
 
@@ -130,14 +147,14 @@ describe('WorkloadOutputPanel (US 4.7)', () => {
     expect(screen.queryByLabelText('Container logs')).not.toBeInTheDocument()
   })
 
-  it('shows why the logs could not be loaded', () => {
+  it('shows why the logs could not be loaded when loading fails', () => {
     // Arrange
-    const logs = { status: 'error' as const, error: 'The Execution Controller could not be reached.' }
+    const logs = { status: 'error' as const, error: LOGS_ERROR }
 
     // Act
     renderPanel({ logs })
 
     // Assert
-    expect(screen.getByRole('alert')).toHaveTextContent('The Execution Controller could not be reached.')
+    expect(screen.getByRole('alert')).toHaveTextContent(LOGS_ERROR)
   })
 })
