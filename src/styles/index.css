@@ -11,6 +11,7 @@
 @import "./workload-table.css";
 @import "./execution-plan.css";
 @import "./run-progress.css";
+@import "./workload-output.css";
 @import "./users.css";
 @import "./modal.css";
 @import "./registry.css";

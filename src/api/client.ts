@@ -41,9 +41,11 @@ async function parseProblemDetails(response: Response): Promise<ProblemDetails |
   }
 }
 
-async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
+/** Sends an authenticated request and throws ApiError for a non-2xx response. */
+async function send(path: string, accept: string, options: RequestInit = {}): Promise<Response> {
   const headers = new Headers(options.headers)
-  headers.set('Accept', 'application/json')
+  // Problem details come back as JSON whatever the requested type.
+  headers.set('Accept', `${accept}, application/problem+json`)
   if (options.body !== undefined) {
     headers.set('Content-Type', 'application/json')
   }
@@ -56,6 +58,12 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   if (!response.ok) {
     throw new ApiError(response.status, await parseProblemDetails(response))
   }
+
+  return response
+}
+
+async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
+  const response = await send(path, 'application/json', options)
 
   if (response.status === 204) {
     return undefined as T
@@ -95,6 +103,14 @@ export const apiClient = {
   /** Ends as statusCode "failed" with statusText "Cancelled by user" (no separate cancelled status). */
   cancelWorkload: (id: string) =>
     request<Workload>(`/api/workloads/${id}/cancel`, { method: 'POST' }),
+
+  /** US 4.7: a zip of the files the workload wrote to its output volume. */
+  downloadWorkloadOutput: async (id: string): Promise<Blob> =>
+    (await send(`/api/workloads/${id}/output`, 'application/zip')).blob(),
+
+  /** US 4.7.3: the container's stdout/stderr, never part of the output zip. */
+  getWorkloadLogs: async (id: string): Promise<string> =>
+    (await send(`/api/workloads/${id}/logs`, 'text/plain')).text(),
 
   getAdminExecutionEnvironment: () =>
     request<AdminExecutionEnvironmentStatus>('/api/admin/execution-environment'),

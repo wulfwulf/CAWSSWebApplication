@@ -5,6 +5,7 @@ import { actualPlan, computeRunDeviation, computeRunProgress, expectedPlans, isR
 import { RunDeviationCard } from '../molecules/RunDeviationCard'
 import { RunProgressBar } from '../molecules/RunProgressBar'
 import { ExecutionPlanPanel } from './ExecutionPlanPanel'
+import { WorkloadOutputPanel } from './WorkloadOutputPanel'
 
 interface WorkloadDetailPanelProps {
   workloadId: string
@@ -16,7 +17,7 @@ const REFRESH_INTERVAL_MS = 30_000
 /**
  * Details shown beneath an expanded row in WorkloadTable. Shows the latest plan (the Actual run,
  * a revised estimate, or the Expected plan), progress or a "not started yet" note, and for an Actual
- * run its deviation from the original plan.
+ * run its deviation from the original plan. Once released for execution, also its output and logs.
  */
 export function WorkloadDetailPanel({ workloadId }: WorkloadDetailPanelProps) {
   const { workload, status, error, refetch: refetchWorkload } = useWorkload(workloadId)
@@ -88,6 +89,7 @@ export function WorkloadDetailPanel({ workloadId }: WorkloadDetailPanelProps) {
           {planStatus === 'success' && shownPlan ? (
             <ExecutionPlanPanel executionPlan={shownPlan} details={details} revised={revised} />
           ) : null}
+          {workload.statusCode !== 'created' ? <WorkloadOutputPanel workload={workload} /> : null}
         </>
       ) : null}
     </div>
