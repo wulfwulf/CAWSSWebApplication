@@ -233,6 +233,55 @@ describe('WorkloadDetailPanel', () => {
     expect(original.querySelector('del')).toBeNull()
   })
 
+  it('does not strike the original plan through when the run overran its windows by seconds but finished on plan', () => {
+    // Arrange
+    // Revised to 61 minutes at 11:00 for running past its window, but the Actual run is still 60 minutes.
+    const revisedBySeconds: ExecutionPlan = {
+      ...expectedPlan,
+      estimatedRuntimeMinutes: 61,
+      windows: [{ startUtc: '2026-09-24T11:00:00Z', endUtc: '2026-09-24T11:00:30Z' }],
+      createdAt: '2026-09-24T11:00:00Z',
+    }
+    const actualOnPlan: ExecutionPlan = {
+      ...actualRun,
+      estimatedRuntimeMinutes: 60,
+      windows: [{ startUtc: '2026-09-24T10:00:00Z', endUtc: '2026-09-24T11:00:10Z' }],
+      createdAt: '2026-09-24T11:00:10Z',
+    }
+    mockHooks({
+      workloadState: withWorkload({ statusCode: 'completed' }),
+      planState: withPlans([expectedPlan, revisedBySeconds, actualOnPlan]),
+    })
+
+    // Act
+    render(<WorkloadDetailPanel workloadId="w1" />)
+
+    // Assert
+    const original = screen.getByRole('region', { name: 'Original plan' })
+    expect(original).not.toHaveTextContent(/Didn't hold/)
+    expect(original.querySelector('del')).toBeNull()
+    const deviation = screen.getByRole('region', { name: 'Deviation from the expected run' })
+    expect(deviation).toHaveTextContent('Ran as expected')
+    expect(deviation).not.toHaveTextContent(/revised to/)
+  })
+
+  it('strikes the original plan through when the run overran it and took longer than expected', () => {
+    // Arrange
+    mockHooks({
+      workloadState: withWorkload({ statusCode: 'completed' }),
+      planState: withPlans([shortPlan, revisedPlan, actualRun]),
+    })
+
+    // Act
+    render(<WorkloadDetailPanel workloadId="w1" />)
+
+    // Assert
+    const original = screen.getByRole('region', { name: 'Original plan' })
+    expect(original).toHaveTextContent(/Didn't hold — the workload ran past it/)
+    const deviation = screen.getByRole('region', { name: 'Deviation from the expected run' })
+    expect(deviation).toHaveTextContent('so its estimate was revised to 1h while')
+  })
+
   it('shows no separate original plan while the original plan is still the current one', () => {
     // Arrange
     mockHooks()

@@ -217,4 +217,17 @@ describe('computeRunDeviation', () => {
     expect(deviation.deadline).toEqual({ met: false, label: 'Finished 1h after the deadline' })
     expect(deviation.revisedMinutes).toBe(200)
   })
+
+  it('does not report the re-estimate of a run that overran its windows by seconds but finished on plan', () => {
+    // Arrange
+    const revised = plan('Expected', 61, [[60, 61]], 60)
+    const actual = plan('Actual', 60, [[0, 60]], 60)
+
+    // Act
+    const deviation = computeRunDeviation([original, revised, actual], deadline)!
+
+    // Assert
+    expect(deviation.verdict).toBe('on-plan')
+    expect(deviation.revisedMinutes).toBeNull()
+  })
 })

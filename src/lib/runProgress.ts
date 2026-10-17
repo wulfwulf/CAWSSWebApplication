@@ -108,7 +108,9 @@ export interface RunDeviation {
   summary: string
   /** Whether the run finished by the deadline, and by how much. */
   deadline: { met: boolean; label: string } | null
-  /** The runtime it was re-estimated to while running past its plan, if that happened. */
+  /** The runtime it was re-estimated to while running past its plan, if that happened and it took
+   * longer than expected. A run that overran its windows by seconds but finished on plan leaves it
+   * null, so it isn't reported as having overrun. */
   revisedMinutes: number | null
 }
 
@@ -157,6 +159,7 @@ export function computeRunDeviation(plans: ExecutionPlan[], deadlineUtc: string)
     verdict,
     summary,
     deadline,
-    revisedMinutes: expected.length > 1 ? expected[expected.length - 1].estimatedRuntimeMinutes : null,
+    revisedMinutes:
+      verdict === 'longer' && expected.length > 1 ? expected[expected.length - 1].estimatedRuntimeMinutes : null,
   }
 }

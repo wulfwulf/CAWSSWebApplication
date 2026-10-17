@@ -66,15 +66,17 @@ export function WorkloadDetailPanel({ workloadId }: WorkloadDetailPanelProps) {
   const expected = expectedPlans(plans)
   const shownPlan = actual ?? expected[expected.length - 1]
   const revised = !actual && isRevised(plans)
-  // The original plan stays visible once replaced; struck through when the workload overran it.
+  const deviation = actual && workload ? computeRunDeviation(plans, workload.deadlineUtc) : null
+  // The original plan stays visible once replaced; struck through when the workload overran it. Once
+  // finished, only if it also took longer than expected, so it agrees with the deviation card: the
+  // windows are as long as the whole-minute estimate, so many runs overrun them by a few seconds.
   const originalPlan = expected[0]
   const showOriginal = originalPlan !== undefined && shownPlan !== originalPlan
-  const originalSuperseded = isRevised(plans)
+  const originalSuperseded = isRevised(plans) && (!actual || deviation?.verdict === 'longer')
 
   let details = null
   if (workload && shownPlan) {
     if (actual) {
-      const deviation = computeRunDeviation(plans, workload.deadlineUtc)
       details = deviation ? <RunDeviationCard deviation={deviation} /> : null
     } else {
       const progress = computeRunProgress(workload.statusCode, workload.firstRunningAtUtc, plans, now)
