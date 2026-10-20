@@ -213,6 +213,16 @@ describe('toCreateWorkloadRequest', () => {
       values: { workloadType: 'video-rendering' as const, sizeHintDurationSeconds: '60', sizeHintFrameRate: '30' },
       expected: { durationSeconds: 60, frameRate: 30 },
     },
+    {
+      name: 'a video-rendering with a resolution',
+      values: {
+        workloadType: 'video-rendering' as const,
+        sizeHintDurationSeconds: '60',
+        sizeHintFrameRate: '30',
+        sizeHintResolution: '1920x1080',
+      },
+      expected: { durationSeconds: 60, frameRate: 30, width: 1920, height: 1080 },
+    },
   ])('builds a request with $name sizeHint', ({ values, expected }) => {
     // Arrange
     const formValues = validValues(values)

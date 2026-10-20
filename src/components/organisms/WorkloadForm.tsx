@@ -20,7 +20,7 @@ import {
 import type { WorkloadFormErrors, WorkloadFormValues } from '../../lib/validateWorkloadForm'
 import type { CreateWorkloadResponse } from '../../types/api'
 import type { ExecutionPlan } from '../../types/executionPlan'
-import { DEFAULT_OUTPUT_PATH } from '../../types/workload'
+import { DEFAULT_OUTPUT_PATH, DEFAULT_VIDEO_RESOLUTION, VIDEO_RESOLUTION_PRESETS, videoResolutionValue } from '../../types/workload'
 import type { CreateWorkloadRequest, Workload } from '../../types/workload'
 
 interface WorkloadFormProps {
@@ -307,6 +307,24 @@ export function WorkloadForm({
                 onChange={(event) => updateField('sizeHintFrameRate', event.target.value)}
               />
             </FormField>
+            <FormField label="Resolution" htmlFor="workload-resolution">
+              <Select
+                id="workload-resolution"
+                value={values.sizeHintResolution}
+                onChange={(event) => updateField('sizeHintResolution', event.target.value)}
+              >
+                <option value="">Not specified</option>
+                {VIDEO_RESOLUTION_PRESETS.map((preset) => (
+                  <option key={preset.label} value={videoResolutionValue(preset)}>
+                    {preset.label} ({preset.width}×{preset.height})
+                  </option>
+                ))}
+              </Select>
+            </FormField>
+            <p className="workload-form-hint">
+              Render time grows with the pixels per frame. If no resolution is chosen, the estimate assumes{' '}
+              {DEFAULT_VIDEO_RESOLUTION.width}×{DEFAULT_VIDEO_RESOLUTION.height} ({DEFAULT_VIDEO_RESOLUTION.label}).
+            </p>
           </fieldset>
         ) : null}
 

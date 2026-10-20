@@ -165,6 +165,38 @@ describe('WorkloadForm (US 2.1-2.3) - the "form" phase (estimating and confirmin
     expect(onEstimate).toHaveBeenCalledWith(expect.objectContaining({ sizeHint: { durationSeconds: 60, frameRate: 30 } }))
   })
 
+  it('estimates with the chosen resolution in the video-rendering sizeHint', async () => {
+    // Arrange
+    const user = userEvent.setup()
+    const onEstimate = vi.fn().mockResolvedValue(null)
+    renderForm({ onEstimate })
+    await fillForm(user, { workloadType: 'video-rendering' })
+    await user.type(screen.getByLabelText('Length (seconds)'), '60')
+    await user.type(screen.getByLabelText('Framerate (fps)'), '30')
+    await user.selectOptions(screen.getByLabelText('Resolution'), '4K (3840×2160)')
+
+    // Act
+    await user.click(screen.getByRole('button', { name: 'Estimate' }))
+
+    // Assert
+    expect(onEstimate).toHaveBeenCalledWith(
+      expect.objectContaining({ sizeHint: { durationSeconds: 60, frameRate: 30, width: 3840, height: 2160 } }),
+    )
+  })
+
+  it('says which resolution is assumed when none is chosen', async () => {
+    // Arrange
+    const user = userEvent.setup()
+    renderForm()
+
+    // Act
+    await user.selectOptions(screen.getByLabelText('Workload type'), 'video-rendering')
+
+    // Assert
+    expect(screen.getByLabelText('Resolution')).toHaveValue('')
+    expect(screen.getByText(/If no resolution is chosen, the estimate assumes 1280×720 \(720p\)\./)).toBeInTheDocument()
+  })
+
   it('shows an estimateError alert passed in from the caller', () => {
     // Arrange
     const estimateError = 'Server rejected the request'

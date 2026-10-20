@@ -16,6 +16,9 @@ export interface AiTrainingSizeHint {
 export interface VideoRenderingSizeHint {
   durationSeconds: number
   frameRate: number
+  /** Optional; without both, the Estimator assumes DEFAULT_VIDEO_RESOLUTION. */
+  width?: number
+  height?: number
 }
 
 export type SizeHint = AiTrainingSizeHint | VideoRenderingSizeHint
@@ -58,3 +61,26 @@ export interface CreateWorkloadRequest {
 
 /** The server's default outputPath (US 4.7). */
 export const DEFAULT_OUTPUT_PATH = '/data/output'
+
+export interface VideoResolution {
+  label: string
+  width: number
+  height: number
+}
+
+/** The resolution the Estimator assumes for a video without width and height (backend-api CLAUDE.md §7). */
+export const DEFAULT_VIDEO_RESOLUTION: VideoResolution = { label: '720p', width: 1280, height: 720 }
+
+/** The output resolutions offered for a video-rendering workload. */
+export const VIDEO_RESOLUTION_PRESETS: VideoResolution[] = [
+  { label: '480p', width: 854, height: 480 },
+  DEFAULT_VIDEO_RESOLUTION,
+  { label: '1080p', width: 1920, height: 1080 },
+  { label: '1440p', width: 2560, height: 1440 },
+  { label: '4K', width: 3840, height: 2160 },
+]
+
+/** The value of a resolution's option in the form, e.g. "1920x1080". */
+export function videoResolutionValue(resolution: VideoResolution): string {
+  return `${resolution.width}x${resolution.height}`
+}

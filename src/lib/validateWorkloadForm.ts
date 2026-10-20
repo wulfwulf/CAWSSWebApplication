@@ -1,3 +1,4 @@
+import { VIDEO_RESOLUTION_PRESETS, videoResolutionValue } from '../types/workload'
 import type { CreateWorkloadRequest, WorkloadType } from '../types/workload'
 import { parseDanishLocal } from './danishTime'
 
@@ -13,6 +14,8 @@ export interface WorkloadFormValues {
   sizeHintDatasetSizeSamples: string
   sizeHintDurationSeconds: string
   sizeHintFrameRate: string
+  /** A preset's videoResolutionValue, or blank when not specified. */
+  sizeHintResolution: string
   /** Optional; blank means the server's default. */
   outputPath: string
 }
@@ -28,6 +31,7 @@ export const EMPTY_WORKLOAD_FORM_VALUES: WorkloadFormValues = {
   sizeHintDatasetSizeSamples: '',
   sizeHintDurationSeconds: '',
   sizeHintFrameRate: '',
+  sizeHintResolution: '',
   outputPath: '',
 }
 
@@ -190,11 +194,15 @@ export function toCreateWorkloadRequest(values: WorkloadFormValues): CreateWorkl
     values.sizeHintDurationSeconds.trim() !== '' &&
     values.sizeHintFrameRate.trim() !== ''
   ) {
+    const resolution = VIDEO_RESOLUTION_PRESETS.find(
+      (preset) => videoResolutionValue(preset) === values.sizeHintResolution,
+    )
     return {
       ...base,
       sizeHint: {
         durationSeconds: Number(values.sizeHintDurationSeconds),
         frameRate: Number(values.sizeHintFrameRate),
+        ...(resolution ? { width: resolution.width, height: resolution.height } : {}),
       },
     }
   }
