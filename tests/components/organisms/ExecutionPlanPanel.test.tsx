@@ -25,6 +25,22 @@ describe('ExecutionPlanPanel (US 3.1-3.3 — explain the plan to a non-technical
     expect(screen.getByText(/14\.35 DKK/)).toBeInTheDocument()
   })
 
+  it.each([
+    [1, '1 minute'],
+    [60, '1 hour'],
+    [61, '1 hour and 1 minute'],
+    [120, '2 hours'],
+  ])('uses the singular for one unit (%i minutes -> %s)', (estimatedRuntimeMinutes, expected) => {
+    // Arrange
+    const expectedPlan = { ...plan, estimatedRuntimeMinutes }
+
+    // Act
+    render(<ExecutionPlanPanel executionPlan={expectedPlan} />)
+
+    // Assert
+    expect(screen.getByText(expected, { selector: 'strong' })).toBeInTheDocument()
+  })
+
   it('lists the execution windows with a computed duration', () => {
     // Arrange
     const expectedPlan = plan

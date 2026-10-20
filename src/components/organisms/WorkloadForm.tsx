@@ -353,7 +353,11 @@ export function WorkloadForm({
                 onChange={(event) => updateField('sizeHintFrameRate', event.target.value)}
               />
             </FormField>
-            <FormField label="Resolution" htmlFor="workload-resolution">
+            <FormField
+              label="Resolution"
+              htmlFor="workload-resolution"
+              hint={`Render time grows with the pixels per frame. If no resolution is chosen, the estimate assumes ${DEFAULT_VIDEO_RESOLUTION.width}×${DEFAULT_VIDEO_RESOLUTION.height} (${DEFAULT_VIDEO_RESOLUTION.label}).`}
+            >
               <Select
                 id="workload-resolution"
                 value={values.sizeHintResolution}
@@ -367,10 +371,6 @@ export function WorkloadForm({
                 ))}
               </Select>
             </FormField>
-            <p className="workload-form-hint">
-              Render time grows with the pixels per frame. If no resolution is chosen, the estimate assumes{' '}
-              {DEFAULT_VIDEO_RESOLUTION.width}×{DEFAULT_VIDEO_RESOLUTION.height} ({DEFAULT_VIDEO_RESOLUTION.label}).
-            </p>
           </fieldset>
         ) : null}
 

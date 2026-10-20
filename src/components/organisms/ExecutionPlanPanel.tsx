@@ -3,13 +3,17 @@ import type { ExecutionPlan } from '../../types/executionPlan'
 import { CostPill } from '../atoms/CostPill'
 import { ExecutionWindowRow } from '../molecules/ExecutionWindowRow'
 
+function count(value: number, unit: string): string {
+  return `${value} ${unit}${value === 1 ? '' : 's'}`
+}
+
 function formatRuntime(minutes: number): string {
   if (minutes < 60) {
-    return `${minutes} minutes`
+    return count(minutes, 'minute')
   }
   const hours = Math.floor(minutes / 60)
   const remainder = minutes % 60
-  return remainder === 0 ? `${hours} hours` : `${hours} hours and ${remainder} minutes`
+  return remainder === 0 ? count(hours, 'hour') : `${count(hours, 'hour')} and ${count(remainder, 'minute')}`
 }
 
 interface ExecutionPlanPanelProps {
