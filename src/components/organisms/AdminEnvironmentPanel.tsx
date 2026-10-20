@@ -1,7 +1,7 @@
 import type { AdminExecutionEnvironmentStatus } from '../../types/admin'
 import type { FetchStatus } from '../../hooks/useWorkloads'
 import type { StatusCode } from '../../types/workload'
-import { formatDateTime, formatRam } from '../../lib/formatWorkload'
+import { formatDateTime, formatRam, formatVCpu, formatVCpuAmount } from '../../lib/formatWorkload'
 import { StatusPill } from '../atoms/StatusPill'
 import { DataTable } from './DataTable'
 import type { DataTableColumn } from './DataTable'
@@ -59,7 +59,7 @@ export function AdminEnvironmentPanel({ environment, status, error }: AdminEnvir
       header: 'Resources',
       render: (row) => (
         <span className="workload-table-mono">
-          {row.vCpu} vCPU &middot; {formatRam(row.ramMb)} RAM
+          {formatVCpu(row.vCpu)} &middot; {formatRam(row.ramMb)} RAM
         </span>
       ),
     },
@@ -107,7 +107,7 @@ export function AdminEnvironmentPanel({ environment, status, error }: AdminEnvir
                 Active workloads: <strong>{environment.activeWorkloadCount}</strong>
               </span>
               <span>
-                Total vCPU allocated: <strong>{environment.totalVCpuAllocated}</strong>
+                Total vCPU allocated: <strong>{formatVCpuAmount(environment.totalVCpuAllocated)}</strong>
               </span>
               <span>
                 Total RAM allocated: <strong>{formatRam(environment.totalRamMbAllocated)}</strong>

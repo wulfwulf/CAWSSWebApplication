@@ -315,6 +315,39 @@ describe('WorkloadDetailPanel', () => {
     expect(screen.queryByRole('progressbar')).not.toBeInTheDocument()
   })
 
+  it('under the Actual run, says when too little memory may have slowed it down (backlog #24)', () => {
+    // Arrange
+    mockHooks({
+      workloadState: withWorkload({ statusCode: 'completed', peakMemoryMb: 1010, memoryBound: true }),
+      planState: withPlans([expectedPlan, actualRun]),
+    })
+
+    // Act
+    render(<WorkloadDetailPanel workloadId="w1" />)
+
+    // Assert
+    expect(
+      screen.getByText(
+        'It used 1010 of its 1024 MB RAM, so too little memory may have slowed it down. Give it more RAM or fewer vCPU next time.',
+      ),
+    ).toBeInTheDocument()
+  })
+
+  it('shows the memory note even when there is no deviation to compare with', () => {
+    // Arrange
+    mockHooks({
+      workloadState: withWorkload({ statusCode: 'completed', peakMemoryMb: 514, memoryBound: false }),
+      planState: withPlans([actualRun]),
+    })
+
+    // Act
+    render(<WorkloadDetailPanel workloadId="w1" />)
+
+    // Assert
+    expect(screen.queryByRole('region', { name: 'Deviation from the expected run' })).not.toBeInTheDocument()
+    expect(screen.getByText('Peak memory: 514 of 1024 MB')).toBeInTheDocument()
+  })
+
   it.each<StatusCode>(['created', 'scheduled', 'running', 'paused', 'completed', 'failed'])(
     'never renders a Start workload button (%s)',
     (statusCode) => {

@@ -4,7 +4,13 @@ import type { ExecutionPlan } from '../types/executionPlan'
 import type { RegistryCredentialDto, RegistryImageDto } from '../types/registry'
 import type { UserProfile } from '../types/user'
 import type { WhitelistedEmailDto } from '../types/whitelist'
-import type { CreateWorkloadRequest, Workload } from '../types/workload'
+import type {
+  CreateWorkloadRequest,
+  MemoryRecommendation,
+  MemoryRecommendationQuery,
+  Workload,
+  WorkloadLimits,
+} from '../types/workload'
 
 export const API_BASE_URL: string = import.meta.env.VITE_API_BASE_URL ?? ''
 
@@ -83,6 +89,19 @@ export const apiClient = {
   listWorkloads: () => request<Workload[]>('/api/workloads'),
 
   getWorkload: (id: string) => request<Workload>(`/api/workloads/${id}`),
+
+  /** The vCPU and RAM a workload may ask for, which depend on the deployment (backlog #26). */
+  getWorkloadLimits: () => request<WorkloadLimits>('/api/workloads/limits'),
+
+  /** What comparable completed runs used, for the create form's RAM warning (backlog #24). */
+  getMemoryRecommendation: ({ workloadType, vCpu, width, height }: MemoryRecommendationQuery) => {
+    const params = new URLSearchParams({ workloadType, vCpu: String(vCpu) })
+    if (width !== undefined && height !== undefined) {
+      params.set('width', String(width))
+      params.set('height', String(height))
+    }
+    return request<MemoryRecommendation>(`/api/workloads/memory-recommendation?${params.toString()}`)
+  },
 
   /** The plan the workload would get; nothing is saved (POST /api/workloads/estimate). */
   estimateWorkload: (body: CreateWorkloadRequest) =>

@@ -7,6 +7,8 @@ interface DockerImagePickerProps {
   value: string
   onChange: (value: string) => void
   hasError?: boolean
+  /** Sets aria-required; WorkloadForm keeps Estimate disabled while it's empty. */
+  required?: boolean
 }
 
 /**
@@ -32,7 +34,13 @@ function buildOptions(images: { repository: string; tags: string[] }[]): string[
  * Docker image field for WorkloadForm: a text input with suggestions from the registry
  * (GET /api/registry/images). Any value can still be typed.
  */
-export function DockerImagePicker({ id, value, onChange, hasError = false }: DockerImagePickerProps) {
+export function DockerImagePicker({
+  id,
+  value,
+  onChange,
+  hasError = false,
+  required = false,
+}: DockerImagePickerProps) {
   const { images, status, error } = useRegistryImages()
   const [isOpen, setOpen] = useState(false)
   const [highlightedIndex, setHighlightedIndex] = useState(0)
@@ -98,6 +106,7 @@ export function DockerImagePicker({ id, value, onChange, hasError = false }: Doc
         aria-autocomplete="list"
         aria-activedescendant={activeOptionId}
         aria-invalid={hasError}
+        aria-required={required}
         autoComplete="off"
         placeholder="Search registry images, or type a reference..."
         value={value}

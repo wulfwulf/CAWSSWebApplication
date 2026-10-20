@@ -32,6 +32,7 @@ export interface Workload {
   name: string
   dockerImage: string
   workloadType: WorkloadType
+  /** A CPU-time quota, which may be a fraction such as 0.5 (backlog #27). */
   vCpu: number
   ramMb: number
   deadlineUtc: string
@@ -45,6 +46,10 @@ export interface Workload {
   firstRunningAtUtc?: string | null
   /** Where its output volume is mounted in the container (US 4.7). */
   outputPath?: string
+  /** The finished run's highest memory use; null/absent until it is known (backlog #24). */
+  peakMemoryMb?: number | null
+  /** Whether the run came close to its RAM limit, so too little memory may have slowed it down. */
+  memoryBound?: boolean
 }
 
 export interface CreateWorkloadRequest {
@@ -57,6 +62,32 @@ export interface CreateWorkloadRequest {
   sizeHint?: SizeHint
   /** Absolute directory the workload writes its output to; the server defaults it to DEFAULT_OUTPUT_PATH. */
   outputPath?: string
+}
+
+/** Response of GET /api/workloads/limits: the resources a workload may ask for (backlog #26). */
+export interface WorkloadLimits {
+  minVCpu: number
+  maxVCpu: number
+  vCpuStep: number
+  maxRamMb: number
+}
+
+/** Query of GET /api/workloads/memory-recommendation; width and height only for a video. */
+export interface MemoryRecommendationQuery {
+  workloadType: WorkloadType
+  vCpu: number
+  width?: number
+  height?: number
+}
+
+/**
+ * Response of GET /api/workloads/memory-recommendation (backlog #24): what comparable completed runs
+ * used. The values are null and comparableRuns 0 when there are none.
+ */
+export interface MemoryRecommendation {
+  recommendedRamMb: number | null
+  highestPeakMemoryMb: number | null
+  comparableRuns: number
 }
 
 /** The server's default outputPath (US 4.7). */

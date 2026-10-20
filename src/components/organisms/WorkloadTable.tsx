@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import type { Workload } from '../../types/workload'
-import { formatDateTime, formatRam } from '../../lib/formatWorkload'
+import { formatDateTime, formatRam, formatVCpu } from '../../lib/formatWorkload'
 import { StatusPill } from '../atoms/StatusPill'
 import { DataTable } from './DataTable'
 import type { DataTableColumn } from './DataTable'
@@ -100,7 +100,7 @@ export function WorkloadTable({
       header: 'Resources',
       render: (workload) => (
         <span className="workload-table-mono">
-          {workload.vCpu} vCPU &middot; {formatRam(workload.ramMb)} RAM
+          {formatVCpu(workload.vCpu)} &middot; {formatRam(workload.ramMb)} RAM
         </span>
       ),
     },

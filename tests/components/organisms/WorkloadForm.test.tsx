@@ -1,17 +1,37 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ComponentProps } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { WorkloadForm } from '@/components/organisms/WorkloadForm'
+import { useMemoryRecommendation } from '@/hooks/useMemoryRecommendation'
 import { useRegistryImages } from '@/hooks/useRegistryImages'
+import { useWorkloadLimits } from '@/hooks/useWorkloadLimits'
+import type { MemoryRecommendation, WorkloadLimits } from '@/types/workload'
 
 vi.mock('@/hooks/useRegistryImages', () => ({ useRegistryImages: vi.fn() }))
+vi.mock('@/hooks/useWorkloadLimits', () => ({ useWorkloadLimits: vi.fn() }))
+vi.mock('@/hooks/useMemoryRecommendation', () => ({ useMemoryRecommendation: vi.fn() }))
 
 const FUTURE_DEADLINE = '2999-01-01T00:00'
 const OUTPUT_PATH_LABEL = 'Output path (optional)'
 const RELATIVE_OUTPUT_PATH = 'results'
+const NAME_LABEL = 'Workload name *'
+const DOCKER_IMAGE_LABEL = 'Docker image *'
+const VCPU_LABEL = 'vCPU *'
+const RAM_LABEL = 'RAM (MB) *'
+const TYPE_LABEL = 'Workload type *'
+const DEADLINE_LABEL = 'Deadline (Danish time) *'
+const INCOMPLETE_HINT = 'Fill in every field marked * to estimate.'
+const LIMITS: WorkloadLimits = { minVCpu: 0.1, maxVCpu: 10, vCpuStep: 0.1, maxRamMb: 1024 }
+const RECOMMENDATION: MemoryRecommendation = { recommendedRamMb: 620, highestPeakMemoryMb: 514, comparableRuns: 3 }
 
-function renderForm(props: Partial<ComponentProps<typeof WorkloadForm>> = {}) {
+function renderForm(
+  props: Partial<ComponentProps<typeof WorkloadForm>> = {},
+  {
+    limits = LIMITS,
+    recommendation = null,
+  }: { limits?: WorkloadLimits | null; recommendation?: MemoryRecommendation | null } = {},
+) {
   vi.mocked(useRegistryImages).mockReturnValue({
     images: [],
     status: 'success',
@@ -21,6 +41,8 @@ function renderForm(props: Partial<ComponentProps<typeof WorkloadForm>> = {}) {
     deletingRepository: null,
     deleteError: null,
   })
+  vi.mocked(useWorkloadLimits).mockReturnValue({ limits, status: limits ? 'success' : 'error', error: null })
+  vi.mocked(useMemoryRecommendation).mockReturnValue(recommendation)
   render(<WorkloadForm onEstimate={vi.fn()} onCreate={vi.fn()} onDone={vi.fn()} onCancel={vi.fn()} {...props} />)
 }
 
@@ -30,18 +52,24 @@ async function fillForm(
   {
     workloadType = 'ai-training',
     deadline = FUTURE_DEADLINE,
+    vCpu = '2',
+    ramMb = '1024',
     skip,
-  }: { workloadType?: string; deadline?: string; skip?: 'Docker image' } = {},
+  }: { workloadType?: string; deadline?: string; vCpu?: string; ramMb?: string; skip?: 'Docker image' } = {},
 ) {
-  await user.type(screen.getByLabelText('Workload name'), 'Train model')
-  await (skip === 'Docker image' ? Promise.resolve() : user.type(screen.getByLabelText('Docker image'), 'registry/img:tag'))
-  await user.type(screen.getByLabelText('CPU cores'), '2')
-  await user.type(screen.getByLabelText('RAM (MB)'), '1024')
-  await user.selectOptions(screen.getByLabelText('Workload type'), workloadType)
-  await user.type(screen.getByLabelText('Deadline (Danish time)'), deadline)
+  await user.type(screen.getByLabelText(NAME_LABEL), 'Train model')
+  await (skip === 'Docker image' ? Promise.resolve() : user.type(screen.getByLabelText(DOCKER_IMAGE_LABEL), 'registry/img:tag'))
+  await user.type(screen.getByLabelText(VCPU_LABEL), vCpu)
+  await user.type(screen.getByLabelText(RAM_LABEL), ramMb)
+  await user.selectOptions(screen.getByLabelText(TYPE_LABEL), workloadType)
+  await user.type(screen.getByLabelText(DEADLINE_LABEL), deadline)
 }
 
-describe('WorkloadForm (US 2.1-2.3) - the "form" phase (estimating and confirming are covered by MonitorPage.test.tsx)', () => {
+function estimateButton() {
+  return screen.getByRole('button', { name: 'Estimate' })
+}
+
+describe('WorkloadForm (US 2.1-2.3, backlog #24/#26/#27) - the "form" phase (estimating and confirming are covered by MonitorPage.test.tsx)', () => {
   it('calls onEstimate with a well-formed CreateWorkloadRequest on the happy path', async () => {
     // Arrange
     const user = userEvent.setup()
@@ -50,7 +78,7 @@ describe('WorkloadForm (US 2.1-2.3) - the "form" phase (estimating and confirmin
     await fillForm(user)
 
     // Act
-    await user.click(screen.getByRole('button', { name: 'Estimate' }))
+    await user.click(estimateButton())
 
     // Assert
     expect(onEstimate).toHaveBeenCalledExactlyOnceWith(
@@ -64,33 +92,228 @@ describe('WorkloadForm (US 2.1-2.3) - the "form" phase (estimating and confirmin
     )
   })
 
-  it('blocks submission and shows an inline error when dockerImage is missing', async () => {
+  it('keeps Estimate disabled and says why until every required field is filled in', async () => {
     // Arrange
     const user = userEvent.setup()
-    const onEstimate = vi.fn()
-    renderForm({ onEstimate })
+    renderForm()
+
+    // Act
     await fillForm(user, { skip: 'Docker image' })
 
-    // Act
-    await user.click(screen.getByRole('button', { name: 'Estimate' }))
-
     // Assert
-    expect(onEstimate).not.toHaveBeenCalled()
-    expect(screen.getByText('Docker image is required.')).toBeInTheDocument()
+    expect(estimateButton()).toBeDisabled()
+    expect(estimateButton()).toHaveAccessibleDescription(INCOMPLETE_HINT)
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 
-  it('blocks submission when the deadline is in the past', async () => {
+  it('enables Estimate once every required field is filled in', async () => {
     // Arrange
     const user = userEvent.setup()
-    const onEstimate = vi.fn()
-    renderForm({ onEstimate })
-    await fillForm(user, { deadline: '2000-01-01T00:00' })
+    renderForm()
 
     // Act
-    await user.click(screen.getByRole('button', { name: 'Estimate' }))
+    await fillForm(user)
+
+    // Assert
+    expect(estimateButton()).toBeEnabled()
+    expect(screen.queryByText(INCOMPLETE_HINT)).not.toBeInTheDocument()
+  })
+
+  it('marks every required field with a * and aria-required', () => {
+    // Arrange
+    const requiredLabels = [NAME_LABEL, DOCKER_IMAGE_LABEL, VCPU_LABEL, RAM_LABEL, TYPE_LABEL, DEADLINE_LABEL]
+
+    // Act
+    renderForm()
+
+    // Assert
+    for (const label of requiredLabels) {
+      expect(screen.getByLabelText(label)).toHaveAttribute('aria-required', 'true')
+    }
+  })
+
+  it('shows no errors on an untouched form', () => {
+    // Arrange
+    const props = {}
+
+    // Act
+    renderForm(props)
+
+    // Assert
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it("shows a field's error while typing, before Estimate is pressed", async () => {
+    // Arrange
+    const user = userEvent.setup()
+    renderForm()
+
+    // Act
+    await user.type(screen.getByLabelText(VCPU_LABEL), '12')
+
+    // Assert
+    const vCpu = screen.getByLabelText(VCPU_LABEL)
+    expect(screen.getByRole('alert')).toHaveTextContent('vCPU must be between 0.1 and 10.')
+    expect(vCpu).toHaveAttribute('aria-invalid', 'true')
+    expect(vCpu).toHaveAccessibleDescription('0.1–10 vCPU, in steps of 0.1 vCPU must be between 0.1 and 10.')
+  })
+
+  it('clears the error once the value is fixed', async () => {
+    // Arrange
+    const user = userEvent.setup()
+    renderForm()
+    await user.type(screen.getByLabelText(RAM_LABEL), '512.5')
+
+    // Act
+    await user.clear(screen.getByLabelText(RAM_LABEL))
+    await user.type(screen.getByLabelText(RAM_LABEL), '512')
+
+    // Assert
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('keeps Estimate disabled while a field has an error', async () => {
+    // Arrange
+    const user = userEvent.setup()
+    renderForm()
+
+    // Act
+    await fillForm(user, { ramMb: '512.5' })
+
+    // Assert
+    expect(screen.getByRole('alert')).toHaveTextContent('RAM (MB) must be a whole number.')
+    expect(estimateButton()).toBeDisabled()
+  })
+
+  it('does not estimate when the form is submitted while incomplete', () => {
+    // Arrange
+    const onEstimate = vi.fn()
+    renderForm({ onEstimate })
+
+    // Act
+    fireEvent.submit(estimateButton().closest('form') as HTMLFormElement)
 
     // Assert
     expect(onEstimate).not.toHaveBeenCalled()
+  })
+
+  it('estimates a fractional vCPU (backlog #27)', async () => {
+    // Arrange
+    const user = userEvent.setup()
+    const onEstimate = vi.fn().mockResolvedValue(null)
+    renderForm({ onEstimate })
+    await fillForm(user, { vCpu: '0.5' })
+
+    // Act
+    await user.click(estimateButton())
+
+    // Assert
+    expect(onEstimate).toHaveBeenCalledWith(expect.objectContaining({ vCpu: 0.5 }))
+  })
+
+  it('caps the vCPU and RAM fields with the fetched limits and shows the ranges (backlog #26)', () => {
+    // Arrange
+    const limits = { ...LIMITS, maxVCpu: 9, maxRamMb: 768 }
+
+    // Act
+    renderForm({}, { limits })
+
+    // Assert
+    const vCpu = screen.getByLabelText(VCPU_LABEL)
+    expect(vCpu).toHaveAttribute('min', '0.1')
+    expect(vCpu).toHaveAttribute('max', '9')
+    expect(vCpu).toHaveAttribute('step', '0.1')
+    expect(vCpu).toHaveAccessibleDescription('0.1–9 vCPU, in steps of 0.1')
+    const ram = screen.getByLabelText(RAM_LABEL)
+    expect(ram).toHaveAttribute('max', '768')
+    expect(ram).toHaveAccessibleDescription('1–768 MB')
+  })
+
+  it('falls back to a vCPU minimum without a maximum when the limits could not be fetched', () => {
+    // Arrange
+    const limits = null
+
+    // Act
+    renderForm({}, { limits })
+
+    // Assert
+    const vCpu = screen.getByLabelText(VCPU_LABEL)
+    expect(vCpu).not.toHaveAttribute('max')
+    expect(vCpu).toHaveAccessibleDescription('At least 0.1 vCPU, in steps of 0.1')
+    expect(screen.getByLabelText(RAM_LABEL)).toHaveAttribute('max', '1024')
+  })
+
+  it('warns, without blocking, when the RAM is below what comparable runs used (backlog #24)', async () => {
+    // Arrange
+    const user = userEvent.setup()
+    renderForm({}, { recommendation: RECOMMENDATION })
+
+    // Act
+    await fillForm(user, { ramMb: '512' })
+
+    // Assert
+    const warning =
+      'Comparable runs with 2 vCPU used up to 514 MB. With 512 MB it may run slower or be stopped. ' +
+      'Choose at least 620 MB, or fewer vCPU.'
+    expect(screen.getByRole('status')).toHaveTextContent(warning)
+    expect(screen.getByLabelText(RAM_LABEL)).toHaveAccessibleDescription(`1–1024 MB ${warning}`)
+    expect(estimateButton()).toBeEnabled()
+  })
+
+  it('asks about comparable video runs at 1280×720 when no resolution is chosen', async () => {
+    // Arrange
+    const user = userEvent.setup()
+    renderForm()
+
+    // Act
+    await fillForm(user, { workloadType: 'video-rendering' })
+
+    // Assert
+    expect(useMemoryRecommendation).toHaveBeenLastCalledWith({
+      workloadType: 'video-rendering',
+      vCpu: 2,
+      width: 1280,
+      height: 720,
+    })
+  })
+
+  it('shows no memory warning when there is no recommendation', async () => {
+    // Arrange
+    const user = userEvent.setup()
+    renderForm()
+
+    // Act
+    await fillForm(user, { ramMb: '64' })
+
+    // Assert
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+  })
+
+  it('keeps Estimate disabled until both sizeHint fields are filled in', async () => {
+    // Arrange
+    const user = userEvent.setup()
+    renderForm()
+    await fillForm(user)
+
+    // Act
+    await user.type(screen.getByLabelText('Epochs'), '10')
+
+    // Assert
+    expect(estimateButton()).toBeDisabled()
+    expect(screen.getByText('Fill in both Epochs and Data size, or leave both empty.')).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('says a past deadline is wrong and keeps Estimate disabled', async () => {
+    // Arrange
+    const user = userEvent.setup()
+    renderForm()
+
+    // Act
+    await fillForm(user, { deadline: '2000-01-01T00:00' })
+
+    // Assert
+    expect(estimateButton()).toBeDisabled()
     expect(screen.getByText('Deadline must be in the future.')).toBeInTheDocument()
   })
 
@@ -114,7 +337,7 @@ describe('WorkloadForm (US 2.1-2.3) - the "form" phase (estimating and confirmin
     renderForm()
 
     // Act
-    await user.selectOptions(screen.getByLabelText('Workload type'), workloadType)
+    await user.selectOptions(screen.getByLabelText(TYPE_LABEL), workloadType)
 
     // Assert
     expect(screen.getByLabelText(field)).toBeInTheDocument()
@@ -143,7 +366,7 @@ describe('WorkloadForm (US 2.1-2.3) - the "form" phase (estimating and confirmin
     await user.type(screen.getByLabelText('Data size (samples)'), '50000')
 
     // Act
-    await user.click(screen.getByRole('button', { name: 'Estimate' }))
+    await user.click(estimateButton())
 
     // Assert
     expect(onEstimate).toHaveBeenCalledWith(expect.objectContaining({ sizeHint: { epochs: 10, datasetSizeSamples: 50000 } }))
@@ -159,7 +382,7 @@ describe('WorkloadForm (US 2.1-2.3) - the "form" phase (estimating and confirmin
     await user.type(screen.getByLabelText('Framerate (fps)'), '30')
 
     // Act
-    await user.click(screen.getByRole('button', { name: 'Estimate' }))
+    await user.click(estimateButton())
 
     // Assert
     expect(onEstimate).toHaveBeenCalledWith(expect.objectContaining({ sizeHint: { durationSeconds: 60, frameRate: 30 } }))
@@ -176,7 +399,7 @@ describe('WorkloadForm (US 2.1-2.3) - the "form" phase (estimating and confirmin
     await user.selectOptions(screen.getByLabelText('Resolution'), '4K (3840×2160)')
 
     // Act
-    await user.click(screen.getByRole('button', { name: 'Estimate' }))
+    await user.click(estimateButton())
 
     // Assert
     expect(onEstimate).toHaveBeenCalledWith(
@@ -190,7 +413,7 @@ describe('WorkloadForm (US 2.1-2.3) - the "form" phase (estimating and confirmin
     renderForm()
 
     // Act
-    await user.selectOptions(screen.getByLabelText('Workload type'), 'video-rendering')
+    await user.selectOptions(screen.getByLabelText(TYPE_LABEL), 'video-rendering')
 
     // Assert
     expect(screen.getByLabelText('Resolution')).toHaveValue('')
@@ -229,7 +452,7 @@ describe('WorkloadForm (US 2.1-2.3) - the "form" phase (estimating and confirmin
     await user.type(screen.getByLabelText(OUTPUT_PATH_LABEL), outputPath)
 
     // Act
-    await user.click(screen.getByRole('button', { name: 'Estimate' }))
+    await user.click(estimateButton())
 
     // Assert
     expect(onEstimate).toHaveBeenCalledWith(expect.objectContaining({ outputPath }))
@@ -240,27 +463,24 @@ describe('WorkloadForm (US 2.1-2.3) - the "form" phase (estimating and confirmin
     const user = userEvent.setup()
     renderForm()
     await fillForm(user)
-    await user.type(screen.getByLabelText(OUTPUT_PATH_LABEL), RELATIVE_OUTPUT_PATH)
 
     // Act
-    await user.click(screen.getByRole('button', { name: 'Estimate' }))
+    await user.type(screen.getByLabelText(OUTPUT_PATH_LABEL), RELATIVE_OUTPUT_PATH)
 
     // Assert
     expect(screen.getByRole('alert')).toHaveTextContent('Output path must be an absolute directory')
   })
 
-  it('blocks submission when the output path is relative (US 4.7)', async () => {
+  it('keeps Estimate disabled when the output path is relative (US 4.7)', async () => {
     // Arrange
     const user = userEvent.setup()
-    const onEstimate = vi.fn()
-    renderForm({ onEstimate })
+    renderForm()
     await fillForm(user)
-    await user.type(screen.getByLabelText(OUTPUT_PATH_LABEL), RELATIVE_OUTPUT_PATH)
 
     // Act
-    await user.click(screen.getByRole('button', { name: 'Estimate' }))
+    await user.type(screen.getByLabelText(OUTPUT_PATH_LABEL), RELATIVE_OUTPUT_PATH)
 
     // Assert
-    expect(onEstimate).not.toHaveBeenCalled()
+    expect(estimateButton()).toBeDisabled()
   })
 })

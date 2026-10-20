@@ -13,6 +13,8 @@ import { useExecutionPlans } from '@/hooks/useExecutionPlans'
 import { useStartWorkload } from '@/hooks/useStartWorkload'
 import { useCancelWorkloads } from '@/hooks/useCancelWorkloads'
 import { useRegistryImages } from '@/hooks/useRegistryImages'
+import { useWorkloadLimits } from '@/hooks/useWorkloadLimits'
+import { useMemoryRecommendation } from '@/hooks/useMemoryRecommendation'
 import type { ExecutionPlan } from '@/types/executionPlan'
 import type { Workload } from '@/types/workload'
 import type { UserProfile } from '@/types/user'
@@ -28,6 +30,8 @@ vi.mock('@/hooks/useStartWorkload', () => ({ useStartWorkload: vi.fn() }))
 vi.mock('@/hooks/useCancelWorkloads', () => ({ useCancelWorkloads: vi.fn() }))
 vi.mock('@/hooks/useAdminExecutionEnvironment', () => ({ useAdminExecutionEnvironment: vi.fn() }))
 vi.mock('@/hooks/useRegistryImages', () => ({ useRegistryImages: vi.fn() }))
+vi.mock('@/hooks/useWorkloadLimits', () => ({ useWorkloadLimits: vi.fn() }))
+vi.mock('@/hooks/useMemoryRecommendation', () => ({ useMemoryRecommendation: vi.fn() }))
 
 const workloadA: Workload = {
   id: 'w1',
@@ -114,6 +118,12 @@ function arrangeMonitorPage({
     deletingRepository: null,
     deleteError: null,
   })
+  vi.mocked(useWorkloadLimits).mockReturnValue({
+    limits: { minVCpu: 0.1, maxVCpu: 10, vCpuStep: 0.1, maxRamMb: 1024 },
+    status: 'success',
+    error: null,
+  })
+  vi.mocked(useMemoryRecommendation).mockReturnValue(null)
   return { workloadsState, environmentState, estimate, submit, start, cancel }
 }
 
@@ -121,12 +131,12 @@ function arrangeMonitorPage({
 async function openAndFillCreateDialog(testUser: ReturnType<typeof userEvent.setup>) {
   await testUser.click(screen.getByRole('button', { name: 'Create Workload' }))
   const dialog = screen.getByRole('dialog', { name: 'Create Workload' })
-  await testUser.type(screen.getByLabelText('Workload name'), 'New job')
-  await testUser.type(screen.getByLabelText('Docker image'), 'registry/new:tag')
-  await testUser.type(screen.getByLabelText('CPU cores'), '1')
-  await testUser.type(screen.getByLabelText('RAM (MB)'), '512')
-  await testUser.selectOptions(screen.getByLabelText('Workload type'), 'ai-training')
-  await testUser.type(screen.getByLabelText('Deadline (Danish time)'), '2999-01-01T00:00')
+  await testUser.type(screen.getByLabelText('Workload name *'), 'New job')
+  await testUser.type(screen.getByLabelText('Docker image *'), 'registry/new:tag')
+  await testUser.type(screen.getByLabelText('vCPU *'), '1')
+  await testUser.type(screen.getByLabelText('RAM (MB) *'), '512')
+  await testUser.selectOptions(screen.getByLabelText('Workload type *'), 'ai-training')
+  await testUser.type(screen.getByLabelText('Deadline (Danish time) *'), '2999-01-01T00:00')
   return dialog
 }
 
@@ -329,8 +339,8 @@ describe('MonitorPage (US 2.1-2.4, 3.1-3.3, 5.1)', () => {
     render(<MonitorPage />)
     const dialog = await estimateNewWorkload(testUser)
     await testUser.click(within(dialog).getByRole('button', { name: 'Edit' }))
-    await testUser.clear(within(dialog).getByLabelText('Workload name'))
-    await testUser.type(within(dialog).getByLabelText('Workload name'), 'Renamed job')
+    await testUser.clear(within(dialog).getByLabelText('Workload name *'))
+    await testUser.type(within(dialog).getByLabelText('Workload name *'), 'Renamed job')
     await testUser.click(within(dialog).getByRole('button', { name: 'Estimate' }))
 
     // Act
@@ -383,7 +393,7 @@ describe('MonitorPage (US 2.1-2.4, 3.1-3.3, 5.1)', () => {
     await testUser.click(within(dialog).getByRole('button', { name: 'Edit' }))
 
     // Assert
-    expect(within(dialog).getByLabelText('Workload name')).toHaveValue('New job')
+    expect(within(dialog).getByLabelText('Workload name *')).toHaveValue('New job')
     expect(start).not.toHaveBeenCalled()
   })
 

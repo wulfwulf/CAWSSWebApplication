@@ -49,4 +49,51 @@ describe('FormField', () => {
     // Assert
     expect(screen.getByRole('alert')).toHaveTextContent(error)
   })
+
+  it('marks a required field with a * that screen readers skip', () => {
+    // Arrange
+    const inputId = 'workload-name'
+
+    // Act
+    render(
+      <FormField label={LABEL} htmlFor={inputId} required>
+        <input id={inputId} />
+      </FormField>,
+    )
+
+    // Assert
+    expect(screen.getByText('*')).toHaveAttribute('aria-hidden', 'true')
+    expect(screen.getByLabelText(`${LABEL} *`)).toBeInTheDocument()
+  })
+
+  it('renders the hint under the control with the id the control points at', () => {
+    // Arrange
+    const hint = '1–1024 MB'
+
+    // Act
+    render(
+      <FormField label="RAM (MB)" htmlFor="workload-ram" hint={hint}>
+        <input id="workload-ram" />
+      </FormField>,
+    )
+
+    // Assert
+    expect(screen.getByText(hint)).toHaveAttribute('id', 'workload-ram-hint')
+  })
+
+  it('renders a warning with role=status, apart from errors', () => {
+    // Arrange
+    const warning = 'Comparable runs used up to 514 MB.'
+
+    // Act
+    render(
+      <FormField label="RAM (MB)" htmlFor="workload-ram" warning={warning}>
+        <input id="workload-ram" />
+      </FormField>,
+    )
+
+    // Assert
+    expect(screen.getByRole('status')).toHaveTextContent(warning)
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
 })

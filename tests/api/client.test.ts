@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { ApiError, apiClient, getAuthToken, setAuthToken } from '@/api/client'
+import { API_BASE_URL, ApiError, apiClient, getAuthToken, setAuthToken } from '@/api/client'
 import type { CreateWorkloadRequest } from '@/types/workload'
 
 function jsonResponse(body: unknown, init: ResponseInit = {}) {
@@ -184,6 +184,7 @@ describe('apiClient', () => {
     { name: 'getAdminExecutionEnvironment', call: () => apiClient.getAdminExecutionEnvironment(), path: '/api/admin/execution-environment' },
     { name: 'listWhitelistedEmails', call: () => apiClient.listWhitelistedEmails(), path: '/api/admin/whitelist' },
     { name: 'listRegistryImages', call: () => apiClient.listRegistryImages(), path: '/api/registry/images' },
+    { name: 'getWorkloadLimits', call: () => apiClient.getWorkloadLimits(), path: '/api/workloads/limits' },
   ])('$name reads $path', async ({ call, path }) => {
     // Arrange
     const fetchMock = mockFetch(() => jsonResponse({}))
@@ -193,6 +194,28 @@ describe('apiClient', () => {
 
     // Assert
     expect(requestOf(fetchMock).url).toContain(path)
+  })
+
+  it.each([
+    {
+      name: 'an ai-training',
+      query: { workloadType: 'ai-training' as const, vCpu: 0.5 },
+      expected: '/api/workloads/memory-recommendation?workloadType=ai-training&vCpu=0.5',
+    },
+    {
+      name: 'a video-rendering',
+      query: { workloadType: 'video-rendering' as const, vCpu: 2, width: 1280, height: 720 },
+      expected: '/api/workloads/memory-recommendation?workloadType=video-rendering&vCpu=2&width=1280&height=720',
+    },
+  ])('getMemoryRecommendation asks about $name workload in the query string (backlog #24)', async ({ query, expected }) => {
+    // Arrange
+    const fetchMock = mockFetch(() => jsonResponse({ recommendedRamMb: null, highestPeakMemoryMb: null, comparableRuns: 0 }))
+
+    // Act
+    await apiClient.getMemoryRecommendation(query)
+
+    // Assert
+    expect(requestOf(fetchMock).url).toBe(`${API_BASE_URL}${expected}`)
   })
 
   it.each([
