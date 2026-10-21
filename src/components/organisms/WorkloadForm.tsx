@@ -49,6 +49,10 @@ interface WorkloadFormProps {
 /** Says why Estimate is disabled while the form is incomplete. */
 const ESTIMATE_HINT_ID = 'workload-estimate-hint'
 
+const RESOLUTION_HINT =
+  'Estimates compare with earlier renders at the same resolution. If none is chosen, it counts as ' +
+  `${DEFAULT_VIDEO_RESOLUTION.width}×${DEFAULT_VIDEO_RESOLUTION.height} (${DEFAULT_VIDEO_RESOLUTION.label}).`
+
 function CheckIcon() {
   return (
     <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -62,13 +66,14 @@ function CheckIcon() {
  * US 2.1-2.4/3.1-3.3: three-phase flow in one modal.
  *
  * 1. **form** - fields are checked while typing: a filled-in field that breaks its rule shows why,
- *    and "Estimate" stays disabled until every field marked * is filled in and nothing is wrong. The
- *    vCPU and RAM limits come from GET /api/workloads/limits (backlog #26), and a warning says when the
- *    RAM is below what comparable runs used (backlog #24). "Estimate" calls `onEstimate`, which returns
- *    the plan without creating anything, so Edit and Cancel leave no workload behind.
- * 2. **review** - the plan (runtime, cost, windows). If it can't cover the runtime before the deadline,
- *    a warning and a suggested deadline are shown and "Confirm & start" is disabled. "Edit" returns
- *    to the filled-in form.
+ *    and "Estimate" stays disabled until every field marked * (with the selected type's size fields)
+ *    is filled in and nothing is wrong. The vCPU and RAM limits come from GET /api/workloads/limits
+ *    (backlog #26), and a warning says when the RAM is below what comparable runs used (backlog #24).
+ *    "Estimate" calls `onEstimate`, which returns the plan without creating anything, so Edit and
+ *    Cancel leave no workload behind.
+ * 2. **review** - the plan (runtime, cost, windows), or why it has no estimate. If it can't cover the
+ *    runtime before the deadline, a warning and a suggested deadline are shown and "Confirm & start"
+ *    is disabled. "Edit" returns to the filled-in form.
  * 3. **started** - "Confirm & start" creates the workload (`onCreate`), then starts it
  *    (POST /api/workloads/{id}/start). If starting fails, a retry only starts the created workload.
  */
@@ -141,7 +146,7 @@ export function WorkloadForm({
         <p className="modal-subtitle">
           Review the plan for <strong>{estimatedRequest.name}</strong>, then confirm to schedule it.
         </p>
-        <ExecutionPlanPanel executionPlan={plan} />
+        <ExecutionPlanPanel executionPlan={plan} workloadType={estimatedRequest.workloadType} />
 
         {!feasibility.isFeasible ? (
           <p className="field-error" role="alert">
@@ -186,8 +191,10 @@ export function WorkloadForm({
           <CheckIcon />
         </span>
         <p>
-          <strong>{createdWorkload.name}</strong> has started - it's now scheduled to run in the window(s) shown
-          above.
+          <strong>{createdWorkload.name}</strong> has started -{' '}
+          {plan?.estimatedRuntimeMinutes === null
+            ? 'it runs straight away, without pauses.'
+            : "it's now scheduled to run in the window(s) shown above."}
         </p>
         <div className="modal-footer">
           <Button onClick={() => onDone(createdWorkload)}>Done</Button>
@@ -292,12 +299,13 @@ export function WorkloadForm({
 
         {values.workloadType === 'ai-training' ? (
           <fieldset>
-            <legend>AI Training parameters (optional)</legend>
-            <FormField label="Epochs" htmlFor="workload-epochs" error={errors.sizeHintEpochs}>
+            <legend>AI Training parameters</legend>
+            <FormField label="Epochs" htmlFor="workload-epochs" required error={errors.sizeHintEpochs}>
               <Input
                 id="workload-epochs"
                 type="number"
                 min={1}
+                aria-required
                 aria-describedby={formFieldDescribedBy('workload-epochs', { error: errors.sizeHintEpochs })}
                 hasError={Boolean(errors.sizeHintEpochs)}
                 value={values.sizeHintEpochs}
@@ -307,12 +315,14 @@ export function WorkloadForm({
             <FormField
               label="Data size (samples)"
               htmlFor="workload-dataset-size"
+              required
               error={errors.sizeHintDatasetSizeSamples}
             >
               <Input
                 id="workload-dataset-size"
                 type="number"
                 min={1}
+                aria-required
                 aria-describedby={formFieldDescribedBy('workload-dataset-size', {
                   error: errors.sizeHintDatasetSizeSamples,
                 })}
@@ -326,27 +336,30 @@ export function WorkloadForm({
 
         {values.workloadType === 'video-rendering' ? (
           <fieldset>
-            <legend>Video Rendering parameters (optional)</legend>
+            <legend>Video Rendering parameters</legend>
             <FormField
               label="Length (seconds)"
               htmlFor="workload-duration"
+              required
               error={errors.sizeHintDurationSeconds}
             >
               <Input
                 id="workload-duration"
                 type="number"
                 min={1}
+                aria-required
                 aria-describedby={formFieldDescribedBy('workload-duration', { error: errors.sizeHintDurationSeconds })}
                 hasError={Boolean(errors.sizeHintDurationSeconds)}
                 value={values.sizeHintDurationSeconds}
                 onChange={(event) => updateField('sizeHintDurationSeconds', event.target.value)}
               />
             </FormField>
-            <FormField label="Framerate (fps)" htmlFor="workload-frame-rate" error={errors.sizeHintFrameRate}>
+            <FormField label="Framerate (fps)" htmlFor="workload-frame-rate" required error={errors.sizeHintFrameRate}>
               <Input
                 id="workload-frame-rate"
                 type="number"
                 min={1}
+                aria-required
                 aria-describedby={formFieldDescribedBy('workload-frame-rate', { error: errors.sizeHintFrameRate })}
                 hasError={Boolean(errors.sizeHintFrameRate)}
                 value={values.sizeHintFrameRate}
@@ -356,10 +369,11 @@ export function WorkloadForm({
             <FormField
               label="Resolution"
               htmlFor="workload-resolution"
-              hint={`Render time grows with the pixels per frame. If no resolution is chosen, the estimate assumes ${DEFAULT_VIDEO_RESOLUTION.width}×${DEFAULT_VIDEO_RESOLUTION.height} (${DEFAULT_VIDEO_RESOLUTION.label}).`}
+              hint={RESOLUTION_HINT}
             >
               <Select
                 id="workload-resolution"
+                aria-describedby={formFieldDescribedBy('workload-resolution', { hint: RESOLUTION_HINT })}
                 value={values.sizeHintResolution}
                 onChange={(event) => updateField('sizeHintResolution', event.target.value)}
               >

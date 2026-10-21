@@ -3,7 +3,7 @@ import type { ExecutionPlan } from '../types/executionPlan'
 export interface PlanFeasibility {
   /** Sum of every scheduled window's duration, in minutes. */
   coveredMinutes: number
-  /** True when the plan's windows cover the full estimated runtime before the deadline. */
+  /** True when the plan's windows cover the full estimated runtime before the deadline, or it has no estimate. */
   isFeasible: boolean
   /**
    * Submitted deadline + shortfall, or `null` when feasible. Always later than the submitted deadline.
@@ -20,6 +20,10 @@ export function evaluatePlanFeasibility(plan: ExecutionPlan, submittedDeadline: 
     (sum, w) => sum + (new Date(w.endUtc).getTime() - new Date(w.startUtc).getTime()) / 60000,
     0,
   )
+  // Without an estimate the plan is one window up to the deadline, with no runtime to cover.
+  if (plan.estimatedRuntimeMinutes === null) {
+    return { coveredMinutes, isFeasible: true, suggestedEarliestDeadline: null }
+  }
   const isFeasible = coveredMinutes >= plan.estimatedRuntimeMinutes - FEASIBILITY_TOLERANCE_MINUTES
   const shortfallMinutes = Math.max(0, plan.estimatedRuntimeMinutes - coveredMinutes)
 

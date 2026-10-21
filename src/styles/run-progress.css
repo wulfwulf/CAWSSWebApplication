@@ -112,6 +112,12 @@
   border-color: #e6ce96;
 }
 
+.deviation-pill-neutral {
+  background: var(--color-neutral-bg);
+  color: var(--color-neutral);
+  border-color: var(--color-border-strong);
+}
+
 .run-memory-note {
   margin: var(--space-2) 0 0;
   font-size: 13px;

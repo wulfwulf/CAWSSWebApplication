@@ -51,6 +51,14 @@ const revisedPlan: ExecutionPlan = {
   createdAt: '2026-09-24T10:21:00Z',
 }
 
+// No earlier runs to compare with: one window from 09:55 until the deadline.
+const noEstimatePlan: ExecutionPlan = {
+  ...expectedPlan,
+  estimatedRuntimeMinutes: null,
+  expectedPriceDkk: null,
+  windows: [{ startUtc: '2026-09-24T09:55:05Z', endUtc: '2026-09-24T14:00:00Z' }],
+}
+
 const actualRun: ExecutionPlan = {
   workloadId: 'w1',
   planType: 'Actual',
@@ -178,6 +186,19 @@ describe('WorkloadDetailPanel', () => {
     expect(screen.getByRole('progressbar', { name: 'Progress' })).toHaveAttribute('aria-valuenow', '50')
     expect(screen.getByText('50%')).toBeInTheDocument()
     expect(screen.getByText('30m elapsed of 1h · 30m remaining')).toBeInTheDocument()
+  })
+
+  it('shows the elapsed time without a percentage while a workload without an estimate runs', () => {
+    // Arrange
+    mockHooks({ planState: withPlans([noEstimatePlan]) })
+
+    // Act
+    render(<WorkloadDetailPanel workloadId="w1" />)
+
+    // Assert
+    expect(screen.getByRole('region', { name: 'Expected plan' })).toHaveTextContent(/There are no earlier runs of this type/)
+    expect(screen.getByText('30m elapsed · no estimate yet')).toBeInTheDocument()
+    expect(screen.queryByRole('progressbar')).not.toBeInTheDocument()
   })
 
   it('says a scheduled workload has not started yet instead of showing progress', () => {
@@ -313,6 +334,28 @@ describe('WorkloadDetailPanel', () => {
     expect(deviation).toHaveTextContent('DeadlineMet')
     expect(deviation).toHaveTextContent('Finished 2h 30m before the deadline.')
     expect(screen.queryByRole('progressbar')).not.toBeInTheDocument()
+  })
+
+  it('under the Actual run of a workload without an estimate, shows its runtime and deadline but nothing to compare with', () => {
+    // Arrange
+    mockHooks({
+      workloadState: withWorkload({ statusCode: 'completed', workloadType: 'video-rendering' }),
+      planState: withPlans([noEstimatePlan, { ...actualRun, expectedPriceDkk: null }]),
+    })
+
+    // Act
+    render(<WorkloadDetailPanel workloadId="w1" />)
+
+    // Assert
+    expect(screen.getByRole('region', { name: 'Original plan' })).toHaveTextContent(
+      'There were no earlier runs of this type and resolution to compare with, so it started as soon as it was released and ran without pauses.',
+    )
+    expect(screen.getByRole('region', { name: 'Actual run' })).not.toHaveTextContent(/electricity cost|unknown/)
+    const deviation = screen.getByRole('region', { name: 'Deviation from the expected run' })
+    expect(deviation).toHaveTextContent('No estimate to compare with')
+    expect(deviation).toHaveTextContent('Actual runtime1h 30m')
+    expect(deviation).toHaveTextContent('DeadlineMet')
+    expect(deviation).not.toHaveTextContent(/Expected runtime|Difference/)
   })
 
   it('under the Actual run, says when too little memory may have slowed it down (backlog #24)', () => {

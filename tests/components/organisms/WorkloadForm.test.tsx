@@ -21,6 +21,21 @@ const VCPU_LABEL = 'vCPU *'
 const RAM_LABEL = 'RAM (MB) *'
 const TYPE_LABEL = 'Workload type *'
 const DEADLINE_LABEL = 'Deadline (Danish time) *'
+const EPOCHS_LABEL = 'Epochs *'
+const DATA_SIZE_LABEL = 'Data size (samples) *'
+const LENGTH_LABEL = 'Length (seconds) *'
+const FRAMERATE_LABEL = 'Framerate (fps) *'
+/** The required size fields of each workload type, with the value fillForm types into them. */
+const SIZE_FIELDS: Record<string, [string, string][]> = {
+  'ai-training': [
+    [EPOCHS_LABEL, '10'],
+    [DATA_SIZE_LABEL, '50000'],
+  ],
+  'video-rendering': [
+    [LENGTH_LABEL, '60'],
+    [FRAMERATE_LABEL, '30'],
+  ],
+}
 const INCOMPLETE_HINT = 'Fill in every field marked * to estimate.'
 const LIMITS: WorkloadLimits = { minVCpu: 0.1, maxVCpu: 10, vCpuStep: 0.1, maxRamMb: 1024 }
 const RECOMMENDATION: MemoryRecommendation = { recommendedRamMb: 620, highestPeakMemoryMb: 514, comparableRuns: 3 }
@@ -46,7 +61,7 @@ function renderForm(
   render(<WorkloadForm onEstimate={vi.fn()} onCreate={vi.fn()} onDone={vi.fn()} onCancel={vi.fn()} {...props} />)
 }
 
-/** Fills every required field; leave one out by passing it as `skip`. */
+/** Fills every required field; leave the Docker image or the type's size fields out by passing it as `skip`. */
 async function fillForm(
   user: ReturnType<typeof userEvent.setup>,
   {
@@ -55,7 +70,7 @@ async function fillForm(
     vCpu = '2',
     ramMb = '1024',
     skip,
-  }: { workloadType?: string; deadline?: string; vCpu?: string; ramMb?: string; skip?: 'Docker image' } = {},
+  }: { workloadType?: string; deadline?: string; vCpu?: string; ramMb?: string; skip?: 'Docker image' | 'size' } = {},
 ) {
   await user.type(screen.getByLabelText(NAME_LABEL), 'Train model')
   await (skip === 'Docker image' ? Promise.resolve() : user.type(screen.getByLabelText(DOCKER_IMAGE_LABEL), 'registry/img:tag'))
@@ -63,6 +78,10 @@ async function fillForm(
   await user.type(screen.getByLabelText(RAM_LABEL), ramMb)
   await user.selectOptions(screen.getByLabelText(TYPE_LABEL), workloadType)
   await user.type(screen.getByLabelText(DEADLINE_LABEL), deadline)
+  const sizeFields = skip === 'size' ? [] : SIZE_FIELDS[workloadType]
+  for (const [label, value] of sizeFields) {
+    await user.type(screen.getByLabelText(label), value)
+  }
 }
 
 function estimateButton() {
@@ -289,19 +308,51 @@ describe('WorkloadForm (US 2.1-2.3, backlog #24/#26/#27) - the "form" phase (est
     expect(screen.queryByRole('status')).not.toBeInTheDocument()
   })
 
-  it('keeps Estimate disabled until both sizeHint fields are filled in', async () => {
+  it.each([
+    { workloadType: 'ai-training', label: EPOCHS_LABEL },
+    { workloadType: 'ai-training', label: DATA_SIZE_LABEL },
+    { workloadType: 'video-rendering', label: LENGTH_LABEL },
+    { workloadType: 'video-rendering', label: FRAMERATE_LABEL },
+  ])('marks the $workloadType size field "$label" with a * and aria-required', async ({ workloadType, label }) => {
     // Arrange
     const user = userEvent.setup()
     renderForm()
-    await fillForm(user)
 
     // Act
-    await user.type(screen.getByLabelText('Epochs'), '10')
+    await user.selectOptions(screen.getByLabelText(TYPE_LABEL), workloadType)
+
+    // Assert
+    expect(screen.getByLabelText(label)).toHaveAttribute('aria-required', 'true')
+  })
+
+  it('keeps Estimate disabled and names the size field still empty, without an error', async () => {
+    // Arrange
+    const user = userEvent.setup()
+    renderForm()
+    await fillForm(user, { skip: 'size' })
+
+    // Act
+    await user.type(screen.getByLabelText(EPOCHS_LABEL), '10')
 
     // Assert
     expect(estimateButton()).toBeDisabled()
-    expect(screen.getByText('Fill in both Epochs and Data size, or leave both empty.')).toBeInTheDocument()
+    expect(estimateButton()).toHaveAccessibleDescription('Fill in Data size to estimate.')
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('says a size field that is not a positive number is wrong and keeps Estimate disabled', async () => {
+    // Arrange
+    const user = userEvent.setup()
+    renderForm()
+    await fillForm(user, { workloadType: 'video-rendering', skip: 'size' })
+    await user.type(screen.getByLabelText(LENGTH_LABEL), '60')
+
+    // Act
+    await user.type(screen.getByLabelText(FRAMERATE_LABEL), '0')
+
+    // Assert
+    expect(screen.getByRole('alert')).toHaveTextContent('Framerate must be a number greater than 0.')
+    expect(estimateButton()).toBeDisabled()
   })
 
   it('says a past deadline is wrong and keeps Estimate disabled', async () => {
@@ -325,13 +376,13 @@ describe('WorkloadForm (US 2.1-2.3, backlog #24/#26/#27) - the "form" phase (est
     renderForm(props)
 
     // Assert
-    expect(screen.queryByLabelText('Epochs')).not.toBeInTheDocument()
+    expect(screen.queryByLabelText(EPOCHS_LABEL)).not.toBeInTheDocument()
   })
 
   it.each([
-    { workloadType: 'ai-training', field: 'Epochs' },
-    { workloadType: 'video-rendering', field: 'Length (seconds)' },
-  ])('reveals the $workloadType sizeHint fields once that type is selected', async ({ workloadType, field }) => {
+    { workloadType: 'ai-training', legend: 'AI Training parameters', field: EPOCHS_LABEL },
+    { workloadType: 'video-rendering', legend: 'Video Rendering parameters', field: LENGTH_LABEL },
+  ])('reveals the $workloadType sizeHint fields once that type is selected', async ({ workloadType, legend, field }) => {
     // Arrange
     const user = userEvent.setup()
     renderForm()
@@ -340,7 +391,7 @@ describe('WorkloadForm (US 2.1-2.3, backlog #24/#26/#27) - the "form" phase (est
     await user.selectOptions(screen.getByLabelText(TYPE_LABEL), workloadType)
 
     // Assert
-    expect(screen.getByLabelText(field)).toBeInTheDocument()
+    expect(screen.getByRole('group', { name: legend })).toContainElement(screen.getByLabelText(field))
   })
 
   it('calls onCancel when the Cancel button is clicked', async () => {
@@ -356,14 +407,12 @@ describe('WorkloadForm (US 2.1-2.3, backlog #24/#26/#27) - the "form" phase (est
     expect(onCancel).toHaveBeenCalledTimes(1)
   })
 
-  it('estimates with an ai-training sizeHint when both fields are filled', async () => {
+  it('estimates with the ai-training sizeHint', async () => {
     // Arrange
     const user = userEvent.setup()
     const onEstimate = vi.fn().mockResolvedValue(null)
     renderForm({ onEstimate })
     await fillForm(user)
-    await user.type(screen.getByLabelText('Epochs'), '10')
-    await user.type(screen.getByLabelText('Data size (samples)'), '50000')
 
     // Act
     await user.click(estimateButton())
@@ -372,14 +421,12 @@ describe('WorkloadForm (US 2.1-2.3, backlog #24/#26/#27) - the "form" phase (est
     expect(onEstimate).toHaveBeenCalledWith(expect.objectContaining({ sizeHint: { epochs: 10, datasetSizeSamples: 50000 } }))
   })
 
-  it('estimates with a video-rendering sizeHint when both fields are filled', async () => {
+  it('estimates with the video-rendering sizeHint, without a resolution when none is chosen', async () => {
     // Arrange
     const user = userEvent.setup()
     const onEstimate = vi.fn().mockResolvedValue(null)
     renderForm({ onEstimate })
     await fillForm(user, { workloadType: 'video-rendering' })
-    await user.type(screen.getByLabelText('Length (seconds)'), '60')
-    await user.type(screen.getByLabelText('Framerate (fps)'), '30')
 
     // Act
     await user.click(estimateButton())
@@ -394,8 +441,6 @@ describe('WorkloadForm (US 2.1-2.3, backlog #24/#26/#27) - the "form" phase (est
     const onEstimate = vi.fn().mockResolvedValue(null)
     renderForm({ onEstimate })
     await fillForm(user, { workloadType: 'video-rendering' })
-    await user.type(screen.getByLabelText('Length (seconds)'), '60')
-    await user.type(screen.getByLabelText('Framerate (fps)'), '30')
     await user.selectOptions(screen.getByLabelText('Resolution'), '4K (3840×2160)')
 
     // Act
@@ -407,7 +452,7 @@ describe('WorkloadForm (US 2.1-2.3, backlog #24/#26/#27) - the "form" phase (est
     )
   })
 
-  it('says which resolution is assumed when none is chosen', async () => {
+  it('says estimates compare with renders at the same resolution, and which one is assumed when none is chosen', async () => {
     // Arrange
     const user = userEvent.setup()
     renderForm()
@@ -417,7 +462,9 @@ describe('WorkloadForm (US 2.1-2.3, backlog #24/#26/#27) - the "form" phase (est
 
     // Assert
     expect(screen.getByLabelText('Resolution')).toHaveValue('')
-    expect(screen.getByText(/If no resolution is chosen, the estimate assumes 1280×720 \(720p\)\./)).toBeInTheDocument()
+    expect(screen.getByLabelText('Resolution')).toHaveAccessibleDescription(
+      'Estimates compare with earlier renders at the same resolution. If none is chosen, it counts as 1280×720 (720p).',
+    )
   })
 
   it('shows an estimateError alert passed in from the caller', () => {

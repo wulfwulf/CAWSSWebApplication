@@ -77,6 +77,14 @@ const infeasiblePlan: ExecutionPlan = {
   windows: [{ startUtc: '2026-09-15T10:00:00Z', endUtc: '2026-09-15T10:30:00Z' }],
 }
 
+// No earlier runs to compare with: one window from now until the deadline.
+const noEstimatePlan: ExecutionPlan = {
+  ...feasiblePlan,
+  estimatedRuntimeMinutes: null,
+  expectedPriceDkk: null,
+  windows: [{ startUtc: '2026-09-15T10:00:00Z', endUtc: '2026-09-20T12:00:00Z' }],
+}
+
 interface MonitorPageSetup {
   isAdmin?: boolean
   workloads?: Partial<ReturnType<typeof useWorkloads>>
@@ -137,6 +145,8 @@ async function openAndFillCreateDialog(testUser: ReturnType<typeof userEvent.set
   await testUser.type(screen.getByLabelText('RAM (MB) *'), '512')
   await testUser.selectOptions(screen.getByLabelText('Workload type *'), 'ai-training')
   await testUser.type(screen.getByLabelText('Deadline (Danish time) *'), '2999-01-01T00:00')
+  await testUser.type(screen.getByLabelText('Epochs *'), '10')
+  await testUser.type(screen.getByLabelText('Data size (samples) *'), '50000')
   return dialog
 }
 
@@ -365,6 +375,39 @@ describe('MonitorPage (US 2.1-2.4, 3.1-3.3, 5.1)', () => {
     // Assert
     expect(screen.queryByRole('dialog', { name: 'Create Workload' })).not.toBeInTheDocument()
     expect(workloadsState.refetch).toHaveBeenCalled()
+  })
+
+  it('explains a plan without an estimate and lets it be started', async () => {
+    // Arrange
+    const testUser = userEvent.setup()
+    arrangeMonitorPage({ estimatedPlan: noEstimatePlan })
+    render(<MonitorPage />)
+    const dialog = await openAndFillCreateDialog(testUser)
+
+    // Act
+    await testUser.click(within(dialog).getByRole('button', { name: 'Estimate' }))
+
+    // Assert
+    const plan = within(dialog).getByRole('region', { name: 'Expected plan' })
+    expect(plan).toHaveTextContent(
+      "There are no earlier runs of this type to compare with, so it starts as soon as it's released and runs without pauses.",
+    )
+    expect(plan).not.toHaveTextContent(/DKK|null/)
+    expect(within(dialog).getByRole('button', { name: 'Confirm & start' })).toBeEnabled()
+  })
+
+  it('says a started workload without an estimate runs straight away', async () => {
+    // Arrange
+    const testUser = userEvent.setup()
+    arrangeMonitorPage({ estimatedPlan: noEstimatePlan })
+    render(<MonitorPage />)
+    const dialog = await estimateNewWorkload(testUser)
+
+    // Act
+    await testUser.click(within(dialog).getByRole('button', { name: 'Confirm & start' }))
+
+    // Assert
+    expect(within(dialog).getByText(/has started/)).toHaveTextContent('has started - it runs straight away, without pauses.')
   })
 
   it('blocks starting when the plan cannot fit before the deadline', async () => {

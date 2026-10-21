@@ -82,6 +82,7 @@ describe('apiClient', () => {
       vCpu: 1,
       ramMb: 512,
       deadlineUtc: '2026-09-20T12:00:00Z',
+      sizeHint: { epochs: 10, datasetSizeSamples: 50000 },
     })
 
     // Assert
@@ -154,7 +155,7 @@ describe('apiClient', () => {
   it('posts the workload request to the estimate endpoint', async () => {
     // Arrange
     const fetchMock = mockFetch(() => jsonResponse({}))
-    const body: CreateWorkloadRequest = { name: 'n', dockerImage: 'img', workloadType: 'ai-training', vCpu: 1, ramMb: 512, deadlineUtc: '2026-09-20T12:00:00Z' }
+    const body: CreateWorkloadRequest = { name: 'n', dockerImage: 'img', workloadType: 'ai-training', vCpu: 1, ramMb: 512, deadlineUtc: '2026-09-20T12:00:00Z', sizeHint: { epochs: 10, datasetSizeSamples: 50000 } }
 
     // Act
     await apiClient.estimateWorkload(body)

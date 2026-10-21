@@ -6,6 +6,10 @@ function costTierClass(valueDkk: number): string {
   return 'cost-pill cost-tier-4'
 }
 
-export function CostPill({ valueDkk }: { valueDkk: number }) {
+/** A null price isn't known, e.g. for a run without an estimate. */
+export function CostPill({ valueDkk }: { valueDkk: number | null }) {
+  if (valueDkk === null) {
+    return <span className="cost-pill cost-unknown">unknown</span>
+  }
   return <span className={costTierClass(valueDkk)}>{valueDkk.toFixed(2)} DKK</span>
 }

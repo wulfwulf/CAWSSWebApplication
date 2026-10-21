@@ -12,7 +12,7 @@ const T0 = '2026-09-24T10:00:00Z'
 const at = (minutes: number) => new Date(Date.parse(T0) + minutes * 60_000)
 const iso = (minutes: number) => at(minutes).toISOString()
 
-function plan(planType: 'Expected' | 'Actual', runtime: number, windows: [number, number][], createdMin = 0): ExecutionPlan {
+function plan(planType: 'Expected' | 'Actual', runtime: number | null, windows: [number, number][], createdMin = 0): ExecutionPlan {
   return {
     workloadId: 'w1',
     planType,
@@ -26,6 +26,8 @@ function plan(planType: 'Expected' | 'Actual', runtime: number, windows: [number
 // Original plan: two 30-minute windows, 10:00-10:30 and 11:00-11:30 (60 minutes total).
 const original = plan('Expected', 60, [[0, 30], [60, 90]])
 const deadline = iso(180)
+// Without earlier runs to compare with: one window from the start until the deadline.
+const noEstimate = plan('Expected', null, [[0, 180]])
 
 describe('formatShortDuration', () => {
   it.each([
@@ -141,6 +143,31 @@ describe('computeRunProgress', () => {
     expect(progress).toEqual({ percent: 100, label: 'Completed — ran for 1h 12m' })
   })
 
+  it.each<{ statusCode: StatusCode; label: string }>([
+    { statusCode: 'running', label: '15m elapsed · no estimate yet' },
+    { statusCode: 'paused', label: '15m elapsed · paused · no estimate yet' },
+  ])('shows only the elapsed time while $statusCode without an estimate', ({ statusCode, label }) => {
+    // Arrange
+    const now = at(15)
+
+    // Act
+    const progress = computeRunProgress(statusCode, T0, [noEstimate], now)
+
+    // Assert
+    expect(progress).toEqual({ percent: null, label })
+  })
+
+  it('says only that it completed when the Actual run has no runtime', () => {
+    // Arrange
+    const actual = plan('Actual', null, [[0, 30]], 30)
+
+    // Act
+    const progress = computeRunProgress('completed', T0, [noEstimate, actual], at(30))
+
+    // Assert
+    expect(progress).toEqual({ percent: 100, label: 'Completed' })
+  })
+
   it('shows no percentage for a failed run (its end time is unknown)', () => {
     // Arrange
     const now = at(20)
@@ -229,5 +256,47 @@ describe('computeRunDeviation', () => {
     // Assert
     expect(deviation.verdict).toBe('on-plan')
     expect(deviation.revisedMinutes).toBeNull()
+  })
+
+  it('has nothing to compare with when the original plan had no estimate, but still reports the deadline', () => {
+    // Arrange
+    const actual = plan('Actual', 45, [[0, 45]], 45)
+
+    // Act
+    const deviation = computeRunDeviation([noEstimate, actual], deadline)
+
+    // Assert
+    expect(deviation).toEqual({
+      expectedMinutes: null,
+      actualMinutes: 45,
+      differenceMinutes: null,
+      differencePercent: null,
+      verdict: 'no-estimate',
+      summary: 'No estimate to compare with',
+      deadline: { met: true, label: 'Finished 2h 15m before the deadline' },
+      revisedMinutes: null,
+    })
+  })
+
+  it('returns null when the Actual run has no runtime', () => {
+    // Arrange
+    const actual = plan('Actual', null, [[0, 45]], 45)
+
+    // Act
+    const deviation = computeRunDeviation([original, actual], deadline)
+
+    // Assert
+    expect(deviation).toBeNull()
+  })
+
+  it('reports no deadline result when the Actual run has no windows', () => {
+    // Arrange
+    const actual = plan('Actual', 45, [], 45)
+
+    // Act
+    const deviation = computeRunDeviation([original, actual], deadline)!
+
+    // Assert
+    expect(deviation.deadline).toBeNull()
   })
 })

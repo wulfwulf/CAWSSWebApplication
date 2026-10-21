@@ -26,6 +26,8 @@ function validValues(overrides: Partial<WorkloadFormValues> = {}): WorkloadFormV
     vCpu: '2',
     ramMb: '1024',
     deadlineLocal: '2026-09-20T12:00',
+    sizeHintEpochs: '10',
+    sizeHintDatasetSizeSamples: '50000',
     ...overrides,
   }
 }
@@ -155,7 +157,7 @@ describe('validateWorkloadForm', () => {
     expect(errors.ramMb).toBeUndefined()
   })
 
-  it('does not require sizeHint at all (CLAUDE.md §7 — must never reject for a missing sizeHint)', () => {
+  it('gives an empty sizeHint field no error, since incompleteFormHint asks for it', () => {
     // Arrange
     const values = validValues({ sizeHintEpochs: '', sizeHintDatasetSizeSamples: '' })
 
@@ -163,7 +165,7 @@ describe('validateWorkloadForm', () => {
     const errors = validateWorkloadForm(values, LIMITS, NOW)
 
     // Assert
-    expect(isWorkloadFormValid(errors)).toBe(true)
+    expect(errors).toEqual({})
   })
 
   it.each<{ name: string; values: Partial<WorkloadFormValues>; field: keyof WorkloadFormValues }>([
@@ -254,19 +256,24 @@ describe('incompleteFormHint', () => {
   )
 
   it.each<{ name: string; values: Partial<WorkloadFormValues>; expected: string }>([
-    { name: 'only epochs', values: { sizeHintEpochs: '10' }, expected: 'Fill in both Epochs and Data size' },
-    { name: 'only datasetSizeSamples', values: { sizeHintDatasetSizeSamples: '50000' }, expected: 'Fill in both Epochs and Data size' },
     {
-      name: 'only duration',
+      name: 'both ai-training fields',
+      values: { sizeHintEpochs: '', sizeHintDatasetSizeSamples: ' ' },
+      expected: 'Fill in Epochs and Data size to estimate.',
+    },
+    { name: 'epochs', values: { sizeHintEpochs: '' }, expected: 'Fill in Epochs to estimate.' },
+    { name: 'datasetSizeSamples', values: { sizeHintDatasetSizeSamples: '' }, expected: 'Fill in Data size to estimate.' },
+    {
+      name: 'both video-rendering fields',
+      values: { workloadType: 'video-rendering' },
+      expected: 'Fill in Length and Framerate to estimate.',
+    },
+    {
+      name: 'frameRate',
       values: { workloadType: 'video-rendering', sizeHintDurationSeconds: '120' },
-      expected: 'Fill in both Length and Framerate',
+      expected: 'Fill in Framerate to estimate.',
     },
-    {
-      name: 'only frameRate',
-      values: { workloadType: 'video-rendering', sizeHintFrameRate: '30' },
-      expected: 'Fill in both Length and Framerate',
-    },
-  ])('asks for the missing sizeHint field when $name is filled in', ({ values, expected }) => {
+  ])('names the required sizeHint fields that are empty ($name)', ({ values, expected }) => {
     // Arrange
     const formValues = validValues(values)
 
@@ -274,15 +281,12 @@ describe('incompleteFormHint', () => {
     const hint = incompleteFormHint(formValues)
 
     // Assert
-    expect(hint).toContain(expected)
+    expect(hint).toBe(expected)
   })
 
-  it.each<Partial<WorkloadFormValues>>([
-    { sizeHintEpochs: '10', sizeHintDatasetSizeSamples: '50000' },
-    { workloadType: 'video-rendering', sizeHintDurationSeconds: '120', sizeHintFrameRate: '30' },
-  ])('is null when both sizeHint fields are filled in (%o)', (overrides) => {
+  it('is null for a video once length and framerate are filled in, without a resolution', () => {
     // Arrange
-    const values = validValues(overrides)
+    const values = validValues({ workloadType: 'video-rendering', sizeHintDurationSeconds: '120', sizeHintFrameRate: '30' })
 
     // Act
     const hint = incompleteFormHint(values)
@@ -342,17 +346,6 @@ describe('resource limits (backlog #26)', () => {
 })
 
 describe('toCreateWorkloadRequest', () => {
-  it('builds a request without sizeHint when none was provided', () => {
-    // Arrange
-    const values = validValues()
-
-    // Act
-    const request = toCreateWorkloadRequest(values)
-
-    // Assert
-    expect(request.sizeHint).toBeUndefined()
-  })
-
   it('sends a fractional vCPU as a number (backlog #27)', () => {
     // Arrange
     const values = validValues({ vCpu: '0.5' })

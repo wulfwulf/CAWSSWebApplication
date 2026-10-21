@@ -16,7 +16,7 @@ export interface AiTrainingSizeHint {
 export interface VideoRenderingSizeHint {
   durationSeconds: number
   frameRate: number
-  /** Optional; without both, the Estimator assumes DEFAULT_VIDEO_RESOLUTION. */
+  /** Optional; without both, the video counts as DEFAULT_VIDEO_RESOLUTION. */
   width?: number
   height?: number
 }
@@ -59,7 +59,7 @@ export interface CreateWorkloadRequest {
   vCpu: number
   ramMb: number
   deadlineUtc: string
-  sizeHint?: SizeHint
+  sizeHint: SizeHint
   /** Absolute directory the workload writes its output to; the server defaults it to DEFAULT_OUTPUT_PATH. */
   outputPath?: string
 }

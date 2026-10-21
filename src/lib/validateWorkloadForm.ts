@@ -1,5 +1,5 @@
 import { VIDEO_RESOLUTION_PRESETS, videoResolutionValue } from '../types/workload'
-import type { CreateWorkloadRequest, VideoResolution, WorkloadLimits, WorkloadType } from '../types/workload'
+import type { CreateWorkloadRequest, SizeHint, VideoResolution, WorkloadLimits, WorkloadType } from '../types/workload'
 import { parseDanishLocal } from './danishTime'
 import { formatVCpu, formatVCpuAmount } from './formatWorkload'
 
@@ -64,8 +64,20 @@ export function toResourceLimits(limits: WorkloadLimits | null): ResourceLimits 
   return limits ?? FALLBACK_RESOURCE_LIMITS
 }
 
-/** The fields Estimate needs; the rest are optional. */
+/** The fields Estimate needs besides the selected type's SIZE_HINT_FIELDS; the rest are optional. */
 const REQUIRED_FIELDS = ['name', 'dockerImage', 'workloadType', 'vCpu', 'ramMb', 'deadlineLocal'] as const
+
+/** The sizeHint fields each workload type requires, with the names incompleteFormHint asks for them by. */
+const SIZE_HINT_FIELDS: Record<WorkloadType, { field: keyof WorkloadFormValues; label: string }[]> = {
+  'ai-training': [
+    { field: 'sizeHintEpochs', label: 'Epochs' },
+    { field: 'sizeHintDatasetSizeSamples', label: 'Data size' },
+  ],
+  'video-rendering': [
+    { field: 'sizeHintDurationSeconds', label: 'Length' },
+    { field: 'sizeHintFrameRate', label: 'Framerate' },
+  ],
+}
 
 function isBlank(raw: string): boolean {
   return raw.trim() === ''
@@ -124,7 +136,7 @@ function ramError(raw: string, { maxRamMb }: ResourceLimits): string | undefined
   return undefined
 }
 
-/** A sizeHint field may be left empty, but once filled it must be a positive number. */
+/** An empty sizeHint field is incompleteFormHint's job; once filled it must be a positive number. */
 function sizeHintError(raw: string, message: string): string | undefined {
   return isBlank(raw) || isPositiveNumber(raw) ? undefined : message
 }
@@ -210,26 +222,14 @@ export function isWorkloadFormValid(errors: WorkloadFormErrors): boolean {
 
 /**
  * Why the form can't be estimated yet even without errors, or null once it is complete: a required
- * field is empty, or only one of the sizeHint's two fields is filled in (sizeHint is optional, but
- * needs both).
+ * field is empty, or one of the selected type's sizeHint fields is, which it then names.
  */
 export function incompleteFormHint(values: WorkloadFormValues): string | null {
-  if (REQUIRED_FIELDS.some((field) => isBlank(values[field]))) {
+  if (values.workloadType === '' || REQUIRED_FIELDS.some((field) => isBlank(values[field]))) {
     return 'Fill in every field marked * to estimate.'
   }
-  if (
-    values.workloadType === 'ai-training' &&
-    isBlank(values.sizeHintEpochs) !== isBlank(values.sizeHintDatasetSizeSamples)
-  ) {
-    return 'Fill in both Epochs and Data size, or leave both empty.'
-  }
-  if (
-    values.workloadType === 'video-rendering' &&
-    isBlank(values.sizeHintDurationSeconds) !== isBlank(values.sizeHintFrameRate)
-  ) {
-    return 'Fill in both Length and Framerate, or leave both empty.'
-  }
-  return null
+  const missing = SIZE_HINT_FIELDS[values.workloadType].filter(({ field }) => isBlank(values[field]))
+  return missing.length > 0 ? `Fill in ${missing.map(({ label }) => label).join(' and ')} to estimate.` : null
 }
 
 /** The resolution preset chosen for a video-rendering workload, if any. */
@@ -243,7 +243,7 @@ export function toCreateWorkloadRequest(values: WorkloadFormValues): CreateWorkl
     throw new Error('toCreateWorkloadRequest called with an incomplete workloadType')
   }
 
-  const base: CreateWorkloadRequest = {
+  const request: CreateWorkloadRequest = {
     name: values.name.trim(),
     dockerImage: values.dockerImage.trim(),
     workloadType: values.workloadType,
@@ -251,41 +251,26 @@ export function toCreateWorkloadRequest(values: WorkloadFormValues): CreateWorkl
     ramMb: Number(values.ramMb),
     // The deadline field is Danish wall-clock time, whatever zone the browser is in.
     deadlineUtc: parseDanishLocal(values.deadlineLocal).toISOString(),
+    sizeHint: toSizeHint(values, values.workloadType),
   }
   const outputPath = normalizeOutputPath(values.outputPath)
   if (outputPath !== undefined) {
-    base.outputPath = outputPath
+    request.outputPath = outputPath
   }
+  return request
+}
 
-  if (
-    values.workloadType === 'ai-training' &&
-    values.sizeHintEpochs.trim() !== '' &&
-    values.sizeHintDatasetSizeSamples.trim() !== ''
-  ) {
+function toSizeHint(values: WorkloadFormValues, workloadType: WorkloadType): SizeHint {
+  if (workloadType === 'ai-training') {
     return {
-      ...base,
-      sizeHint: {
-        epochs: Number(values.sizeHintEpochs),
-        datasetSizeSamples: Number(values.sizeHintDatasetSizeSamples),
-      },
+      epochs: Number(values.sizeHintEpochs),
+      datasetSizeSamples: Number(values.sizeHintDatasetSizeSamples),
     }
   }
-
-  if (
-    values.workloadType === 'video-rendering' &&
-    values.sizeHintDurationSeconds.trim() !== '' &&
-    values.sizeHintFrameRate.trim() !== ''
-  ) {
-    const resolution = selectedVideoResolution(values)
-    return {
-      ...base,
-      sizeHint: {
-        durationSeconds: Number(values.sizeHintDurationSeconds),
-        frameRate: Number(values.sizeHintFrameRate),
-        ...(resolution ? { width: resolution.width, height: resolution.height } : {}),
-      },
-    }
+  const resolution = selectedVideoResolution(values)
+  return {
+    durationSeconds: Number(values.sizeHintDurationSeconds),
+    frameRate: Number(values.sizeHintFrameRate),
+    ...(resolution ? { width: resolution.width, height: resolution.height } : {}),
   }
-
-  return base
 }

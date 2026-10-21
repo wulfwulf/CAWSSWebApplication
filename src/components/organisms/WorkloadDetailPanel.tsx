@@ -119,10 +119,20 @@ export function WorkloadDetailPanel({ workloadId }: WorkloadDetailPanelProps) {
             <p role="alert">{planError ?? 'Could not load execution plan.'}</p>
           ) : null}
           {planStatus === 'success' && showOriginal ? (
-            <ExecutionPlanPanel executionPlan={originalPlan} original superseded={originalSuperseded} />
+            <ExecutionPlanPanel
+              executionPlan={originalPlan}
+              workloadType={workload.workloadType}
+              original
+              superseded={originalSuperseded}
+            />
           ) : null}
           {planStatus === 'success' && shownPlan ? (
-            <ExecutionPlanPanel executionPlan={shownPlan} details={details} revised={revised} />
+            <ExecutionPlanPanel
+              executionPlan={shownPlan}
+              workloadType={workload.workloadType}
+              details={details}
+              revised={revised}
+            />
           ) : null}
           {workload.statusCode !== 'created' ? <WorkloadOutputPanel workload={workload} /> : null}
         </>

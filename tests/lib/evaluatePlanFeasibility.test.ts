@@ -31,6 +31,21 @@ describe('evaluatePlanFeasibility', () => {
     expect(result.suggestedEarliestDeadline).toBeNull()
   })
 
+  it('is feasible without an estimate, since there is no runtime to cover', () => {
+    // Arrange
+    const noEstimate = plan({
+      estimatedRuntimeMinutes: null,
+      expectedPriceDkk: null,
+      windows: [{ startUtc: '2026-09-23T12:00:00Z', endUtc: '2026-09-23T14:00:00Z' }],
+    })
+
+    // Act
+    const result = evaluatePlanFeasibility(noEstimate, new Date('2026-09-23T14:00:00Z'))
+
+    // Assert
+    expect(result).toEqual({ coveredMinutes: 120, isFeasible: true, suggestedEarliestDeadline: null })
+  })
+
   it('tolerates sub-minute rounding without flipping to infeasible', () => {
     // Arrange
     // 59.5 minutes covered - within the 1-minute tolerance.
