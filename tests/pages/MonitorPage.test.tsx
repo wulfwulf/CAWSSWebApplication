@@ -13,6 +13,8 @@ import { useExecutionPlans } from '@/hooks/useExecutionPlans'
 import { useStartWorkload } from '@/hooks/useStartWorkload'
 import { useCancelWorkloads } from '@/hooks/useCancelWorkloads'
 import { useRegistryImages } from '@/hooks/useRegistryImages'
+import { useWorkloadLimits } from '@/hooks/useWorkloadLimits'
+import { useMemoryRecommendation } from '@/hooks/useMemoryRecommendation'
 import type { ExecutionPlan } from '@/types/executionPlan'
 import type { Workload } from '@/types/workload'
 import type { UserProfile } from '@/types/user'
@@ -28,6 +30,8 @@ vi.mock('@/hooks/useStartWorkload', () => ({ useStartWorkload: vi.fn() }))
 vi.mock('@/hooks/useCancelWorkloads', () => ({ useCancelWorkloads: vi.fn() }))
 vi.mock('@/hooks/useAdminExecutionEnvironment', () => ({ useAdminExecutionEnvironment: vi.fn() }))
 vi.mock('@/hooks/useRegistryImages', () => ({ useRegistryImages: vi.fn() }))
+vi.mock('@/hooks/useWorkloadLimits', () => ({ useWorkloadLimits: vi.fn() }))
+vi.mock('@/hooks/useMemoryRecommendation', () => ({ useMemoryRecommendation: vi.fn() }))
 
 const workloadA: Workload = {
   id: 'w1',
@@ -73,6 +77,14 @@ const infeasiblePlan: ExecutionPlan = {
   windows: [{ startUtc: '2026-09-15T10:00:00Z', endUtc: '2026-09-15T10:30:00Z' }],
 }
 
+// No earlier runs to compare with: one window from now until the deadline.
+const noEstimatePlan: ExecutionPlan = {
+  ...feasiblePlan,
+  estimatedRuntimeMinutes: null,
+  expectedPriceDkk: null,
+  windows: [{ startUtc: '2026-09-15T10:00:00Z', endUtc: '2026-09-20T12:00:00Z' }],
+}
+
 interface MonitorPageSetup {
   isAdmin?: boolean
   workloads?: Partial<ReturnType<typeof useWorkloads>>
@@ -114,6 +126,12 @@ function arrangeMonitorPage({
     deletingRepository: null,
     deleteError: null,
   })
+  vi.mocked(useWorkloadLimits).mockReturnValue({
+    limits: { minVCpu: 0.1, maxVCpu: 10, vCpuStep: 0.1, maxRamMb: 1024 },
+    status: 'success',
+    error: null,
+  })
+  vi.mocked(useMemoryRecommendation).mockReturnValue(null)
   return { workloadsState, environmentState, estimate, submit, start, cancel }
 }
 
@@ -121,12 +139,14 @@ function arrangeMonitorPage({
 async function openAndFillCreateDialog(testUser: ReturnType<typeof userEvent.setup>) {
   await testUser.click(screen.getByRole('button', { name: 'Create Workload' }))
   const dialog = screen.getByRole('dialog', { name: 'Create Workload' })
-  await testUser.type(screen.getByLabelText('Workload name'), 'New job')
-  await testUser.type(screen.getByLabelText('Docker image'), 'registry/new:tag')
-  await testUser.type(screen.getByLabelText('CPU cores'), '1')
-  await testUser.type(screen.getByLabelText('RAM (MB)'), '512')
-  await testUser.selectOptions(screen.getByLabelText('Workload type'), 'ai-training')
-  await testUser.type(screen.getByLabelText('Deadline (Danish time)'), '2999-01-01T00:00')
+  await testUser.type(screen.getByLabelText('Workload name *'), 'New job')
+  await testUser.type(screen.getByLabelText('Docker image *'), 'registry/new:tag')
+  await testUser.type(screen.getByLabelText('vCPU *'), '1')
+  await testUser.type(screen.getByLabelText('RAM (MB) *'), '512')
+  await testUser.selectOptions(screen.getByLabelText('Workload type *'), 'ai-training')
+  await testUser.type(screen.getByLabelText('Deadline (Danish time) *'), '2999-01-01T00:00')
+  await testUser.type(screen.getByLabelText('Epochs *'), '10')
+  await testUser.type(screen.getByLabelText('Data size (samples) *'), '50000')
   return dialog
 }
 
@@ -329,8 +349,8 @@ describe('MonitorPage (US 2.1-2.4, 3.1-3.3, 5.1)', () => {
     render(<MonitorPage />)
     const dialog = await estimateNewWorkload(testUser)
     await testUser.click(within(dialog).getByRole('button', { name: 'Edit' }))
-    await testUser.clear(within(dialog).getByLabelText('Workload name'))
-    await testUser.type(within(dialog).getByLabelText('Workload name'), 'Renamed job')
+    await testUser.clear(within(dialog).getByLabelText('Workload name *'))
+    await testUser.type(within(dialog).getByLabelText('Workload name *'), 'Renamed job')
     await testUser.click(within(dialog).getByRole('button', { name: 'Estimate' }))
 
     // Act
@@ -355,6 +375,39 @@ describe('MonitorPage (US 2.1-2.4, 3.1-3.3, 5.1)', () => {
     // Assert
     expect(screen.queryByRole('dialog', { name: 'Create Workload' })).not.toBeInTheDocument()
     expect(workloadsState.refetch).toHaveBeenCalled()
+  })
+
+  it('explains a plan without an estimate and lets it be started', async () => {
+    // Arrange
+    const testUser = userEvent.setup()
+    arrangeMonitorPage({ estimatedPlan: noEstimatePlan })
+    render(<MonitorPage />)
+    const dialog = await openAndFillCreateDialog(testUser)
+
+    // Act
+    await testUser.click(within(dialog).getByRole('button', { name: 'Estimate' }))
+
+    // Assert
+    const plan = within(dialog).getByRole('region', { name: 'Expected plan' })
+    expect(plan).toHaveTextContent(
+      "There are no earlier runs of this type to compare with, so it starts as soon as it's released and runs without pauses.",
+    )
+    expect(plan).not.toHaveTextContent(/DKK|null/)
+    expect(within(dialog).getByRole('button', { name: 'Confirm & start' })).toBeEnabled()
+  })
+
+  it('says a started workload without an estimate runs straight away', async () => {
+    // Arrange
+    const testUser = userEvent.setup()
+    arrangeMonitorPage({ estimatedPlan: noEstimatePlan })
+    render(<MonitorPage />)
+    const dialog = await estimateNewWorkload(testUser)
+
+    // Act
+    await testUser.click(within(dialog).getByRole('button', { name: 'Confirm & start' }))
+
+    // Assert
+    expect(within(dialog).getByText(/has started/)).toHaveTextContent('has started - it runs straight away, without pauses.')
   })
 
   it('blocks starting when the plan cannot fit before the deadline', async () => {
@@ -383,7 +436,7 @@ describe('MonitorPage (US 2.1-2.4, 3.1-3.3, 5.1)', () => {
     await testUser.click(within(dialog).getByRole('button', { name: 'Edit' }))
 
     // Assert
-    expect(within(dialog).getByLabelText('Workload name')).toHaveValue('New job')
+    expect(within(dialog).getByLabelText('Workload name *')).toHaveValue('New job')
     expect(start).not.toHaveBeenCalled()
   })
 

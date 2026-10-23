@@ -32,3 +32,10 @@
   color: var(--cost-tier-4-text);
   border-color: var(--cost-tier-4-border);
 }
+
+/* No price known yet, e.g. a run without an estimate. */
+.cost-unknown {
+  background: var(--color-neutral-bg);
+  color: var(--color-text-muted);
+  border-color: var(--color-border);
+}

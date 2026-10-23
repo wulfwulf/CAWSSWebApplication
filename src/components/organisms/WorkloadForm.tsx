@@ -1,9 +1,13 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
+import { useMemoryRecommendation } from '../../hooks/useMemoryRecommendation'
 import { useStartWorkload } from '../../hooks/useStartWorkload'
+import { useWorkloadLimits } from '../../hooks/useWorkloadLimits'
 import { evaluatePlanFeasibility } from '../../lib/evaluatePlanFeasibility'
 import type { PlanFeasibility } from '../../lib/evaluatePlanFeasibility'
+import { formFieldDescribedBy } from '../../lib/formFieldIds'
 import { formatDateTime } from '../../lib/formatWorkload'
+import { memoryRecommendationQuery, memoryWarning } from '../../lib/memoryWarning'
 import { parseDanishLocal } from '../../lib/danishTime'
 import { Button } from '../atoms/Button'
 import { Input } from '../atoms/Input'
@@ -13,14 +17,19 @@ import { ExecutionPlanPanel } from './ExecutionPlanPanel'
 import { FormField } from '../molecules/FormField'
 import {
   EMPTY_WORKLOAD_FORM_VALUES,
+  MIN_RAM_MB,
+  incompleteFormHint,
   isWorkloadFormValid,
+  ramRangeHint,
   toCreateWorkloadRequest,
+  toResourceLimits,
+  vCpuRangeHint,
   validateWorkloadForm,
 } from '../../lib/validateWorkloadForm'
-import type { WorkloadFormErrors, WorkloadFormValues } from '../../lib/validateWorkloadForm'
+import type { WorkloadFormValues } from '../../lib/validateWorkloadForm'
 import type { CreateWorkloadResponse } from '../../types/api'
 import type { ExecutionPlan } from '../../types/executionPlan'
-import { DEFAULT_OUTPUT_PATH } from '../../types/workload'
+import { DEFAULT_OUTPUT_PATH, VIDEO_RESOLUTION_PRESETS, videoResolutionValue } from '../../types/workload'
 import type { CreateWorkloadRequest, Workload } from '../../types/workload'
 
 interface WorkloadFormProps {
@@ -37,6 +46,11 @@ interface WorkloadFormProps {
   createError?: string | null
 }
 
+/** Says why Estimate is disabled while the form is incomplete. */
+const ESTIMATE_HINT_ID = 'workload-estimate-hint'
+
+const RESOLUTION_HINT = 'Estimates compare with earlier renders at the same resolution.'
+
 function CheckIcon() {
   return (
     <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -49,11 +63,15 @@ function CheckIcon() {
 /**
  * US 2.1-2.4/3.1-3.3: three-phase flow in one modal.
  *
- * 1. **form** - "Estimate" calls `onEstimate`, which returns the plan without creating anything, so
- *    Edit and Cancel leave no workload behind.
- * 2. **review** - the plan (runtime, cost, windows). If it can't cover the runtime before the deadline,
- *    a warning and a suggested deadline are shown and "Confirm & start" is disabled. "Edit" returns
- *    to the filled-in form.
+ * 1. **form** - fields are checked while typing: a filled-in field that breaks its rule shows why,
+ *    and "Estimate" stays disabled until every field marked * (with the selected type's size fields)
+ *    is filled in and nothing is wrong. The vCPU and RAM limits come from GET /api/workloads/limits
+ *    (backlog #26), and a warning says when the RAM is below what comparable runs used (backlog #24).
+ *    "Estimate" calls `onEstimate`, which returns the plan without creating anything, so Edit and
+ *    Cancel leave no workload behind.
+ * 2. **review** - the plan (runtime, cost, windows), or why it has no estimate. If it can't cover the
+ *    runtime before the deadline, a warning and a suggested deadline are shown and "Confirm & start"
+ *    is disabled. "Edit" returns to the filled-in form.
  * 3. **started** - "Confirm & start" creates the workload (`onCreate`), then starts it
  *    (POST /api/workloads/{id}/start). If starting fails, a retry only starts the created workload.
  */
@@ -68,7 +86,6 @@ export function WorkloadForm({
   createError,
 }: WorkloadFormProps) {
   const [values, setValues] = useState<WorkloadFormValues>(EMPTY_WORKLOAD_FORM_VALUES)
-  const [errors, setErrors] = useState<WorkloadFormErrors>({})
   const [phase, setPhase] = useState<'form' | 'review' | 'started'>('form')
   /** The request the reviewed plan was estimated from; "Confirm & start" creates exactly this. */
   const [estimatedRequest, setEstimatedRequest] = useState<CreateWorkloadRequest | null>(null)
@@ -79,6 +96,14 @@ export function WorkloadForm({
   /** Computed once when the plan arrives, from the submitted deadline. */
   const [feasibility, setFeasibility] = useState<PlanFeasibility | null>(null)
   const { start, status: startStatus, error: startError } = useStartWorkload()
+  const limits = toResourceLimits(useWorkloadLimits().limits)
+  const errors = validateWorkloadForm(values, limits)
+  const incompleteHint = incompleteFormHint(values)
+  const canEstimate = incompleteHint === null && isWorkloadFormValid(errors)
+  const recommendation = useMemoryRecommendation(memoryRecommendationQuery(values, errors))
+  const ramWarning = memoryWarning(recommendation, values, errors, limits)
+  const vCpuHint = vCpuRangeHint(limits)
+  const ramHint = ramRangeHint(limits)
 
   function updateField<K extends keyof WorkloadFormValues>(field: K, value: WorkloadFormValues[K]) {
     setValues((current) => ({ ...current, [field]: value }))
@@ -86,9 +111,7 @@ export function WorkloadForm({
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    const nextErrors = validateWorkloadForm(values)
-    setErrors(nextErrors)
-    if (!isWorkloadFormValid(nextErrors)) {
+    if (!canEstimate) {
       return
     }
     const request = toCreateWorkloadRequest(values)
@@ -121,7 +144,7 @@ export function WorkloadForm({
         <p className="modal-subtitle">
           Review the plan for <strong>{estimatedRequest.name}</strong>, then confirm to schedule it.
         </p>
-        <ExecutionPlanPanel executionPlan={plan} />
+        <ExecutionPlanPanel executionPlan={plan} workloadType={estimatedRequest.workloadType} />
 
         {!feasibility.isFeasible ? (
           <p className="field-error" role="alert">
@@ -166,8 +189,10 @@ export function WorkloadForm({
           <CheckIcon />
         </span>
         <p>
-          <strong>{createdWorkload.name}</strong> has started - it's now scheduled to run in the window(s) shown
-          above.
+          <strong>{createdWorkload.name}</strong> has started -{' '}
+          {plan?.estimatedRuntimeMinutes === null
+            ? 'it runs straight away, without pauses.'
+            : "it's now scheduled to run in the window(s) shown above."}
         </p>
         <div className="modal-footer">
           <Button onClick={() => onDone(createdWorkload)}>Done</Button>
@@ -180,55 +205,73 @@ export function WorkloadForm({
     <>
       <p className="modal-subtitle">Schedule a containerized job for execution</p>
       <form className="workload-form" onSubmit={handleSubmit} noValidate>
-        <FormField label="Workload name" htmlFor="workload-name" error={errors.name}>
+        <FormField label="Workload name" htmlFor="workload-name" required>
           <Input
             id="workload-name"
             placeholder="e.g. ml-training-run-01"
-            hasError={Boolean(errors.name)}
+            aria-required
             value={values.name}
             onChange={(event) => updateField('name', event.target.value)}
           />
         </FormField>
 
-        <FormField label="Docker image" htmlFor="workload-docker-image" error={errors.dockerImage}>
+        <FormField label="Docker image" htmlFor="workload-docker-image" required>
           <DockerImagePicker
             id="workload-docker-image"
-            hasError={Boolean(errors.dockerImage)}
+            required
             value={values.dockerImage}
             onChange={(value) => updateField('dockerImage', value)}
           />
         </FormField>
 
-        <FormField label="CPU cores" htmlFor="workload-vcpu" error={errors.vCpu}>
+        <FormField label="vCPU" htmlFor="workload-vcpu" required hint={vCpuHint} error={errors.vCpu}>
           <Input
             id="workload-vcpu"
             type="number"
+            inputMode="decimal"
             placeholder="1"
-            min={1}
-            step={1}
+            min={limits.minVCpu}
+            max={limits.maxVCpu ?? undefined}
+            step={limits.vCpuStep}
+            aria-required
+            aria-describedby={formFieldDescribedBy('workload-vcpu', { hint: vCpuHint, error: errors.vCpu })}
             hasError={Boolean(errors.vCpu)}
             value={values.vCpu}
             onChange={(event) => updateField('vCpu', event.target.value)}
           />
         </FormField>
 
-        <FormField label="RAM (MB)" htmlFor="workload-ram" error={errors.ramMb}>
+        <FormField
+          label="RAM (MB)"
+          htmlFor="workload-ram"
+          required
+          hint={ramHint}
+          error={errors.ramMb}
+          warning={ramWarning}
+        >
           <Input
             id="workload-ram"
             type="number"
             placeholder="512"
-            min={64}
-            step={64}
+            min={MIN_RAM_MB}
+            max={limits.maxRamMb}
+            step={1}
+            aria-required
+            aria-describedby={formFieldDescribedBy('workload-ram', {
+              hint: ramHint,
+              error: errors.ramMb,
+              warning: ramWarning,
+            })}
             hasError={Boolean(errors.ramMb)}
             value={values.ramMb}
             onChange={(event) => updateField('ramMb', event.target.value)}
           />
         </FormField>
 
-        <FormField label="Workload type" htmlFor="workload-type" error={errors.workloadType}>
+        <FormField label="Workload type" htmlFor="workload-type" required>
           <Select
             id="workload-type"
-            hasError={Boolean(errors.workloadType)}
+            aria-required
             value={values.workloadType}
             onChange={(event) =>
               updateField('workloadType', event.target.value as WorkloadFormValues['workloadType'])
@@ -240,10 +283,12 @@ export function WorkloadForm({
           </Select>
         </FormField>
 
-        <FormField label="Deadline (Danish time)" htmlFor="workload-deadline" error={errors.deadlineLocal}>
+        <FormField label="Deadline (Danish time)" htmlFor="workload-deadline" required error={errors.deadlineLocal}>
           <Input
             id="workload-deadline"
             type="datetime-local"
+            aria-required
+            aria-describedby={formFieldDescribedBy('workload-deadline', { error: errors.deadlineLocal })}
             hasError={Boolean(errors.deadlineLocal)}
             value={values.deadlineLocal}
             onChange={(event) => updateField('deadlineLocal', event.target.value)}
@@ -252,29 +297,36 @@ export function WorkloadForm({
 
         {values.workloadType === 'ai-training' ? (
           <fieldset>
-            <legend>AI Training parameters (optional)</legend>
-            <FormField label="Epochs" htmlFor="workload-epochs" error={errors.sizeHintEpochs}>
+            <legend>AI Training parameters</legend>
+            <FormField label="Epochs" htmlFor="workload-epochs" required error={errors.epochs}>
               <Input
                 id="workload-epochs"
                 type="number"
                 min={1}
-                hasError={Boolean(errors.sizeHintEpochs)}
-                value={values.sizeHintEpochs}
-                onChange={(event) => updateField('sizeHintEpochs', event.target.value)}
+                aria-required
+                aria-describedby={formFieldDescribedBy('workload-epochs', { error: errors.epochs })}
+                hasError={Boolean(errors.epochs)}
+                value={values.epochs}
+                onChange={(event) => updateField('epochs', event.target.value)}
               />
             </FormField>
             <FormField
               label="Data size (samples)"
               htmlFor="workload-dataset-size"
-              error={errors.sizeHintDatasetSizeSamples}
+              required
+              error={errors.datasetSizeSamples}
             >
               <Input
                 id="workload-dataset-size"
                 type="number"
                 min={1}
-                hasError={Boolean(errors.sizeHintDatasetSizeSamples)}
-                value={values.sizeHintDatasetSizeSamples}
-                onChange={(event) => updateField('sizeHintDatasetSizeSamples', event.target.value)}
+                aria-required
+                aria-describedby={formFieldDescribedBy('workload-dataset-size', {
+                  error: errors.datasetSizeSamples,
+                })}
+                hasError={Boolean(errors.datasetSizeSamples)}
+                value={values.datasetSizeSamples}
+                onChange={(event) => updateField('datasetSizeSamples', event.target.value)}
               />
             </FormField>
           </fieldset>
@@ -282,30 +334,53 @@ export function WorkloadForm({
 
         {values.workloadType === 'video-rendering' ? (
           <fieldset>
-            <legend>Video Rendering parameters (optional)</legend>
+            <legend>Video Rendering parameters</legend>
             <FormField
               label="Length (seconds)"
               htmlFor="workload-duration"
-              error={errors.sizeHintDurationSeconds}
+              required
+              error={errors.durationSeconds}
             >
               <Input
                 id="workload-duration"
                 type="number"
                 min={1}
-                hasError={Boolean(errors.sizeHintDurationSeconds)}
-                value={values.sizeHintDurationSeconds}
-                onChange={(event) => updateField('sizeHintDurationSeconds', event.target.value)}
+                aria-required
+                aria-describedby={formFieldDescribedBy('workload-duration', { error: errors.durationSeconds })}
+                hasError={Boolean(errors.durationSeconds)}
+                value={values.durationSeconds}
+                onChange={(event) => updateField('durationSeconds', event.target.value)}
               />
             </FormField>
-            <FormField label="Framerate (fps)" htmlFor="workload-frame-rate" error={errors.sizeHintFrameRate}>
+            <FormField label="Framerate (fps)" htmlFor="workload-frame-rate" required error={errors.frameRate}>
               <Input
                 id="workload-frame-rate"
                 type="number"
                 min={1}
-                hasError={Boolean(errors.sizeHintFrameRate)}
-                value={values.sizeHintFrameRate}
-                onChange={(event) => updateField('sizeHintFrameRate', event.target.value)}
+                aria-required
+                aria-describedby={formFieldDescribedBy('workload-frame-rate', { error: errors.frameRate })}
+                hasError={Boolean(errors.frameRate)}
+                value={values.frameRate}
+                onChange={(event) => updateField('frameRate', event.target.value)}
               />
+            </FormField>
+            <FormField label="Resolution" htmlFor="workload-resolution" required hint={RESOLUTION_HINT}>
+              <Select
+                id="workload-resolution"
+                aria-required
+                aria-describedby={formFieldDescribedBy('workload-resolution', { hint: RESOLUTION_HINT })}
+                value={values.resolution}
+                onChange={(event) => updateField('resolution', event.target.value)}
+              >
+                <option value="" disabled>
+                  Select resolution...
+                </option>
+                {VIDEO_RESOLUTION_PRESETS.map((preset) => (
+                  <option key={preset.label} value={videoResolutionValue(preset)}>
+                    {preset.label} ({preset.width}×{preset.height})
+                  </option>
+                ))}
+              </Select>
             </FormField>
           </fieldset>
         ) : null}
@@ -314,6 +389,7 @@ export function WorkloadForm({
           <Input
             id="workload-output-path"
             placeholder={DEFAULT_OUTPUT_PATH}
+            aria-describedby={formFieldDescribedBy('workload-output-path', { error: errors.outputPath })}
             hasError={Boolean(errors.outputPath)}
             value={values.outputPath}
             onChange={(event) => updateField('outputPath', event.target.value)}
@@ -334,11 +410,22 @@ export function WorkloadForm({
           </p>
         ) : null}
 
+        {incompleteHint ? (
+          <p id={ESTIMATE_HINT_ID} className="workload-form-estimate-hint">
+            {incompleteHint}
+          </p>
+        ) : null}
+
         <div className="modal-footer">
           <Button type="button" variant="secondary" onClick={onCancel}>
             Cancel
           </Button>
-          <Button type="submit" isLoading={isEstimating}>
+          <Button
+            type="submit"
+            isLoading={isEstimating}
+            disabled={isEstimating || !canEstimate}
+            aria-describedby={incompleteHint ? ESTIMATE_HINT_ID : undefined}
+          >
             Estimate
           </Button>
         </div>

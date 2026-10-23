@@ -8,8 +8,10 @@ export interface ExecutionWindow {
 export interface ExecutionPlan {
   workloadId: string
   planType: PlanType
-  estimatedRuntimeMinutes: number
-  expectedPriceDkk: number
+  /** Null when there are no earlier runs to compare with: the plan is then one window up to the deadline. */
+  estimatedRuntimeMinutes: number | null
+  /** Null without an estimate, and for an Actual run whose price isn't known. */
+  expectedPriceDkk: number | null
   windows: ExecutionWindow[]
   createdAt: string
 }

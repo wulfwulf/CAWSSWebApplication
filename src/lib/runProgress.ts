@@ -47,7 +47,8 @@ export function elapsedRuntimeMinutes(originalPlan: ExecutionPlan, firstRunningA
 }
 
 export interface RunProgress {
-  /** 0-100, or null when there's no honest number to show (e.g. a failed run has no end time). */
+  /** 0-100, or null when there's no honest number to show (a failed run has no end time, a run
+   * without an estimate no total). */
   percent: number | null
   label: string
 }
@@ -55,7 +56,8 @@ export interface RunProgress {
 /**
  * Progress of a started workload against its latest Expected plan (the revised one if it overran -
  * whose total the backend extrapolated from the workload's own reported progress, so the percentage
- * then equals what the workload reported). Null while it hasn't started.
+ * then equals what the workload reported). Without an estimate, only the time it has run. Null while
+ * it hasn't started.
  */
 export function computeRunProgress(
   statusCode: StatusCode,
@@ -71,8 +73,8 @@ export function computeRunProgress(
   const actual = actualPlan(plans)
 
   if (statusCode === 'completed') {
-    const ran = actual?.estimatedRuntimeMinutes
-    return { percent: 100, label: ran !== undefined ? `Completed — ran for ${formatShortDuration(ran)}` : 'Completed' }
+    const ran = actual?.estimatedRuntimeMinutes ?? null
+    return { percent: 100, label: ran !== null ? `Completed — ran for ${formatShortDuration(ran)}` : 'Completed' }
   }
 
   if (statusCode === 'failed') {
@@ -85,6 +87,10 @@ export function computeRunProgress(
 
   const total = expected[expected.length - 1].estimatedRuntimeMinutes
   const elapsed = elapsedRuntimeMinutes(expected[0], firstRunningAtUtc, now)
+  if (total === null) {
+    const paused = statusCode === 'paused' ? ' · paused' : ''
+    return { percent: null, label: `${formatShortDuration(elapsed)} elapsed${paused} · no estimate yet` }
+  }
   const remaining = Math.max(0, total - elapsed)
   // Still going, so never show "done" even if it has used up its whole estimate.
   const percent = total > 0 ? Math.min(99, Math.floor((elapsed / total) * 100)) : 0
@@ -96,35 +102,68 @@ export function computeRunProgress(
   return { percent, label: `${of} · ${formatShortDuration(remaining)} remaining` }
 }
 
-export type DeviationVerdict = 'on-plan' | 'longer' | 'shorter'
+/** 'no-estimate' when the original plan had none to compare with. */
+export type DeviationVerdict = 'on-plan' | 'longer' | 'shorter' | 'no-estimate'
 
 export interface RunDeviation {
-  expectedMinutes: number
+  /** Null, like differenceMinutes, when the original plan had no estimate. */
+  expectedMinutes: number | null
   actualMinutes: number
-  differenceMinutes: number
-  /** Null when the expected runtime was 0 (no meaningful percentage). */
+  differenceMinutes: number | null
+  /** Null without an estimate, or when it was 0 (no meaningful percentage). */
   differencePercent: number | null
   verdict: DeviationVerdict
   summary: string
   /** Whether the run finished by the deadline, and by how much. */
   deadline: { met: boolean; label: string } | null
-  /** The runtime it was re-estimated to while running past its plan, if that happened. */
+  /** The runtime it was re-estimated to while running past its plan, if that happened and it took
+   * longer than expected. A run that overran its windows by seconds but finished on plan leaves it
+   * null, so it isn't reported as having overrun. */
   revisedMinutes: number | null
 }
 
 /** Within 10% of the estimate counts as on plan - the estimate is whole minutes anyway. */
 const ON_PLAN_TOLERANCE_PERCENT = 10
 
-/** Compares a completed workload's Actual run against the ORIGINAL Expected plan it was started with. */
+/** Whether the Actual run finished by the deadline, and by how much; null without windows. */
+function deadlineResult(actual: ExecutionPlan, deadlineUtc: string): RunDeviation['deadline'] {
+  if (actual.windows.length === 0) {
+    return null
+  }
+  const finishedAt = Math.max(...actual.windows.map((w) => new Date(w.endUtc).getTime()))
+  const marginMinutes = (new Date(deadlineUtc).getTime() - finishedAt) / MS_PER_MINUTE
+  return marginMinutes >= 0
+    ? { met: true, label: `Finished ${formatShortDuration(marginMinutes)} before the deadline` }
+    : { met: false, label: `Finished ${formatShortDuration(-marginMinutes)} after the deadline` }
+}
+
+/**
+ * Compares a completed workload's Actual run against the ORIGINAL Expected plan it was started with.
+ * Null until there is an Actual run with a runtime.
+ */
 export function computeRunDeviation(plans: ExecutionPlan[], deadlineUtc: string): RunDeviation | null {
   const expected = expectedPlans(plans)
   const actual = actualPlan(plans)
-  if (!actual || expected.length === 0) {
+  if (!actual || actual.estimatedRuntimeMinutes === null || expected.length === 0) {
     return null
   }
 
   const expectedMinutes = expected[0].estimatedRuntimeMinutes
   const actualMinutes = actual.estimatedRuntimeMinutes
+  const deadline = deadlineResult(actual, deadlineUtc)
+  if (expectedMinutes === null) {
+    return {
+      expectedMinutes,
+      actualMinutes,
+      differenceMinutes: null,
+      differencePercent: null,
+      verdict: 'no-estimate',
+      summary: 'No estimate to compare with',
+      deadline,
+      revisedMinutes: null,
+    }
+  }
+
   const differenceMinutes = actualMinutes - expectedMinutes
   const differencePercent = expectedMinutes > 0 ? Math.round((differenceMinutes / expectedMinutes) * 100) : null
 
@@ -139,16 +178,6 @@ export function computeRunDeviation(plans: ExecutionPlan[], deadlineUtc: string)
       ? 'Ran as expected'
       : `Took ${formatShortDuration(Math.abs(differenceMinutes))}${pct} ${verdict} than expected`
 
-  let deadline: RunDeviation['deadline'] = null
-  const finishedAt = actual.windows.length > 0 ? Math.max(...actual.windows.map((w) => new Date(w.endUtc).getTime())) : null
-  if (finishedAt !== null) {
-    const marginMinutes = (new Date(deadlineUtc).getTime() - finishedAt) / MS_PER_MINUTE
-    deadline =
-      marginMinutes >= 0
-        ? { met: true, label: `Finished ${formatShortDuration(marginMinutes)} before the deadline` }
-        : { met: false, label: `Finished ${formatShortDuration(-marginMinutes)} after the deadline` }
-  }
-
   return {
     expectedMinutes,
     actualMinutes,
@@ -157,6 +186,7 @@ export function computeRunDeviation(plans: ExecutionPlan[], deadlineUtc: string)
     verdict,
     summary,
     deadline,
-    revisedMinutes: expected.length > 1 ? expected[expected.length - 1].estimatedRuntimeMinutes : null,
+    revisedMinutes:
+      verdict === 'longer' && expected.length > 1 ? expected[expected.length - 1].estimatedRuntimeMinutes : null,
   }
 }

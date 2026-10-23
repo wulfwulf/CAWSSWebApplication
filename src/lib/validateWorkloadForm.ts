@@ -1,5 +1,7 @@
-import type { CreateWorkloadRequest, WorkloadType } from '../types/workload'
+import { VIDEO_RESOLUTION_PRESETS, videoResolutionValue } from '../types/workload'
+import type { CreateWorkloadRequest, VideoResolution, WorkloadLimits, WorkloadType } from '../types/workload'
 import { parseDanishLocal } from './danishTime'
+import { formatVCpu, formatVCpuAmount } from './formatWorkload'
 
 export interface WorkloadFormValues {
   name: string
@@ -9,10 +11,12 @@ export interface WorkloadFormValues {
   ramMb: string
   /** Value of an <input type="datetime-local">, i.e. local time without a timezone offset. */
   deadlineLocal: string
-  sizeHintEpochs: string
-  sizeHintDatasetSizeSamples: string
-  sizeHintDurationSeconds: string
-  sizeHintFrameRate: string
+  epochs: string
+  datasetSizeSamples: string
+  durationSeconds: string
+  frameRate: string
+  /** A preset's videoResolutionValue, or blank until one is chosen. */
+  resolution: string
   /** Optional; blank means the server's default. */
   outputPath: string
 }
@@ -24,25 +28,129 @@ export const EMPTY_WORKLOAD_FORM_VALUES: WorkloadFormValues = {
   vCpu: '',
   ramMb: '',
   deadlineLocal: '',
-  sizeHintEpochs: '',
-  sizeHintDatasetSizeSamples: '',
-  sizeHintDurationSeconds: '',
-  sizeHintFrameRate: '',
+  epochs: '',
+  datasetSizeSamples: '',
+  durationSeconds: '',
+  frameRate: '',
+  resolution: '',
   outputPath: '',
 }
 
 export type WorkloadFormErrors = Partial<Record<keyof WorkloadFormValues, string>>
 
-function isPositiveNumber(raw: string): boolean {
-  if (raw.trim() === '') {
-    return false
-  }
-  const value = Number(raw)
-  return Number.isFinite(value) && value > 0
+/** The vCPU and RAM a workload may ask for; maxVCpu is null when it isn't known. */
+export interface ResourceLimits {
+  minVCpu: number
+  maxVCpu: number | null
+  vCpuStep: number
+  maxRamMb: number
 }
 
 /** P.3: at most 1 GB RAM per workload, same as the server-side cap. */
 const MAX_RAM_MB_PER_WORKLOAD = 1024
+
+/** Used when GET /api/workloads/limits can't be fetched; the Backend API still validates. */
+export const FALLBACK_RESOURCE_LIMITS: ResourceLimits = {
+  minVCpu: 0.1,
+  maxVCpu: null,
+  vCpuStep: 0.1,
+  maxRamMb: MAX_RAM_MB_PER_WORKLOAD,
+}
+
+/** RAM is given in whole MB. */
+export const MIN_RAM_MB = 1
+
+export function toResourceLimits(limits: WorkloadLimits | null): ResourceLimits {
+  return limits ?? FALLBACK_RESOURCE_LIMITS
+}
+
+/** The fields Estimate needs besides the selected type's TYPE_FIELDS; the rest are optional. */
+const REQUIRED_FIELDS = ['name', 'dockerImage', 'workloadType', 'vCpu', 'ramMb', 'deadlineLocal'] as const
+
+/** The parameters each workload type requires, with the names incompleteFormHint asks for them by. */
+const TYPE_FIELDS: Record<WorkloadType, { field: keyof WorkloadFormValues; label: string }[]> = {
+  'ai-training': [
+    { field: 'epochs', label: 'Epochs' },
+    { field: 'datasetSizeSamples', label: 'Data size' },
+  ],
+  'video-rendering': [
+    { field: 'durationSeconds', label: 'Length' },
+    { field: 'frameRate', label: 'Framerate' },
+    { field: 'resolution', label: 'Resolution' },
+  ],
+}
+
+/** E.g. "Length, Framerate and Resolution". */
+function joinLabels(labels: string[]): string {
+  return labels.length > 1 ? `${labels.slice(0, -1).join(', ')} and ${labels[labels.length - 1]}` : labels[0]
+}
+
+function isBlank(raw: string): boolean {
+  return raw.trim() === ''
+}
+
+function isPositiveNumber(raw: string): boolean {
+  const value = Number(raw)
+  return Number.isFinite(value) && value > 0
+}
+
+/** Tolerates float noise, e.g. 0.3 / 0.1 = 2.9999999999999996. */
+function isMultipleOf(value: number, step: number): boolean {
+  const steps = value / step
+  return Math.abs(steps - Math.round(steps)) < 1e-6
+}
+
+/** E.g. "0.1–10 vCPU, in steps of 0.1", or "At least 0.1 vCPU, ..." when the maximum isn't known. */
+export function vCpuRangeHint(limits: ResourceLimits): string {
+  const range =
+    limits.maxVCpu === null
+      ? `At least ${formatVCpu(limits.minVCpu)}`
+      : `${formatVCpuAmount(limits.minVCpu)}–${formatVCpu(limits.maxVCpu)}`
+  return `${range}, in steps of ${formatVCpuAmount(limits.vCpuStep)}`
+}
+
+/** E.g. "1–1024 MB". */
+export function ramRangeHint(limits: ResourceLimits): string {
+  return `${MIN_RAM_MB}–${limits.maxRamMb} MB`
+}
+
+function vCpuError(raw: string, { minVCpu, maxVCpu, vCpuStep }: ResourceLimits): string | undefined {
+  const value = Number(raw)
+  if (!Number.isFinite(value)) {
+    return 'vCPU must be a number.'
+  }
+  if (maxVCpu === null && value < minVCpu) {
+    return `vCPU must be at least ${formatVCpuAmount(minVCpu)}.`
+  }
+  if (maxVCpu !== null && (value < minVCpu || value > maxVCpu)) {
+    return `vCPU must be between ${formatVCpuAmount(minVCpu)} and ${formatVCpuAmount(maxVCpu)}.`
+  }
+  if (!isMultipleOf(value, vCpuStep)) {
+    return `vCPU must be a multiple of ${formatVCpuAmount(vCpuStep)}.`
+  }
+  return undefined
+}
+
+function ramError(raw: string, { maxRamMb }: ResourceLimits): string | undefined {
+  const value = Number(raw)
+  if (!Number.isInteger(value)) {
+    return 'RAM (MB) must be a whole number.'
+  }
+  if (value < MIN_RAM_MB || value > maxRamMb) {
+    return `RAM (MB) must be between ${MIN_RAM_MB} and ${maxRamMb}.`
+  }
+  return undefined
+}
+
+/** An empty type parameter is incompleteFormHint's job; once filled it must be a positive number. */
+function typeFieldError(raw: string, message: string): string | undefined {
+  return isBlank(raw) || isPositiveNumber(raw) ? undefined : message
+}
+
+/** For the fields the server stores as integers (epochs, datasetSizeSamples), so it never answers 400. */
+function wholeTypeFieldError(raw: string, message: string): string | undefined {
+  return isBlank(raw) || (isPositiveNumber(raw) && Number.isInteger(Number(raw))) ? undefined : message
+}
 
 /** Same as the server's Workloads.OutputPath column. */
 const MAX_OUTPUT_PATH_LENGTH = 255
@@ -72,92 +180,84 @@ function outputPathError(raw: string): string | undefined {
   return undefined
 }
 
+function deadlineError(raw: string, now: Date): string | undefined {
+  if (isBlank(raw)) {
+    return undefined
+  }
+  const deadline = parseDanishLocal(raw)
+  if (Number.isNaN(deadline.getTime())) {
+    return 'Invalid deadline.'
+  }
+  return deadline.getTime() <= now.getTime() ? 'Deadline must be in the future.' : undefined
+}
+
 /**
- * Client-side validation. sizeHint is optional, but once one of its fields is filled in, both fields
- * for the workloadType are required.
+ * Client-side validation, run on every change: a field only gets an error once it has a value that
+ * breaks its rule, so an empty field never has one. A missing required field is incompleteFormHint's
+ * job instead; Estimate stays disabled until the form is complete and has no errors.
  */
 export function validateWorkloadForm(
   values: WorkloadFormValues,
+  limits: ResourceLimits = FALLBACK_RESOURCE_LIMITS,
   now: Date = new Date(),
 ): WorkloadFormErrors {
-  const errors: WorkloadFormErrors = {}
-
-  if (values.name.trim() === '') {
-    errors.name = 'Name is required.'
+  const isAiTraining = values.workloadType === 'ai-training'
+  const isVideoRendering = values.workloadType === 'video-rendering'
+  const candidates: WorkloadFormErrors = {
+    vCpu: isBlank(values.vCpu) ? undefined : vCpuError(values.vCpu, limits),
+    ramMb: isBlank(values.ramMb) ? undefined : ramError(values.ramMb, limits),
+    deadlineLocal: deadlineError(values.deadlineLocal, now),
+    epochs: isAiTraining
+      ? wholeTypeFieldError(values.epochs, 'Epochs must be a whole number greater than 0.')
+      : undefined,
+    datasetSizeSamples: isAiTraining
+      ? wholeTypeFieldError(values.datasetSizeSamples, 'Data size must be a whole number greater than 0.')
+      : undefined,
+    durationSeconds: isVideoRendering
+      ? typeFieldError(values.durationSeconds, 'Length (seconds) must be a number greater than 0.')
+      : undefined,
+    frameRate: isVideoRendering
+      ? typeFieldError(values.frameRate, 'Framerate must be a number greater than 0.')
+      : undefined,
+    outputPath: outputPathError(values.outputPath),
   }
-
-  if (values.dockerImage.trim() === '') {
-    errors.dockerImage = 'Docker image is required.'
-  }
-
-  if (values.workloadType === '') {
-    errors.workloadType = 'Select a workload type.'
-  }
-
-  if (!isPositiveNumber(values.vCpu)) {
-    errors.vCpu = 'vCPU must be a number greater than 0.'
-  }
-
-  if (!isPositiveNumber(values.ramMb)) {
-    errors.ramMb = 'RAM (MB) must be a number greater than 0.'
-  } else if (Number(values.ramMb) > MAX_RAM_MB_PER_WORKLOAD) {
-    errors.ramMb = `RAM (MB) must not exceed ${MAX_RAM_MB_PER_WORKLOAD} (max 1 GB per workload).`
-  }
-
-  if (values.deadlineLocal.trim() === '') {
-    errors.deadlineLocal = 'Deadline is required.'
-  } else {
-    const deadline = parseDanishLocal(values.deadlineLocal)
-    if (Number.isNaN(deadline.getTime())) {
-      errors.deadlineLocal = 'Invalid deadline.'
-    } else if (deadline.getTime() <= now.getTime()) {
-      errors.deadlineLocal = 'Deadline must be in the future.'
-    }
-  }
-
-  if (values.workloadType === 'ai-training') {
-    const hasEpochs = values.sizeHintEpochs.trim() !== ''
-    const hasDatasetSize = values.sizeHintDatasetSizeSamples.trim() !== ''
-    if (hasEpochs || hasDatasetSize) {
-      if (!isPositiveNumber(values.sizeHintEpochs)) {
-        errors.sizeHintEpochs = 'Epochs must be a number greater than 0.'
-      }
-      if (!isPositiveNumber(values.sizeHintDatasetSizeSamples)) {
-        errors.sizeHintDatasetSizeSamples = 'Data size must be a number greater than 0.'
-      }
-    }
-  } else if (values.workloadType === 'video-rendering') {
-    const hasDuration = values.sizeHintDurationSeconds.trim() !== ''
-    const hasFrameRate = values.sizeHintFrameRate.trim() !== ''
-    if (hasDuration || hasFrameRate) {
-      if (!isPositiveNumber(values.sizeHintDurationSeconds)) {
-        errors.sizeHintDurationSeconds = 'Length (seconds) must be a number greater than 0.'
-      }
-      if (!isPositiveNumber(values.sizeHintFrameRate)) {
-        errors.sizeHintFrameRate = 'Framerate must be a number greater than 0.'
-      }
-    }
-  }
-
-  const outputPathMessage = outputPathError(values.outputPath)
-  if (outputPathMessage) {
-    errors.outputPath = outputPathMessage
-  }
-
-  return errors
+  // Only fields with a message are errors, so isWorkloadFormValid can count the keys.
+  return Object.fromEntries(
+    Object.entries(candidates).filter(([, message]) => message !== undefined),
+  ) as WorkloadFormErrors
 }
 
 export function isWorkloadFormValid(errors: WorkloadFormErrors): boolean {
   return Object.keys(errors).length === 0
 }
 
-/** Only call once validateWorkloadForm(values) returns no errors. */
+/**
+ * Why the form can't be estimated yet even without errors, or null once it is complete: a required
+ * field is empty, or one of the selected type's parameters is, which it then names.
+ */
+export function incompleteFormHint(values: WorkloadFormValues): string | null {
+  if (values.workloadType === '' || REQUIRED_FIELDS.some((field) => isBlank(values[field]))) {
+    return 'Fill in every field marked * to estimate.'
+  }
+  const missing = TYPE_FIELDS[values.workloadType].filter(({ field }) => isBlank(values[field]))
+  return missing.length > 0 ? `Fill in ${joinLabels(missing.map(({ label }) => label))} to estimate.` : null
+}
+
+/** The resolution preset chosen for a video-rendering workload, if any. */
+export function selectedVideoResolution(values: WorkloadFormValues): VideoResolution | undefined {
+  return VIDEO_RESOLUTION_PRESETS.find((preset) => videoResolutionValue(preset) === values.resolution)
+}
+
+/**
+ * Only call once validateWorkloadForm(values) returns no errors and incompleteFormHint(values) null.
+ * Only the selected type's parameters are sent: the server rejects a request with the other type's.
+ */
 export function toCreateWorkloadRequest(values: WorkloadFormValues): CreateWorkloadRequest {
   if (values.workloadType === '') {
     throw new Error('toCreateWorkloadRequest called with an incomplete workloadType')
   }
 
-  const base: CreateWorkloadRequest = {
+  const request: CreateWorkloadRequest = {
     name: values.name.trim(),
     dockerImage: values.dockerImage.trim(),
     workloadType: values.workloadType,
@@ -165,39 +265,36 @@ export function toCreateWorkloadRequest(values: WorkloadFormValues): CreateWorkl
     ramMb: Number(values.ramMb),
     // The deadline field is Danish wall-clock time, whatever zone the browser is in.
     deadlineUtc: parseDanishLocal(values.deadlineLocal).toISOString(),
+    ...toTypeFields(values, values.workloadType),
   }
   const outputPath = normalizeOutputPath(values.outputPath)
   if (outputPath !== undefined) {
-    base.outputPath = outputPath
+    request.outputPath = outputPath
   }
+  return request
+}
 
-  if (
-    values.workloadType === 'ai-training' &&
-    values.sizeHintEpochs.trim() !== '' &&
-    values.sizeHintDatasetSizeSamples.trim() !== ''
-  ) {
+type TypeFields = Pick<
+  CreateWorkloadRequest,
+  'epochs' | 'datasetSizeSamples' | 'durationSeconds' | 'frameRate' | 'width' | 'height'
+>
+
+function toTypeFields(values: WorkloadFormValues, workloadType: WorkloadType): TypeFields {
+  if (workloadType === 'ai-training') {
     return {
-      ...base,
-      sizeHint: {
-        epochs: Number(values.sizeHintEpochs),
-        datasetSizeSamples: Number(values.sizeHintDatasetSizeSamples),
-      },
+      epochs: Number(values.epochs),
+      datasetSizeSamples: Number(values.datasetSizeSamples),
     }
   }
-
-  if (
-    values.workloadType === 'video-rendering' &&
-    values.sizeHintDurationSeconds.trim() !== '' &&
-    values.sizeHintFrameRate.trim() !== ''
-  ) {
-    return {
-      ...base,
-      sizeHint: {
-        durationSeconds: Number(values.sizeHintDurationSeconds),
-        frameRate: Number(values.sizeHintFrameRate),
-      },
-    }
+  // The resolution is required like the other parameters, so a video always sends width and height.
+  const resolution = selectedVideoResolution(values)
+  if (resolution === undefined) {
+    throw new Error('toCreateWorkloadRequest called without a resolution for a video-rendering workload')
   }
-
-  return base
+  return {
+    durationSeconds: Number(values.durationSeconds),
+    frameRate: Number(values.frameRate),
+    width: resolution.width,
+    height: resolution.height,
+  }
 }

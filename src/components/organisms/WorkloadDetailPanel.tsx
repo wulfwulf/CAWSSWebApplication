@@ -5,6 +5,7 @@ import { useWorkloadUpdates } from '../../hooks/useWorkloadUpdates'
 import { FALLBACK_POLL_INTERVAL_MS } from '../../api/workloadUpdates'
 import { actualPlan, computeRunDeviation, computeRunProgress, expectedPlans, isRevised } from '../../lib/runProgress'
 import { RunDeviationCard } from '../molecules/RunDeviationCard'
+import { RunMemoryNote } from '../molecules/RunMemoryNote'
 import { RunProgressBar } from '../molecules/RunProgressBar'
 import { ExecutionPlanPanel } from './ExecutionPlanPanel'
 import { WorkloadOutputPanel } from './WorkloadOutputPanel'
@@ -19,7 +20,7 @@ const PROGRESS_REDRAW_INTERVAL_MS = 30_000
 /**
  * Details shown beneath an expanded row in WorkloadTable. Shows the latest plan (the Actual run,
  * a revised estimate, or the Expected plan), progress or a "not started yet" note, and for an Actual
- * run its deviation from the original plan. Once released for execution, also its output and logs.
+ * run its deviation from the original plan and its peak memory. Once released for execution, also its output and logs.
  * Kept current by pushed workload updates; polls only while the hub connection is down.
  */
 export function WorkloadDetailPanel({ workloadId }: WorkloadDetailPanelProps) {
@@ -66,16 +67,27 @@ export function WorkloadDetailPanel({ workloadId }: WorkloadDetailPanelProps) {
   const expected = expectedPlans(plans)
   const shownPlan = actual ?? expected[expected.length - 1]
   const revised = !actual && isRevised(plans)
-  // The original plan stays visible once replaced; struck through when the workload overran it.
+  const deviation = actual && workload ? computeRunDeviation(plans, workload.deadlineUtc) : null
+  // The original plan stays visible once replaced; struck through when the workload overran it. Once
+  // finished, only if it also took longer than expected, so it agrees with the deviation card: the
+  // windows are as long as the whole-minute estimate, so many runs overrun them by a few seconds.
   const originalPlan = expected[0]
   const showOriginal = originalPlan !== undefined && shownPlan !== originalPlan
-  const originalSuperseded = isRevised(plans)
+  const originalSuperseded = isRevised(plans) && (!actual || deviation?.verdict === 'longer')
 
   let details = null
   if (workload && shownPlan) {
     if (actual) {
-      const deviation = computeRunDeviation(plans, workload.deadlineUtc)
-      details = deviation ? <RunDeviationCard deviation={deviation} /> : null
+      details = (
+        <>
+          {deviation ? <RunDeviationCard deviation={deviation} /> : null}
+          <RunMemoryNote
+            ramMb={workload.ramMb}
+            peakMemoryMb={workload.peakMemoryMb}
+            memoryBound={workload.memoryBound}
+          />
+        </>
+      )
     } else {
       const progress = computeRunProgress(workload.statusCode, workload.firstRunningAtUtc, plans, now)
       details = progress ? (
@@ -107,10 +119,20 @@ export function WorkloadDetailPanel({ workloadId }: WorkloadDetailPanelProps) {
             <p role="alert">{planError ?? 'Could not load execution plan.'}</p>
           ) : null}
           {planStatus === 'success' && showOriginal ? (
-            <ExecutionPlanPanel executionPlan={originalPlan} original superseded={originalSuperseded} />
+            <ExecutionPlanPanel
+              executionPlan={originalPlan}
+              workloadType={workload.workloadType}
+              original
+              superseded={originalSuperseded}
+            />
           ) : null}
           {planStatus === 'success' && shownPlan ? (
-            <ExecutionPlanPanel executionPlan={shownPlan} details={details} revised={revised} />
+            <ExecutionPlanPanel
+              executionPlan={shownPlan}
+              workloadType={workload.workloadType}
+              details={details}
+              revised={revised}
+            />
           ) : null}
           {workload.statusCode !== 'created' ? <WorkloadOutputPanel workload={workload} /> : null}
         </>

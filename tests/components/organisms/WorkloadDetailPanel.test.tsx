@@ -51,6 +51,14 @@ const revisedPlan: ExecutionPlan = {
   createdAt: '2026-09-24T10:21:00Z',
 }
 
+// No earlier runs to compare with: one window from 09:55 until the deadline.
+const noEstimatePlan: ExecutionPlan = {
+  ...expectedPlan,
+  estimatedRuntimeMinutes: null,
+  expectedPriceDkk: null,
+  windows: [{ startUtc: '2026-09-24T09:55:05Z', endUtc: '2026-09-24T14:00:00Z' }],
+}
+
 const actualRun: ExecutionPlan = {
   workloadId: 'w1',
   planType: 'Actual',
@@ -180,6 +188,19 @@ describe('WorkloadDetailPanel', () => {
     expect(screen.getByText('30m elapsed of 1h · 30m remaining')).toBeInTheDocument()
   })
 
+  it('shows the elapsed time without a percentage while a workload without an estimate runs', () => {
+    // Arrange
+    mockHooks({ planState: withPlans([noEstimatePlan]) })
+
+    // Act
+    render(<WorkloadDetailPanel workloadId="w1" />)
+
+    // Assert
+    expect(screen.getByRole('region', { name: 'Expected plan' })).toHaveTextContent(/There are no earlier runs of this type/)
+    expect(screen.getByText('30m elapsed · no estimate yet')).toBeInTheDocument()
+    expect(screen.queryByRole('progressbar')).not.toBeInTheDocument()
+  })
+
   it('says a scheduled workload has not started yet instead of showing progress', () => {
     // Arrange
     mockHooks({ workloadState: withWorkload({ statusCode: 'scheduled', firstRunningAtUtc: null }) })
@@ -233,6 +254,55 @@ describe('WorkloadDetailPanel', () => {
     expect(original.querySelector('del')).toBeNull()
   })
 
+  it('does not strike the original plan through when the run overran its windows by seconds but finished on plan', () => {
+    // Arrange
+    // Revised to 61 minutes at 11:00 for running past its window, but the Actual run is still 60 minutes.
+    const revisedBySeconds: ExecutionPlan = {
+      ...expectedPlan,
+      estimatedRuntimeMinutes: 61,
+      windows: [{ startUtc: '2026-09-24T11:00:00Z', endUtc: '2026-09-24T11:00:30Z' }],
+      createdAt: '2026-09-24T11:00:00Z',
+    }
+    const actualOnPlan: ExecutionPlan = {
+      ...actualRun,
+      estimatedRuntimeMinutes: 60,
+      windows: [{ startUtc: '2026-09-24T10:00:00Z', endUtc: '2026-09-24T11:00:10Z' }],
+      createdAt: '2026-09-24T11:00:10Z',
+    }
+    mockHooks({
+      workloadState: withWorkload({ statusCode: 'completed' }),
+      planState: withPlans([expectedPlan, revisedBySeconds, actualOnPlan]),
+    })
+
+    // Act
+    render(<WorkloadDetailPanel workloadId="w1" />)
+
+    // Assert
+    const original = screen.getByRole('region', { name: 'Original plan' })
+    expect(original).not.toHaveTextContent(/Didn't hold/)
+    expect(original.querySelector('del')).toBeNull()
+    const deviation = screen.getByRole('region', { name: 'Deviation from the expected run' })
+    expect(deviation).toHaveTextContent('Ran as expected')
+    expect(deviation).not.toHaveTextContent(/revised to/)
+  })
+
+  it('strikes the original plan through when the run overran it and took longer than expected', () => {
+    // Arrange
+    mockHooks({
+      workloadState: withWorkload({ statusCode: 'completed' }),
+      planState: withPlans([shortPlan, revisedPlan, actualRun]),
+    })
+
+    // Act
+    render(<WorkloadDetailPanel workloadId="w1" />)
+
+    // Assert
+    const original = screen.getByRole('region', { name: 'Original plan' })
+    expect(original).toHaveTextContent(/Didn't hold — the workload ran past it/)
+    const deviation = screen.getByRole('region', { name: 'Deviation from the expected run' })
+    expect(deviation).toHaveTextContent('so its estimate was revised to 1h while')
+  })
+
   it('shows no separate original plan while the original plan is still the current one', () => {
     // Arrange
     mockHooks()
@@ -264,6 +334,61 @@ describe('WorkloadDetailPanel', () => {
     expect(deviation).toHaveTextContent('DeadlineMet')
     expect(deviation).toHaveTextContent('Finished 2h 30m before the deadline.')
     expect(screen.queryByRole('progressbar')).not.toBeInTheDocument()
+  })
+
+  it('under the Actual run of a workload without an estimate, shows its runtime and deadline but nothing to compare with', () => {
+    // Arrange
+    mockHooks({
+      workloadState: withWorkload({ statusCode: 'completed', workloadType: 'video-rendering' }),
+      planState: withPlans([noEstimatePlan, { ...actualRun, expectedPriceDkk: null }]),
+    })
+
+    // Act
+    render(<WorkloadDetailPanel workloadId="w1" />)
+
+    // Assert
+    expect(screen.getByRole('region', { name: 'Original plan' })).toHaveTextContent(
+      'There were no earlier runs of this type and resolution to compare with, so it started as soon as it was released and ran without pauses.',
+    )
+    expect(screen.getByRole('region', { name: 'Actual run' })).not.toHaveTextContent(/electricity cost|unknown/)
+    const deviation = screen.getByRole('region', { name: 'Deviation from the expected run' })
+    expect(deviation).toHaveTextContent('No estimate to compare with')
+    expect(deviation).toHaveTextContent('Actual runtime1h 30m')
+    expect(deviation).toHaveTextContent('DeadlineMet')
+    expect(deviation).not.toHaveTextContent(/Expected runtime|Difference/)
+  })
+
+  it('under the Actual run, says when too little memory may have slowed it down (backlog #24)', () => {
+    // Arrange
+    mockHooks({
+      workloadState: withWorkload({ statusCode: 'completed', peakMemoryMb: 1010, memoryBound: true }),
+      planState: withPlans([expectedPlan, actualRun]),
+    })
+
+    // Act
+    render(<WorkloadDetailPanel workloadId="w1" />)
+
+    // Assert
+    expect(
+      screen.getByText(
+        'It used 1010 of its 1024 MB RAM, so too little memory may have slowed it down. Give it more RAM or fewer vCPU next time.',
+      ),
+    ).toBeInTheDocument()
+  })
+
+  it('shows the memory note even when there is no deviation to compare with', () => {
+    // Arrange
+    mockHooks({
+      workloadState: withWorkload({ statusCode: 'completed', peakMemoryMb: 514, memoryBound: false }),
+      planState: withPlans([actualRun]),
+    })
+
+    // Act
+    render(<WorkloadDetailPanel workloadId="w1" />)
+
+    // Assert
+    expect(screen.queryByRole('region', { name: 'Deviation from the expected run' })).not.toBeInTheDocument()
+    expect(screen.getByText('Peak memory: 514 of 1024 MB')).toBeInTheDocument()
   })
 
   it.each<StatusCode>(['created', 'scheduled', 'running', 'paused', 'completed', 'failed'])(

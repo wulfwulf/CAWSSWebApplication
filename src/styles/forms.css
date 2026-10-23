@@ -23,6 +23,36 @@ form:not(.workload-form):not(.add-user-form) {
   max-width: none;
 }
 
+.form-field-required {
+  color: var(--color-danger);
+}
+
+.form-field-hint {
+  margin: 0;
+  font-size: 12px;
+  color: var(--color-text-muted);
+}
+
+/* Advice that doesn't block submitting: warning colours, unlike .field-error's danger red. */
+.field-warning[role='status'] {
+  margin: var(--space-1) 0 0;
+  padding: var(--space-2) var(--space-3);
+  font-size: 13px;
+  color: var(--color-warning);
+  background: var(--color-warning-bg);
+  border: 1px solid #e6ce96;
+  border-left-width: 3px;
+  border-radius: var(--radius-sm);
+}
+
+.workload-form-estimate-hint {
+  grid-column: 1 / -1;
+  margin: 0 0 var(--space-2);
+  font-size: 13px;
+  color: var(--color-text-muted);
+  text-align: right;
+}
+
 .workload-form .form-field:has(#workload-name),
 .workload-form .form-field:has(#workload-docker-image),
 .workload-form .form-field:has(#workload-type),

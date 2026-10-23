@@ -18,4 +18,15 @@ describe('CostPill (presentational cost tiers only, not the Estimator algorithm 
     // Assert
     expect(screen.getByText(text)).toHaveClass(tier)
   })
+
+  it('renders an unknown price as "unknown" without a cost tier', () => {
+    // Arrange
+    const value = null
+
+    // Act
+    render(<CostPill valueDkk={value} />)
+
+    // Assert
+    expect(screen.getByText('unknown')).toHaveClass('cost-pill', 'cost-unknown')
+  })
 })
