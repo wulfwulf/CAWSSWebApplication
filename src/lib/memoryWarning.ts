@@ -1,4 +1,3 @@
-import { DEFAULT_VIDEO_RESOLUTION } from '../types/workload'
 import type { MemoryRecommendation, MemoryRecommendationQuery } from '../types/workload'
 import { formatVCpu } from './formatWorkload'
 import { selectedVideoResolution } from './validateWorkloadForm'
@@ -6,8 +5,8 @@ import type { ResourceLimits, WorkloadFormErrors, WorkloadFormValues } from './v
 
 /**
  * Which comparable runs to ask GET /api/workloads/memory-recommendation about (backlog #24), or null
- * until a workload type and a valid vCPU are chosen. A video without a chosen resolution is compared
- * at DEFAULT_VIDEO_RESOLUTION, which the Estimator also assumes.
+ * until a workload type and a valid vCPU are chosen. A video is only compared with runs at its own
+ * resolution, so it also waits for one to be chosen.
  */
 export function memoryRecommendationQuery(
   values: WorkloadFormValues,
@@ -20,8 +19,8 @@ export function memoryRecommendationQuery(
   if (values.workloadType !== 'video-rendering') {
     return query
   }
-  const { width, height } = selectedVideoResolution(values) ?? DEFAULT_VIDEO_RESOLUTION
-  return { ...query, width, height }
+  const resolution = selectedVideoResolution(values)
+  return resolution ? { ...query, width: resolution.width, height: resolution.height } : null
 }
 
 /**

@@ -11,6 +11,7 @@ import {
   validateWorkloadForm,
 } from '@/lib/validateWorkloadForm'
 import type { ResourceLimits, WorkloadFormValues } from '@/lib/validateWorkloadForm'
+import type { CreateWorkloadRequest } from '@/types/workload'
 
 const NOW = new Date('2026-09-15T12:00:00Z')
 
@@ -26,10 +27,17 @@ function validValues(overrides: Partial<WorkloadFormValues> = {}): WorkloadFormV
     vCpu: '2',
     ramMb: '1024',
     deadlineLocal: '2026-09-20T12:00',
-    sizeHintEpochs: '10',
-    sizeHintDatasetSizeSamples: '50000',
+    epochs: '10',
+    datasetSizeSamples: '50000',
     ...overrides,
   }
+}
+
+const TYPE_FIELD_KEYS = ['epochs', 'datasetSizeSamples', 'durationSeconds', 'frameRate', 'width', 'height'] as const
+
+/** The workload type parameters a request carries, whichever type they belong to. */
+function typeFieldsOf(request: CreateWorkloadRequest): Partial<CreateWorkloadRequest> {
+  return Object.fromEntries(TYPE_FIELD_KEYS.filter((key) => key in request).map((key) => [key, request[key]]))
 }
 
 describe('validateWorkloadForm', () => {
@@ -157,9 +165,9 @@ describe('validateWorkloadForm', () => {
     expect(errors.ramMb).toBeUndefined()
   })
 
-  it('gives an empty sizeHint field no error, since incompleteFormHint asks for it', () => {
+  it('gives an empty type parameter no error, since incompleteFormHint asks for it', () => {
     // Arrange
-    const values = validValues({ sizeHintEpochs: '', sizeHintDatasetSizeSamples: '' })
+    const values = validValues({ epochs: '', datasetSizeSamples: '' })
 
     // Act
     const errors = validateWorkloadForm(values, LIMITS, NOW)
@@ -169,14 +177,28 @@ describe('validateWorkloadForm', () => {
   })
 
   it.each<{ name: string; values: Partial<WorkloadFormValues>; field: keyof WorkloadFormValues }>([
-    { name: 'epochs', values: { sizeHintEpochs: '0' }, field: 'sizeHintEpochs' },
-    { name: 'datasetSizeSamples', values: { sizeHintDatasetSizeSamples: '-1' }, field: 'sizeHintDatasetSizeSamples' },
+    { name: 'epochs', values: { epochs: '0' }, field: 'epochs' },
+    { name: 'datasetSizeSamples', values: { datasetSizeSamples: '-1' }, field: 'datasetSizeSamples' },
+    { name: 'epochs with decimals', values: { epochs: '2.5' }, field: 'epochs' },
+    { name: 'datasetSizeSamples with decimals', values: { datasetSizeSamples: '100.5' }, field: 'datasetSizeSamples' },
+  ])('rejects a filled-in $name that is not a positive whole number (the server stores integers)', ({ values, field }) => {
+    // Arrange
+    const formValues = validValues(values)
+
+    // Act
+    const errors = validateWorkloadForm(formValues, LIMITS, NOW)
+
+    // Assert
+    expect(errors[field]).toContain('must be a whole number greater than 0.')
+  })
+
+  it.each<{ name: string; values: Partial<WorkloadFormValues>; field: keyof WorkloadFormValues }>([
     {
       name: 'durationSeconds',
-      values: { workloadType: 'video-rendering', sizeHintDurationSeconds: '0' },
-      field: 'sizeHintDurationSeconds',
+      values: { workloadType: 'video-rendering', durationSeconds: '0' },
+      field: 'durationSeconds',
     },
-    { name: 'frameRate', values: { workloadType: 'video-rendering', sizeHintFrameRate: '-30' }, field: 'sizeHintFrameRate' },
+    { name: 'frameRate', values: { workloadType: 'video-rendering', frameRate: '-30' }, field: 'frameRate' },
   ])('rejects a filled-in $name that is not a positive number', ({ values, field }) => {
     // Arrange
     const formValues = validValues(values)
@@ -188,9 +210,9 @@ describe('validateWorkloadForm', () => {
     expect(errors[field]).toContain('must be a number greater than 0.')
   })
 
-  it("does not check the other workload type's sizeHint fields", () => {
+  it("does not check the other workload type's parameters", () => {
     // Arrange
-    const values = validValues({ workloadType: 'video-rendering', sizeHintEpochs: '-1' })
+    const values = validValues({ workloadType: 'video-rendering', epochs: '-1' })
 
     // Act
     const errors = validateWorkloadForm(values, LIMITS, NOW)
@@ -258,22 +280,27 @@ describe('incompleteFormHint', () => {
   it.each<{ name: string; values: Partial<WorkloadFormValues>; expected: string }>([
     {
       name: 'both ai-training fields',
-      values: { sizeHintEpochs: '', sizeHintDatasetSizeSamples: ' ' },
+      values: { epochs: '', datasetSizeSamples: ' ' },
       expected: 'Fill in Epochs and Data size to estimate.',
     },
-    { name: 'epochs', values: { sizeHintEpochs: '' }, expected: 'Fill in Epochs to estimate.' },
-    { name: 'datasetSizeSamples', values: { sizeHintDatasetSizeSamples: '' }, expected: 'Fill in Data size to estimate.' },
+    { name: 'epochs', values: { epochs: '' }, expected: 'Fill in Epochs to estimate.' },
+    { name: 'datasetSizeSamples', values: { datasetSizeSamples: '' }, expected: 'Fill in Data size to estimate.' },
     {
-      name: 'both video-rendering fields',
+      name: 'every video-rendering field',
       values: { workloadType: 'video-rendering' },
-      expected: 'Fill in Length and Framerate to estimate.',
+      expected: 'Fill in Length, Framerate and Resolution to estimate.',
     },
     {
-      name: 'frameRate',
-      values: { workloadType: 'video-rendering', sizeHintDurationSeconds: '120' },
-      expected: 'Fill in Framerate to estimate.',
+      name: 'frameRate and resolution',
+      values: { workloadType: 'video-rendering', durationSeconds: '120' },
+      expected: 'Fill in Framerate and Resolution to estimate.',
     },
-  ])('names the required sizeHint fields that are empty ($name)', ({ values, expected }) => {
+    {
+      name: 'resolution',
+      values: { workloadType: 'video-rendering', durationSeconds: '120', frameRate: '30' },
+      expected: 'Fill in Resolution to estimate.',
+    },
+  ])('names the required type parameters that are empty ($name)', ({ values, expected }) => {
     // Arrange
     const formValues = validValues(values)
 
@@ -284,9 +311,14 @@ describe('incompleteFormHint', () => {
     expect(hint).toBe(expected)
   })
 
-  it('is null for a video once length and framerate are filled in, without a resolution', () => {
+  it('is null for a video once length, framerate and resolution are filled in', () => {
     // Arrange
-    const values = validValues({ workloadType: 'video-rendering', sizeHintDurationSeconds: '120', sizeHintFrameRate: '30' })
+    const values = validValues({
+      workloadType: 'video-rendering',
+      durationSeconds: '120',
+      frameRate: '30',
+      resolution: '1920x1080',
+    })
 
     // Act
     const hint = incompleteFormHint(values)
@@ -370,36 +402,43 @@ describe('toCreateWorkloadRequest', () => {
   })
 
   it.each([
-    { name: 'an ai-training', values: { sizeHintEpochs: '10', sizeHintDatasetSizeSamples: '50000' }, expected: { epochs: 10, datasetSizeSamples: 50000 } },
+    { name: 'an ai-training', values: { epochs: '10', datasetSizeSamples: '50000' }, expected: { epochs: 10, datasetSizeSamples: 50000 } },
     {
       name: 'a video-rendering',
-      values: { workloadType: 'video-rendering' as const, sizeHintDurationSeconds: '60', sizeHintFrameRate: '30' },
-      expected: { durationSeconds: 60, frameRate: 30 },
-    },
-    {
-      name: 'a video-rendering with a resolution',
       values: {
         workloadType: 'video-rendering' as const,
-        sizeHintDurationSeconds: '60',
-        sizeHintFrameRate: '30',
-        sizeHintResolution: '1920x1080',
+        durationSeconds: '60',
+        frameRate: '30',
+        resolution: '1920x1080',
       },
       expected: { durationSeconds: 60, frameRate: 30, width: 1920, height: 1080 },
     },
-  ])('builds a request with $name sizeHint', ({ values, expected }) => {
+  ])('builds a request with $name parameters at top level and none of the other type', ({ values, expected }) => {
     // Arrange
+    // validValues fills in epochs and datasetSizeSamples, so the video cases also show they are left out.
     const formValues = validValues(values)
 
     // Act
     const request = toCreateWorkloadRequest(formValues)
 
     // Assert
-    expect(request.sizeHint).toEqual(expected)
+    expect(typeFieldsOf(request)).toEqual(expected)
   })
 
   it('throws if called with an incomplete workloadType', () => {
     // Arrange
     const values = validValues({ workloadType: '' })
+
+    // Act
+    const act = () => toCreateWorkloadRequest(values)
+
+    // Assert
+    expect(act).toThrow()
+  })
+
+  it('throws if called for a video without a resolution, since there is no default to send', () => {
+    // Arrange
+    const values = validValues({ workloadType: 'video-rendering', durationSeconds: '60', frameRate: '30', resolution: '' })
 
     // Act
     const act = () => toCreateWorkloadRequest(values)

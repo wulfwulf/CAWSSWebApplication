@@ -82,7 +82,8 @@ describe('apiClient', () => {
       vCpu: 1,
       ramMb: 512,
       deadlineUtc: '2026-09-20T12:00:00Z',
-      sizeHint: { epochs: 10, datasetSizeSamples: 50000 },
+      epochs: 10,
+      datasetSizeSamples: 50000,
     })
 
     // Assert
@@ -113,6 +114,25 @@ describe('apiClient', () => {
 
     // Assert
     await expect(request).rejects.toThrow(validationProblem.errors.dockerImage[0])
+  })
+
+  it("joins the messages of a 400 keyed by the type parameters' own field names (backlog #32)", async () => {
+    // Arrange
+    const problem = {
+      title: 'One or more validation errors occurred.',
+      status: 400,
+      errors: {
+        frameRate: ['frameRate must be greater than 0.'],
+        width: ['width and height must be given together.'],
+      },
+    }
+    mockFetch(() => jsonResponse(problem, { status: 400 }))
+
+    // Act
+    const request = apiClient.estimateWorkload({} as never)
+
+    // Assert
+    await expect(request).rejects.toThrow('frameRate must be greater than 0. width and height must be given together.')
   })
 
   it('falls back to a status-derived message when an error response body is not JSON', async () => {
@@ -155,7 +175,7 @@ describe('apiClient', () => {
   it('posts the workload request to the estimate endpoint', async () => {
     // Arrange
     const fetchMock = mockFetch(() => jsonResponse({}))
-    const body: CreateWorkloadRequest = { name: 'n', dockerImage: 'img', workloadType: 'ai-training', vCpu: 1, ramMb: 512, deadlineUtc: '2026-09-20T12:00:00Z', sizeHint: { epochs: 10, datasetSizeSamples: 50000 } }
+    const body: CreateWorkloadRequest = { name: 'n', dockerImage: 'img', workloadType: 'ai-training', vCpu: 1, ramMb: 512, deadlineUtc: '2026-09-20T12:00:00Z', epochs: 10, datasetSizeSamples: 50000 }
 
     // Act
     await apiClient.estimateWorkload(body)

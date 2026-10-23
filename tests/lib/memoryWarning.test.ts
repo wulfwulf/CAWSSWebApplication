@@ -28,6 +28,11 @@ describe('memoryRecommendationQuery (backlog #24)', () => {
     { name: 'no workload type is chosen', overrides: { workloadType: '' as const }, errors: {} },
     { name: 'the vCPU is empty', overrides: { vCpu: ' ' }, errors: {} },
     { name: 'the vCPU is invalid', overrides: { vCpu: '0' }, errors: { vCpu: 'vCPU must be between 0.1 and 10.' } },
+    {
+      name: 'a video has no resolution chosen',
+      overrides: { workloadType: 'video-rendering' as const, resolution: '' },
+      errors: {},
+    },
   ])('is null while $name', ({ overrides, errors }) => {
     // Arrange
     const formValues = values(overrides)
@@ -39,18 +44,15 @@ describe('memoryRecommendationQuery (backlog #24)', () => {
     expect(query).toBeNull()
   })
 
-  it.each([
-    { resolution: '3840x2160', width: 3840, height: 2160 },
-    { resolution: '', width: 1280, height: 720 },
-  ])('asks about video runs at the chosen resolution, or 1280×720 without one ($resolution)', ({ resolution, width, height }) => {
+  it('asks about video runs at the chosen resolution', () => {
     // Arrange
-    const formValues = values({ workloadType: 'video-rendering', sizeHintResolution: resolution })
+    const formValues = values({ workloadType: 'video-rendering', resolution: '3840x2160' })
 
     // Act
     const query = memoryRecommendationQuery(formValues, {})
 
     // Assert
-    expect(query).toEqual({ workloadType: 'video-rendering', vCpu: 2, width, height })
+    expect(query).toEqual({ workloadType: 'video-rendering', vCpu: 2, width: 3840, height: 2160 })
   })
 })
 

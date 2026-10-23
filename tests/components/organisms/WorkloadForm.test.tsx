@@ -6,7 +6,7 @@ import { WorkloadForm } from '@/components/organisms/WorkloadForm'
 import { useMemoryRecommendation } from '@/hooks/useMemoryRecommendation'
 import { useRegistryImages } from '@/hooks/useRegistryImages'
 import { useWorkloadLimits } from '@/hooks/useWorkloadLimits'
-import type { MemoryRecommendation, WorkloadLimits } from '@/types/workload'
+import type { CreateWorkloadRequest, MemoryRecommendation, WorkloadLimits } from '@/types/workload'
 
 vi.mock('@/hooks/useRegistryImages', () => ({ useRegistryImages: vi.fn() }))
 vi.mock('@/hooks/useWorkloadLimits', () => ({ useWorkloadLimits: vi.fn() }))
@@ -25,6 +25,9 @@ const EPOCHS_LABEL = 'Epochs *'
 const DATA_SIZE_LABEL = 'Data size (samples) *'
 const LENGTH_LABEL = 'Length (seconds) *'
 const FRAMERATE_LABEL = 'Framerate (fps) *'
+const RESOLUTION_LABEL = 'Resolution *'
+/** The resolution fillForm chooses for a video. */
+const FILLED_RESOLUTION = '1080p (1920×1080)'
 /** The required size fields of each workload type, with the value fillForm types into them. */
 const SIZE_FIELDS: Record<string, [string, string][]> = {
   'ai-training': [
@@ -61,7 +64,10 @@ function renderForm(
   render(<WorkloadForm onEstimate={vi.fn()} onCreate={vi.fn()} onDone={vi.fn()} onCancel={vi.fn()} {...props} />)
 }
 
-/** Fills every required field; leave the Docker image or the type's size fields out by passing it as `skip`. */
+/**
+ * Fills every required field; leave the Docker image, the type's size fields (a video's resolution
+ * included) or only a video's resolution out by passing it as `skip`.
+ */
 async function fillForm(
   user: ReturnType<typeof userEvent.setup>,
   {
@@ -70,7 +76,13 @@ async function fillForm(
     vCpu = '2',
     ramMb = '1024',
     skip,
-  }: { workloadType?: string; deadline?: string; vCpu?: string; ramMb?: string; skip?: 'Docker image' | 'size' } = {},
+  }: {
+    workloadType?: string
+    deadline?: string
+    vCpu?: string
+    ramMb?: string
+    skip?: 'Docker image' | 'size' | 'resolution'
+  } = {},
 ) {
   await user.type(screen.getByLabelText(NAME_LABEL), 'Train model')
   await (skip === 'Docker image' ? Promise.resolve() : user.type(screen.getByLabelText(DOCKER_IMAGE_LABEL), 'registry/img:tag'))
@@ -82,6 +94,17 @@ async function fillForm(
   for (const [label, value] of sizeFields) {
     await user.type(screen.getByLabelText(label), value)
   }
+  if (workloadType === 'video-rendering' && skip !== 'size' && skip !== 'resolution') {
+    await user.selectOptions(screen.getByLabelText(RESOLUTION_LABEL), FILLED_RESOLUTION)
+  }
+}
+
+const TYPE_FIELD_KEYS = ['epochs', 'datasetSizeSamples', 'durationSeconds', 'frameRate', 'width', 'height'] as const
+
+/** The workload type parameters of the request onEstimate got, whichever type they belong to. */
+function estimatedTypeFields(onEstimate: ReturnType<typeof vi.fn>): Partial<CreateWorkloadRequest> {
+  const request = onEstimate.mock.calls[0][0] as CreateWorkloadRequest
+  return Object.fromEntries(TYPE_FIELD_KEYS.filter((key) => key in request).map((key) => [key, request[key]]))
 }
 
 function estimateButton() {
@@ -279,7 +302,7 @@ describe('WorkloadForm (US 2.1-2.3, backlog #24/#26/#27) - the "form" phase (est
     expect(estimateButton()).toBeEnabled()
   })
 
-  it('asks about comparable video runs at 1280×720 when no resolution is chosen', async () => {
+  it('asks about comparable video runs at the chosen resolution', async () => {
     // Arrange
     const user = userEvent.setup()
     renderForm()
@@ -291,9 +314,22 @@ describe('WorkloadForm (US 2.1-2.3, backlog #24/#26/#27) - the "form" phase (est
     expect(useMemoryRecommendation).toHaveBeenLastCalledWith({
       workloadType: 'video-rendering',
       vCpu: 2,
-      width: 1280,
-      height: 720,
+      width: 1920,
+      height: 1080,
     })
+  })
+
+  it('does not ask about comparable video runs, nor warn, until a resolution is chosen', async () => {
+    // Arrange
+    const user = userEvent.setup()
+    renderForm()
+
+    // Act
+    await fillForm(user, { workloadType: 'video-rendering', ramMb: '64', skip: 'resolution' })
+
+    // Assert
+    expect(useMemoryRecommendation).toHaveBeenLastCalledWith(null)
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
   })
 
   it('shows no memory warning when there is no recommendation', async () => {
@@ -313,6 +349,7 @@ describe('WorkloadForm (US 2.1-2.3, backlog #24/#26/#27) - the "form" phase (est
     { workloadType: 'ai-training', label: DATA_SIZE_LABEL },
     { workloadType: 'video-rendering', label: LENGTH_LABEL },
     { workloadType: 'video-rendering', label: FRAMERATE_LABEL },
+    { workloadType: 'video-rendering', label: RESOLUTION_LABEL },
   ])('marks the $workloadType size field "$label" with a * and aria-required', async ({ workloadType, label }) => {
     // Arrange
     const user = userEvent.setup()
@@ -338,6 +375,32 @@ describe('WorkloadForm (US 2.1-2.3, backlog #24/#26/#27) - the "form" phase (est
     expect(estimateButton()).toBeDisabled()
     expect(estimateButton()).toHaveAccessibleDescription('Fill in Data size to estimate.')
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('keeps Estimate disabled and names Resolution until one is chosen, without an error', async () => {
+    // Arrange
+    const user = userEvent.setup()
+    renderForm()
+
+    // Act
+    await fillForm(user, { workloadType: 'video-rendering', skip: 'resolution' })
+
+    // Assert
+    expect(estimateButton()).toBeDisabled()
+    expect(estimateButton()).toHaveAccessibleDescription('Fill in Resolution to estimate.')
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('names every empty video parameter, Resolution included', async () => {
+    // Arrange
+    const user = userEvent.setup()
+    renderForm()
+
+    // Act
+    await fillForm(user, { workloadType: 'video-rendering', skip: 'size' })
+
+    // Assert
+    expect(estimateButton()).toHaveAccessibleDescription('Fill in Length, Framerate and Resolution to estimate.')
   })
 
   it('says a size field that is not a positive number is wrong and keeps Estimate disabled', async () => {
@@ -368,7 +431,7 @@ describe('WorkloadForm (US 2.1-2.3, backlog #24/#26/#27) - the "form" phase (est
     expect(screen.getByText('Deadline must be in the future.')).toBeInTheDocument()
   })
 
-  it('hides the sizeHint fields until a workload type is selected', () => {
+  it('hides the type parameters until a workload type is selected', () => {
     // Arrange
     const props = {}
 
@@ -382,7 +445,7 @@ describe('WorkloadForm (US 2.1-2.3, backlog #24/#26/#27) - the "form" phase (est
   it.each([
     { workloadType: 'ai-training', legend: 'AI Training parameters', field: EPOCHS_LABEL },
     { workloadType: 'video-rendering', legend: 'Video Rendering parameters', field: LENGTH_LABEL },
-  ])('reveals the $workloadType sizeHint fields once that type is selected', async ({ workloadType, legend, field }) => {
+  ])('reveals the $workloadType parameters once that type is selected', async ({ workloadType, legend, field }) => {
     // Arrange
     const user = userEvent.setup()
     renderForm()
@@ -407,7 +470,7 @@ describe('WorkloadForm (US 2.1-2.3, backlog #24/#26/#27) - the "form" phase (est
     expect(onCancel).toHaveBeenCalledTimes(1)
   })
 
-  it('estimates with the ai-training sizeHint', async () => {
+  it('estimates with the ai-training parameters at top level', async () => {
     // Arrange
     const user = userEvent.setup()
     const onEstimate = vi.fn().mockResolvedValue(null)
@@ -418,10 +481,10 @@ describe('WorkloadForm (US 2.1-2.3, backlog #24/#26/#27) - the "form" phase (est
     await user.click(estimateButton())
 
     // Assert
-    expect(onEstimate).toHaveBeenCalledWith(expect.objectContaining({ sizeHint: { epochs: 10, datasetSizeSamples: 50000 } }))
+    expect(estimatedTypeFields(onEstimate)).toEqual({ epochs: 10, datasetSizeSamples: 50000 })
   })
 
-  it('estimates with the video-rendering sizeHint, without a resolution when none is chosen', async () => {
+  it('estimates with the video-rendering parameters at top level, the resolution as width and height', async () => {
     // Arrange
     const user = userEvent.setup()
     const onEstimate = vi.fn().mockResolvedValue(null)
@@ -432,27 +495,44 @@ describe('WorkloadForm (US 2.1-2.3, backlog #24/#26/#27) - the "form" phase (est
     await user.click(estimateButton())
 
     // Assert
-    expect(onEstimate).toHaveBeenCalledWith(expect.objectContaining({ sizeHint: { durationSeconds: 60, frameRate: 30 } }))
+    expect(estimatedTypeFields(onEstimate)).toEqual({ durationSeconds: 60, frameRate: 30, width: 1920, height: 1080 })
   })
 
-  it('estimates with the chosen resolution in the video-rendering sizeHint', async () => {
+  it("estimates with the chosen resolution as the video's width and height", async () => {
     // Arrange
     const user = userEvent.setup()
     const onEstimate = vi.fn().mockResolvedValue(null)
     renderForm({ onEstimate })
     await fillForm(user, { workloadType: 'video-rendering' })
-    await user.selectOptions(screen.getByLabelText('Resolution'), '4K (3840×2160)')
+    await user.selectOptions(screen.getByLabelText(RESOLUTION_LABEL), '4K (3840×2160)')
 
     // Act
     await user.click(estimateButton())
 
     // Assert
-    expect(onEstimate).toHaveBeenCalledWith(
-      expect.objectContaining({ sizeHint: { durationSeconds: 60, frameRate: 30, width: 3840, height: 2160 } }),
-    )
+    expect(estimatedTypeFields(onEstimate)).toEqual({ durationSeconds: 60, frameRate: 30, width: 3840, height: 2160 })
   })
 
-  it('says estimates compare with renders at the same resolution, and which one is assumed when none is chosen', async () => {
+  it("leaves out the other type's parameters filled in before the type was changed", async () => {
+    // Arrange
+    const user = userEvent.setup()
+    const onEstimate = vi.fn().mockResolvedValue(null)
+    renderForm({ onEstimate })
+    await fillForm(user)
+    await user.selectOptions(screen.getByLabelText(TYPE_LABEL), 'video-rendering')
+    for (const [label, value] of SIZE_FIELDS['video-rendering']) {
+      await user.type(screen.getByLabelText(label), value)
+    }
+    await user.selectOptions(screen.getByLabelText(RESOLUTION_LABEL), FILLED_RESOLUTION)
+
+    // Act
+    await user.click(estimateButton())
+
+    // Assert
+    expect(estimatedTypeFields(onEstimate)).toEqual({ durationSeconds: 60, frameRate: 30, width: 1920, height: 1080 })
+  })
+
+  it('starts without a resolution, behind a placeholder that cannot be chosen, and says why it matters', async () => {
     // Arrange
     const user = userEvent.setup()
     renderForm()
@@ -461,9 +541,11 @@ describe('WorkloadForm (US 2.1-2.3, backlog #24/#26/#27) - the "form" phase (est
     await user.selectOptions(screen.getByLabelText(TYPE_LABEL), 'video-rendering')
 
     // Assert
-    expect(screen.getByLabelText('Resolution')).toHaveValue('')
-    expect(screen.getByLabelText('Resolution')).toHaveAccessibleDescription(
-      'Estimates compare with earlier renders at the same resolution. If none is chosen, it counts as 1280×720 (720p).',
+    expect(screen.getByLabelText(RESOLUTION_LABEL)).toHaveValue('')
+    expect(screen.getByRole('option', { name: 'Select resolution...' })).toBeDisabled()
+    expect(screen.queryByRole('option', { name: 'Not specified' })).not.toBeInTheDocument()
+    expect(screen.getByLabelText(RESOLUTION_LABEL)).toHaveAccessibleDescription(
+      'Estimates compare with earlier renders at the same resolution.',
     )
   })
 

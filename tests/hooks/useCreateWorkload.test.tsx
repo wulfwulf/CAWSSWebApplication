@@ -20,7 +20,8 @@ const request: CreateWorkloadRequest = {
   vCpu: 1,
   ramMb: 512,
   deadlineUtc: '2026-09-20T12:00:00Z',
-  sizeHint: { epochs: 10, datasetSizeSamples: 50000 },
+  epochs: 10,
+  datasetSizeSamples: 50000,
 }
 
 const response = { workload: {}, executionPlan: {} } as unknown as CreateWorkloadResponse

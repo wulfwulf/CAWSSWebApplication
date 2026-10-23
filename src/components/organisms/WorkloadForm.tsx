@@ -29,7 +29,7 @@ import {
 import type { WorkloadFormValues } from '../../lib/validateWorkloadForm'
 import type { CreateWorkloadResponse } from '../../types/api'
 import type { ExecutionPlan } from '../../types/executionPlan'
-import { DEFAULT_OUTPUT_PATH, DEFAULT_VIDEO_RESOLUTION, VIDEO_RESOLUTION_PRESETS, videoResolutionValue } from '../../types/workload'
+import { DEFAULT_OUTPUT_PATH, VIDEO_RESOLUTION_PRESETS, videoResolutionValue } from '../../types/workload'
 import type { CreateWorkloadRequest, Workload } from '../../types/workload'
 
 interface WorkloadFormProps {
@@ -49,9 +49,7 @@ interface WorkloadFormProps {
 /** Says why Estimate is disabled while the form is incomplete. */
 const ESTIMATE_HINT_ID = 'workload-estimate-hint'
 
-const RESOLUTION_HINT =
-  'Estimates compare with earlier renders at the same resolution. If none is chosen, it counts as ' +
-  `${DEFAULT_VIDEO_RESOLUTION.width}×${DEFAULT_VIDEO_RESOLUTION.height} (${DEFAULT_VIDEO_RESOLUTION.label}).`
+const RESOLUTION_HINT = 'Estimates compare with earlier renders at the same resolution.'
 
 function CheckIcon() {
   return (
@@ -300,23 +298,23 @@ export function WorkloadForm({
         {values.workloadType === 'ai-training' ? (
           <fieldset>
             <legend>AI Training parameters</legend>
-            <FormField label="Epochs" htmlFor="workload-epochs" required error={errors.sizeHintEpochs}>
+            <FormField label="Epochs" htmlFor="workload-epochs" required error={errors.epochs}>
               <Input
                 id="workload-epochs"
                 type="number"
                 min={1}
                 aria-required
-                aria-describedby={formFieldDescribedBy('workload-epochs', { error: errors.sizeHintEpochs })}
-                hasError={Boolean(errors.sizeHintEpochs)}
-                value={values.sizeHintEpochs}
-                onChange={(event) => updateField('sizeHintEpochs', event.target.value)}
+                aria-describedby={formFieldDescribedBy('workload-epochs', { error: errors.epochs })}
+                hasError={Boolean(errors.epochs)}
+                value={values.epochs}
+                onChange={(event) => updateField('epochs', event.target.value)}
               />
             </FormField>
             <FormField
               label="Data size (samples)"
               htmlFor="workload-dataset-size"
               required
-              error={errors.sizeHintDatasetSizeSamples}
+              error={errors.datasetSizeSamples}
             >
               <Input
                 id="workload-dataset-size"
@@ -324,11 +322,11 @@ export function WorkloadForm({
                 min={1}
                 aria-required
                 aria-describedby={formFieldDescribedBy('workload-dataset-size', {
-                  error: errors.sizeHintDatasetSizeSamples,
+                  error: errors.datasetSizeSamples,
                 })}
-                hasError={Boolean(errors.sizeHintDatasetSizeSamples)}
-                value={values.sizeHintDatasetSizeSamples}
-                onChange={(event) => updateField('sizeHintDatasetSizeSamples', event.target.value)}
+                hasError={Boolean(errors.datasetSizeSamples)}
+                value={values.datasetSizeSamples}
+                onChange={(event) => updateField('datasetSizeSamples', event.target.value)}
               />
             </FormField>
           </fieldset>
@@ -341,43 +339,42 @@ export function WorkloadForm({
               label="Length (seconds)"
               htmlFor="workload-duration"
               required
-              error={errors.sizeHintDurationSeconds}
+              error={errors.durationSeconds}
             >
               <Input
                 id="workload-duration"
                 type="number"
                 min={1}
                 aria-required
-                aria-describedby={formFieldDescribedBy('workload-duration', { error: errors.sizeHintDurationSeconds })}
-                hasError={Boolean(errors.sizeHintDurationSeconds)}
-                value={values.sizeHintDurationSeconds}
-                onChange={(event) => updateField('sizeHintDurationSeconds', event.target.value)}
+                aria-describedby={formFieldDescribedBy('workload-duration', { error: errors.durationSeconds })}
+                hasError={Boolean(errors.durationSeconds)}
+                value={values.durationSeconds}
+                onChange={(event) => updateField('durationSeconds', event.target.value)}
               />
             </FormField>
-            <FormField label="Framerate (fps)" htmlFor="workload-frame-rate" required error={errors.sizeHintFrameRate}>
+            <FormField label="Framerate (fps)" htmlFor="workload-frame-rate" required error={errors.frameRate}>
               <Input
                 id="workload-frame-rate"
                 type="number"
                 min={1}
                 aria-required
-                aria-describedby={formFieldDescribedBy('workload-frame-rate', { error: errors.sizeHintFrameRate })}
-                hasError={Boolean(errors.sizeHintFrameRate)}
-                value={values.sizeHintFrameRate}
-                onChange={(event) => updateField('sizeHintFrameRate', event.target.value)}
+                aria-describedby={formFieldDescribedBy('workload-frame-rate', { error: errors.frameRate })}
+                hasError={Boolean(errors.frameRate)}
+                value={values.frameRate}
+                onChange={(event) => updateField('frameRate', event.target.value)}
               />
             </FormField>
-            <FormField
-              label="Resolution"
-              htmlFor="workload-resolution"
-              hint={RESOLUTION_HINT}
-            >
+            <FormField label="Resolution" htmlFor="workload-resolution" required hint={RESOLUTION_HINT}>
               <Select
                 id="workload-resolution"
+                aria-required
                 aria-describedby={formFieldDescribedBy('workload-resolution', { hint: RESOLUTION_HINT })}
-                value={values.sizeHintResolution}
-                onChange={(event) => updateField('sizeHintResolution', event.target.value)}
+                value={values.resolution}
+                onChange={(event) => updateField('resolution', event.target.value)}
               >
-                <option value="">Not specified</option>
+                <option value="" disabled>
+                  Select resolution...
+                </option>
                 {VIDEO_RESOLUTION_PRESETS.map((preset) => (
                   <option key={preset.label} value={videoResolutionValue(preset)}>
                     {preset.label} ({preset.width}×{preset.height})
