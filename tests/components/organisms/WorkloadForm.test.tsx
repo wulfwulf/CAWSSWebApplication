@@ -161,18 +161,16 @@ describe('WorkloadForm (US 2.1-2.3, backlog #24/#26/#27) - the "form" phase (est
     expect(screen.queryByText(INCOMPLETE_HINT)).not.toBeInTheDocument()
   })
 
-  it('marks every required field with a * and aria-required', () => {
-    // Arrange
-    const requiredLabels = [NAME_LABEL, DOCKER_IMAGE_LABEL, VCPU_LABEL, RAM_LABEL, TYPE_LABEL, DEADLINE_LABEL]
+  it.each([NAME_LABEL, DOCKER_IMAGE_LABEL, VCPU_LABEL, RAM_LABEL, TYPE_LABEL, DEADLINE_LABEL])(
+    'marks the required field %s with a * and aria-required',
+    (label) => {
+      // Act
+      renderForm()
 
-    // Act
-    renderForm()
-
-    // Assert
-    for (const label of requiredLabels) {
+      // Assert
       expect(screen.getByLabelText(label)).toHaveAttribute('aria-required', 'true')
-    }
-  })
+    },
+  )
 
   it('shows no errors on an untouched form', () => {
     // Arrange
@@ -520,9 +518,8 @@ describe('WorkloadForm (US 2.1-2.3, backlog #24/#26/#27) - the "form" phase (est
     renderForm({ onEstimate })
     await fillForm(user)
     await user.selectOptions(screen.getByLabelText(TYPE_LABEL), 'video-rendering')
-    for (const [label, value] of SIZE_FIELDS['video-rendering']) {
-      await user.type(screen.getByLabelText(label), value)
-    }
+    await user.type(screen.getByLabelText(LENGTH_LABEL), '60')
+    await user.type(screen.getByLabelText(FRAMERATE_LABEL), '30')
     await user.selectOptions(screen.getByLabelText(RESOLUTION_LABEL), FILLED_RESOLUTION)
 
     // Act
