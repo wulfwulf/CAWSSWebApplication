@@ -4,7 +4,6 @@ import { useWhitelist } from '../../hooks/useWhitelist'
 import { formatDanishDate } from '../../lib/danishTime'
 import { Button } from '../atoms/Button'
 import { Input } from '../atoms/Input'
-import { Select } from '../atoms/Select'
 import { FormField } from '../molecules/FormField'
 import { Modal } from '../molecules/Modal'
 import { DataTable } from './DataTable'
@@ -54,12 +53,6 @@ function initials(name: string): string {
     .toUpperCase()
 }
 
-interface AddUserFormState {
-  name: string
-  email: string
-  role: 'Admin' | 'User'
-}
-
 function AddUserModal({
   onClose,
   onAdd,
@@ -71,56 +64,33 @@ function AddUserModal({
   isSubmitting: boolean
   submitError: string | null
 }) {
-  const [form, setForm] = useState<AddUserFormState>({ name: '', email: '', role: 'User' })
-  const [fieldErrors, setFieldErrors] = useState<Partial<Record<'name' | 'email', string>>>({})
+  const [email, setEmail] = useState('')
+  const [emailError, setEmailError] = useState<string | null>(null)
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    const errors: Partial<Record<'name' | 'email', string>> = {}
-    if (form.name.trim() === '') errors.name = 'Required'
-    if (!form.email.includes('@')) errors.email = 'Enter a valid email'
-    setFieldErrors(errors)
-    if (Object.keys(errors).length > 0) return
-    onAdd(form.email.trim())
+    if (!email.includes('@')) {
+      setEmailError('Enter a valid email')
+      return
+    }
+    setEmailError(null)
+    onAdd(email.trim())
   }
 
   return (
     <Modal title="Add User" onClose={onClose}>
-      <p className="modal-subtitle">Create a new account and assign a role</p>
+      <p className="modal-subtitle">Whitelist an email address so its owner can sign in</p>
       <form className="add-user-form" onSubmit={handleSubmit} noValidate>
-        <FormField label="Full name" htmlFor="add-user-name" error={fieldErrors.name}>
-          <Input
-            id="add-user-name"
-            placeholder="Jane Doe"
-            hasError={Boolean(fieldErrors.name)}
-            value={form.name}
-            onChange={(event) => setForm((current) => ({ ...current, name: event.target.value }))}
-          />
-        </FormField>
-        <FormField label="Email" htmlFor="add-user-email" error={fieldErrors.email ?? submitError ?? undefined}>
+        <FormField label="Email" htmlFor="add-user-email" error={emailError ?? submitError ?? undefined}>
           <Input
             id="add-user-email"
             type="email"
             placeholder="jane@example.com"
-            hasError={Boolean(fieldErrors.email ?? submitError)}
-            value={form.email}
-            onChange={(event) => setForm((current) => ({ ...current, email: event.target.value }))}
+            hasError={Boolean(emailError ?? submitError)}
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
           />
         </FormField>
-        <FormField label="Role" htmlFor="add-user-role">
-          <Select
-            id="add-user-role"
-            value={form.role}
-            onChange={(event) => setForm((current) => ({ ...current, role: event.target.value as 'Admin' | 'User' }))}
-          >
-            <option value="User">User</option>
-            <option value="Admin">Admin</option>
-          </Select>
-        </FormField>
-
-        <p className="workload-form-cost-note add-user-note">
-          A temporary password will be generated and sent to the user's email address.
-        </p>
 
         <div className="modal-footer">
           <Button type="button" variant="secondary" onClick={onClose}>
@@ -135,8 +105,8 @@ function AddUserModal({
   )
 }
 
-/** US 1.1/1.3: administrators add and remove whitelisted emails. Name/Role/Active-status are
- * presentational; the API only stores email and createdAt. */
+/** US 1.1/1.3: administrators add and remove whitelisted emails. The name is derived from the email and
+ * the Role/Active-status columns are presentational; the API only stores email and createdAt. */
 export function WhitelistPanel() {
   const { emails, status, error, addEmail, addStatus, addError, removeEmail, removingEmail } =
     useWhitelist()

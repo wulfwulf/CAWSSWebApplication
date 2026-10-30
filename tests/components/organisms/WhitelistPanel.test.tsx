@@ -126,7 +126,7 @@ describe('WhitelistPanel (US 1.1/1.3 - admin whitelist management)', () => {
     expect(screen.queryByText('Jane Doe')).not.toBeInTheDocument()
   })
 
-  it('validates the required fields of the Add User form', async () => {
+  it('asks for a valid email when Add User is pressed without one', async () => {
     // Arrange
     const user = userEvent.setup()
     const state = mockWhitelist()
@@ -136,7 +136,6 @@ describe('WhitelistPanel (US 1.1/1.3 - admin whitelist management)', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Add User' }))
 
     // Assert
-    expect(screen.getByText('Required')).toBeInTheDocument()
     expect(screen.getByText('Enter a valid email')).toBeInTheDocument()
     expect(state.addEmail).not.toHaveBeenCalled()
   })
@@ -146,9 +145,7 @@ describe('WhitelistPanel (US 1.1/1.3 - admin whitelist management)', () => {
     const user = userEvent.setup()
     const state = mockWhitelist()
     const dialog = await openAddUserDialog(user)
-    await user.type(screen.getByLabelText('Full name'), 'New Person')
     await user.type(screen.getByLabelText('Email'), 'new.person@example.com')
-    await user.selectOptions(screen.getByLabelText('Role'), 'Admin')
 
     // Act
     await user.click(within(dialog).getByRole('button', { name: 'Add User' }))
@@ -163,7 +160,6 @@ describe('WhitelistPanel (US 1.1/1.3 - admin whitelist management)', () => {
     const addEmail = vi.fn().mockResolvedValue(false)
     mockWhitelist({ addEmail, addError: 'already whitelisted' })
     const dialog = await openAddUserDialog(user)
-    await user.type(screen.getByLabelText('Full name'), 'New Person')
     await user.type(screen.getByLabelText('Email'), 'dup@example.com')
 
     // Act
