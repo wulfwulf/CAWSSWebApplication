@@ -28,7 +28,7 @@ describe('useMemoryRecommendation (backlog #24)', () => {
     vi.useRealTimers()
   })
 
-  it('fetches the recommendation once the debounce has run out', async () => {
+  it('fetches the recommendation when the debounce has run out', async () => {
     // Arrange
     vi.mocked(apiClient.getMemoryRecommendation).mockResolvedValue(RECOMMENDATION)
     const { result } = renderHook(() => useMemoryRecommendation(QUERY))
@@ -41,7 +41,7 @@ describe('useMemoryRecommendation (backlog #24)', () => {
     expect(result.current).toEqual(RECOMMENDATION)
   })
 
-  it('does not ask while the query keeps changing', async () => {
+  it('does not ask when the query keeps changing', async () => {
     // Arrange
     vi.mocked(apiClient.getMemoryRecommendation).mockResolvedValue(RECOMMENDATION)
     const { rerender } = renderHook(({ query }) => useMemoryRecommendation(query), { initialProps: { query: QUERY } })
@@ -57,7 +57,7 @@ describe('useMemoryRecommendation (backlog #24)', () => {
     expect(apiClient.getMemoryRecommendation).toHaveBeenCalledExactlyOnceWith({ ...QUERY, vCpu: 4 })
   })
 
-  it('drops the recommendation as soon as the query changes', async () => {
+  it('drops the recommendation when the query changes', async () => {
     // Arrange
     vi.mocked(apiClient.getMemoryRecommendation).mockResolvedValue(RECOMMENDATION)
     const { result, rerender } = renderHook(({ query }) => useMemoryRecommendation(query), {
@@ -72,7 +72,7 @@ describe('useMemoryRecommendation (backlog #24)', () => {
     expect(result.current).toBeNull()
   })
 
-  it('does not ask without a query', async () => {
+  it('does not ask when there is no query', async () => {
     // Arrange
     const query = null
 
@@ -97,7 +97,7 @@ describe('useMemoryRecommendation (backlog #24)', () => {
     expect(result.current).toBeNull()
   })
 
-  it('ignores a response that arrives after unmounting', async () => {
+  it('ignores a response when it arrives after unmounting', async () => {
     // Arrange
     let resolve: (recommendation: MemoryRecommendation) => void = () => {}
     vi.mocked(apiClient.getMemoryRecommendation).mockReturnValue(

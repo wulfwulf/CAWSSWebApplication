@@ -27,7 +27,7 @@ const request: CreateWorkloadRequest = {
 const response = { workload: {}, executionPlan: {} } as unknown as CreateWorkloadResponse
 
 describe('useCreateWorkload (US 2.1-2.3)', () => {
-  it('starts idle', () => {
+  it('is idle when nothing has been submitted', () => {
     // Arrange
     vi.mocked(apiClient.createWorkload).mockResolvedValue(response)
 
@@ -38,7 +38,7 @@ describe('useCreateWorkload (US 2.1-2.3)', () => {
     expect(result.current.status).toBe('idle')
   })
 
-  it('returns the response on success and goes back to idle', async () => {
+  it('returns the response and goes back to idle when the create succeeds', async () => {
     // Arrange
     vi.mocked(apiClient.createWorkload).mockResolvedValue(response)
     const { result } = renderHook(() => useCreateWorkload())
@@ -55,7 +55,7 @@ describe('useCreateWorkload (US 2.1-2.3)', () => {
     expect(result.current.error).toBeNull()
   })
 
-  it('surfaces the ApiError problem detail on failure and returns null', async () => {
+  it('reports the problem detail and returns null when the create fails with an ApiError', async () => {
     // Arrange
     vi.mocked(apiClient.createWorkload).mockRejectedValue(
       new ApiError(400, { title: 'Bad Request', detail: 'dockerImage is required' }),
@@ -74,7 +74,7 @@ describe('useCreateWorkload (US 2.1-2.3)', () => {
     expect(result.current.error).toBe('dockerImage is required')
   })
 
-  it('falls back to a generic message for a non-ApiError failure', async () => {
+  it('falls back to a generic message when the create fails with something other than an ApiError', async () => {
     // Arrange
     vi.mocked(apiClient.createWorkload).mockRejectedValue(new Error('network down'))
     const { result } = renderHook(() => useCreateWorkload())

@@ -1,5 +1,11 @@
 # Design Notes — Web Application (UIDesigner output)
 
+The revision entries below are the design's history, newest first, kept with their reasoning. The current
+design is in "Screens (current)" further down. Gaps they flag that have been solved since: "Edit" no longer
+leaves an orphaned `created` workload (the form estimates with `POST /api/workloads/estimate` and only
+creates on "Confirm & start"), the Execution Controller pulls the image before it starts a container, and
+the detail panel has a progress bar (`RunProgressBar`, from `firstRunningAtUtc`).
+
 **Revised 23/09/2026 (same day, even later) — removed the "Start workload" button from
 `WorkloadDetailPanel`.** Explicit ask, and correct: once Create Workload estimates AND starts a
 workload in one confirm step, a workload that shows up in the table is already started, so the
@@ -134,7 +140,7 @@ frontend-only pass should assume.
 
 ---
 
-**Revised 15/09/2026** against the new authoritative `c4-diagram.pdf` and the rewritten
+**Revised 15/09/2026** against the then authoritative `c4-diagram.pdf` (deleted 27/10/2026) and the rewritten
 `backend-api/CLAUDE.md` §4 / `UIDesigner.md`. Web Application is now PRECISELY four page-level
 components — `LoginPage`, `MonitorPage`, `UserRegisterPage`, `ContainerRegistryPage` — no separate
 "create workload"/"workload detail"/"admin" pages. This supersedes the previous 5-page structure
@@ -145,108 +151,60 @@ Scope: MVP only (CLAUDE.md §5) — US 1.1–1.3 (login/whitelist), US 2.1–2.4
 US 3.1–3.3 (execution plan), US 5.1 (admin), SE.1 (own workloads only), U.1 (browser-accessible),
 plus the new whitelist/registry flows from `contracts.md`.
 
-## Screens
+## Screens (current)
+
+The four pages of CLAUDE.md §4 (Level 3), inside `AppShell` (labelled side nav, header, sign-out):
 
 ### 1. LoginPage (`/login`, also `/`)
-- Unauthenticated entry point. Single "Log in with Google" call-to-action that triggers the
-  Keycloak/OIDC redirect (US 1.2). No form fields — Keycloak's own hosted login page collects
-  credentials, this app never sees a password.
-- If the user is already authenticated, redirect straight to MonitorPage.
-- Unchanged in structure from the first design pass — only its redirect target moved from `/` to
-  `/monitor`.
-- **New, above the page level**: once authenticated, `GET /api/me` can now return `403` (or, per an
-  inconsistency in `contracts.md` — its endpoint table says `404` for the same case — so the app
-  treats either as the same state) when the Google account is not yet whitelisted by an
-  administrator. This is not a per-page concern — it gates the entire app shell (NavBar + all
-  routes) behind one "pending approval" state, shown instead of the normal chrome. See "Data flow
-  notes" below.
+- Unauthenticated entry point with two buttons: "Sign in with Google" (Keycloak's Google identity
+  provider, sent straight there with `idpHint`) and "Sign in with Keycloak" (Keycloak's own login page).
+  This app never sees a password (US 1.2).
+- An authenticated user is redirected to MonitorPage.
+- Above the pages, `GET /api/me` gates the whole app: `403` (or `404`) means the account isn't
+  whitelisted yet, and only `PendingApprovalNotice` is shown (see "Data flow notes").
 
 ### 2. MonitorPage (`/monitor`)
-The merged page. Everything that used to be DashboardPage + CreateWorkloadPage +
-WorkloadDetailPage + AdminPage now lives here, gated by role where relevant:
-
-- **Personal/cross-user workload list** (was DashboardPage): `GET /api/workloads`. For a normal
-  user this is their own workloads (SE.1, server-filtered); per `contracts.md`'s endpoint table,
-  an administrator receives *all* users' workloads from the same endpoint — so this list doubles
-  as the admin's cross-user view without a separate fetch. Empty state, loading state, error state
-  unchanged from the original `WorkloadList`/`WorkloadCard` design.
-- **"New workload" popup** (was CreateWorkloadPage): a "Ny workload"-button opens the existing
-  `WorkloadForm` inside a simple modal dialog instead of navigating to a dedicated route. Same
-  fields, same client-side validation, same `POST /api/workloads` call — only the presentation
-  (modal vs. full page) changes. On successful submit, the modal closes and the list refetches; the
-  newly created workload can then be selected to see its plan.
-- **Execution plan / detail view** (was WorkloadDetailPage): selecting a workload card (instead of
-  navigating to `/workloads/:id`) shows a detail panel inline below the list — `WorkloadDto` fields,
-  `GET /api/workloads/{id}/execution-plan`, the runtime/price explanation (US 3.1–3.3), and the
-  "Start workload" action (US 2.4, `POST /api/workloads/{id}/start`) when the workload's status is
-  startable. Only one workload's detail is expanded at a time; selecting another swaps the panel,
-  selecting the same one again collapses it.
-- **Admin cross-user environment status** (was AdminPage, US 5.1): visible only when the
-  authenticated user's Keycloak token carries the `administrator` realm role. Rendered as an
-  additional section on the same page (not a separate route) using the existing
-  `AdminEnvironmentPanel`, fed by `GET /api/admin/execution-environment`. This is deliberately kept
-  alongside (not instead of) the workload list above: the list (all workloads, any status) and this
-  panel (active workloads only, with per-workload owner email and aggregate vCPU/RAM allocation)
-  answer different questions and `contracts.md`'s `WorkloadDto` has no owner field, so the
-  environment panel remains the only place an admin sees *who* owns an active workload.
-- Data source note: every request is REST; status changes are pushed to the list and the detail
-  panel over the workload updates hub (SignalR, see "Data flow notes").
+- **Workload table** (`WorkloadTable` on `DataTable`): `GET /api/workloads`, the user's own workloads
+  (SE.1), every user's for an administrator (US 5.1), with search, status counts and "Cancel selected"
+  (`POST /api/workloads/{id}/cancel`).
+- **Create Workload** opens `WorkloadForm` in a `Modal`: fill in → "Estimate"
+  (`POST /api/workloads/estimate`, nothing is saved) → review the plan in `ExecutionPlanPanel` →
+  "Confirm & start" (`POST /api/workloads`, then `/start`), or "Edit" back to the form. The form takes its
+  vCPU/RAM limits from `GET /api/workloads/limits` and warns, without blocking, when the RAM is below
+  `GET /api/workloads/memory-recommendation`.
+- **Detail panel** (`WorkloadDetailPanel`), expanded under a row by clicking it: the plans
+  (`GET /api/workloads/{id}/execution-plans`, `ExecutionPlanPanel`), progress (`RunProgressBar`), the
+  deviation of a finished run (`RunDeviationCard`, `RunMemoryNote`) and the output zip and logs
+  (`WorkloadOutputPanel`, US 4.7).
+- **Execution environment** (`AdminEnvironmentPanel`, administrators only): active workloads with their
+  owner and the allocated vCPU/RAM (`GET /api/admin/execution-environment`).
 
 ### 3. UserRegisterPage (`/users`, admin-only)
-- New page (US 1.1, 1.3). Two parts:
-  - A small form: one email `Input` + submit `Button`, calling
-    `POST /api/admin/whitelist` (`{ "email": "string" }`).
-  - A list of currently-whitelisted emails (`GET /api/admin/whitelist` →
-    `WhitelistedEmailDto[]`), each row showing the email and a "Fjern" (remove) `Button` calling
-    `DELETE /api/admin/whitelist/{email}`.
-- `contracts.md` does not publish a response body shape for the `POST` call, so the add-flow
-  refetches the list afterwards rather than trusting an assumed response shape — flagged as an open
-  contract gap rather than guessed.
-- Route/nav visibility gated the same way `AdminPage` was: `AdminRoute` client-side gate, real
-  enforcement is `[Authorize(Roles = "administrator")]` server-side.
+- `WhitelistPanel`: the whitelisted emails (`GET /api/admin/whitelist`) in a `DataTable`, an "Add User"
+  modal (`POST /api/admin/whitelist`) and remove with an inline confirmation
+  (`DELETE /api/admin/whitelist/{email}`). The API only stores the email: the name is derived from it,
+  and the modal asks only for the email. Its discarded name and role fields, and the table's fixed
+  "User" role and "Active" status columns, were removed on 30/10/2026.
+- Client-side gate `AdminRoute`; enforced server-side by `[Authorize(Roles = "administrator")]`.
 
 ### 4. ContainerRegistryPage (`/registry`)
-- New page. Lists uploaded Docker images: `GET /api/registry/images` → `RegistryImageDto[]`
-  (`{ repository, tags[] }`). Read-only list, one row per repository with its tags.
-- **Access-control assumption** (flagged, since neither `contracts.md` nor CLAUDE.md states this
-  explicitly): reachable by *any* authenticated user, not only administrators — nothing in
-  `contracts.md` marks `GET /api/registry/images` as an admin endpoint (unlike the `/api/admin/*`
-  prefix used consistently for admin-only routes), and pushing an image is not role-restricted
-  elsewhere either. NavBar therefore links to it for every authenticated user.
+- Any authenticated user: their own images (`GET /api/registry/images`, every user's for an
+  administrator) in `RegistryImageList`, deleting a repository (`DELETE /api/registry/images/{repository}`),
+  and a "Register Image" modal that issues a registry credential (`POST /api/registry/credentials`) and
+  shows the `docker login`/`tag`/`push` commands, with the password shown once (KA-04).
 
 ## Atomic Design breakdown
 
-**Atoms** (`src/components/atoms/`) — unchanged: `Button`, `Input`, `Select`, `StatusPill`.
-
-**Molecules** (`src/components/molecules/`)
-- `FormField`, `ExecutionWindowRow` — unchanged.
-- `WorkloadCard` — changed from a `Link` to `/workloads/:id` into a selectable list item
-  (`onSelect`/`isSelected` props) now that there is no standalone detail route.
-- `Modal` — **new**. A minimal backdrop + dialog built from plain React/CSS (no new dependency),
-  used by MonitorPage's "new workload" popup. Closes on backdrop click, close-button click, or Esc.
-- `NavBar` — links to MonitorPage, ContainerRegistryPage (all authenticated users) and, for admins
-  only, UserRegisterPage.
-- `WhitelistEntryRow` — **new**. One whitelisted email + its remove button, used by
-  UserRegisterPage.
-- `RegistryImageRow` — **new**. One repository + its tag list, used by ContainerRegistryPage.
-
-**Organisms** (`src/components/organisms/`)
-- `WorkloadForm`, `ExecutionPlanPanel`, `WorkloadList`, `AdminEnvironmentPanel` — unchanged in
-  behavior; `WorkloadList` now also forwards selection state to `WorkloadCard`.
-- `WorkloadDetailPanel` — **new**. The former `WorkloadDetailPage` body (fields, plan, start
-  action), now a panel embedded in MonitorPage instead of a page keyed off a route param.
-- `PendingApprovalNotice` — **new**. The "your account is pending administrator approval" message
-  shown by the app shell (not a page — see below) when `GET /api/me` denies access.
-- `WhitelistPanel` — **new**. Composes the whitelist form + `WhitelistEntryRow` list for
-  UserRegisterPage.
-- `RegistryImageList` — **new**. Composes `RegistryImageRow`s for ContainerRegistryPage, plus
-  loading/error/empty states matching `WorkloadList`'s pattern.
-
-**Pages** (`src/pages/`)
-- `LoginPage`, `MonitorPage`, `UserRegisterPage`, `ContainerRegistryPage` — exactly the four named
-  in CLAUDE.md §4 / `c4-diagram.pdf`. `DashboardPage`, `CreateWorkloadPage`, `WorkloadDetailPage`,
-  `AdminPage` are deleted; their content and hooks were folded into `MonitorPage` as described
-  above, not duplicated.
+- **Atoms** (`src/components/atoms/`): `Button`, `Input`, `Select`, `StatusPill`, `CostPill`, `Logo`.
+- **Molecules** (`src/components/molecules/`): `FormField`, `Modal`, `ExecutionWindowRow`,
+  `RunProgressBar`, `RunDeviationCard`, `RunMemoryNote`.
+- **Organisms** (`src/components/organisms/`): `AppShell`, `DataTable`, `WorkloadTable`,
+  `WorkloadDetailPanel`, `WorkloadForm`, `DockerImagePicker`, `ExecutionPlanPanel`,
+  `WorkloadOutputPanel`, `AdminEnvironmentPanel`, `PendingApprovalNotice`, `WhitelistPanel`,
+  `RegistryImageList`.
+- **Pages** (`src/pages/`): `LoginPage`, `MonitorPage`, `UserRegisterPage`, `ContainerRegistryPage`.
+- Data fetching lives in `src/hooks/` (one hook per API resource), the REST client and the SignalR
+  connection in `src/api/`.
 
 ## Data flow notes
 
@@ -271,9 +229,9 @@ WorkloadDetailPage + AdminPage now lives here, gated by role where relevant:
     plans) fall back to polling every 30 s. The progress bar redraws every 30 s either way.
 - Auth token lifecycle is owned by the Keycloak adapter (`keycloak-js`), unchanged from the first
   pass.
-- **New app-shell-level gate**: after Keycloak authentication succeeds, the app calls `GET /api/me`
-  once (not per-page). Three outcomes: success → render NavBar + the routed page as normal;
-  `403`/`404` (not-yet-whitelisted, see LoginPage note above) → render only `PendingApprovalNotice`,
-  no NavBar, regardless of which route was requested; any other error → a plain error message. This
+- **App-shell-level gate**: after Keycloak authentication succeeds, the app calls `GET /api/me`
+  once (not per-page). Three outcomes: success → render `AppShell` + the routed page as normal;
+  `403`/`404` (not yet whitelisted) → render only `PendingApprovalNotice`,
+  no `AppShell`, regardless of which route was requested; any other error → a plain error message. This
   lives above the router (in `App.tsx`), not inside any of the four pages, since it applies
   uniformly to all of them and isn't itself a fifth page/route.

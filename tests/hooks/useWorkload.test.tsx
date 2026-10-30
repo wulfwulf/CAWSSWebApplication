@@ -54,7 +54,7 @@ describe('useWorkload', () => {
     expect(apiClient.getWorkload).not.toHaveBeenCalled()
   })
 
-  it('resolves to success with the workload for a given id', async () => {
+  it('resolves to success with the workload when given its id', async () => {
     // Arrange
     vi.mocked(apiClient.getWorkload).mockResolvedValue(workload)
 
@@ -79,7 +79,7 @@ describe('useWorkload', () => {
     expect(result.current.error).toBe('not found')
   })
 
-  it('refetch() triggers another API call', async () => {
+  it('calls the API again when refetch() is called', async () => {
     // Arrange
     vi.mocked(apiClient.getWorkload).mockResolvedValue(workload)
     const { result } = renderHook(() => useWorkload('w1'))

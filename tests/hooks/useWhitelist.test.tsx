@@ -29,7 +29,7 @@ async function renderLoadedWhitelist(initialEmails: WhitelistedEmailDto[]) {
 }
 
 describe('useWhitelist (US 1.1/1.3)', () => {
-  it('starts in the loading state', () => {
+  it('is loading when the list has not arrived yet', () => {
     // Arrange
     vi.mocked(apiClient.listWhitelistedEmails).mockResolvedValue(emails)
 
@@ -40,7 +40,7 @@ describe('useWhitelist (US 1.1/1.3)', () => {
     expect(result.current.status).toBe('loading')
   })
 
-  it('loads the whitelist on mount', async () => {
+  it('loads the whitelist when mounted', async () => {
     // Arrange
     vi.mocked(apiClient.listWhitelistedEmails).mockResolvedValue(emails)
 
@@ -52,7 +52,7 @@ describe('useWhitelist (US 1.1/1.3)', () => {
     expect(result.current.emails).toEqual(emails)
   })
 
-  it('surfaces a list error', async () => {
+  it('reports the error when the list fails to load', async () => {
     // Arrange
     vi.mocked(apiClient.listWhitelistedEmails).mockRejectedValue(new Error('cannot load'))
 
@@ -64,7 +64,7 @@ describe('useWhitelist (US 1.1/1.3)', () => {
     expect(result.current.error).toBe('cannot load')
   })
 
-  it('addEmail() succeeds, refetches the list, and returns true', async () => {
+  it('refetches the list and returns true when addEmail() succeeds', async () => {
     // Arrange
     const { result } = await renderLoadedWhitelist([])
     vi.mocked(apiClient.addWhitelistedEmail).mockResolvedValue(undefined)
@@ -82,7 +82,7 @@ describe('useWhitelist (US 1.1/1.3)', () => {
     await waitFor(() => expect(result.current.emails).toEqual(emails))
   })
 
-  it('addEmail() surfaces an ApiError message and returns false', async () => {
+  it('reports the message and returns false when addEmail() fails with an ApiError', async () => {
     // Arrange
     const { result } = await renderLoadedWhitelist([])
     vi.mocked(apiClient.addWhitelistedEmail).mockRejectedValue(new ApiError(409, { title: 'already whitelisted' }))
@@ -99,7 +99,7 @@ describe('useWhitelist (US 1.1/1.3)', () => {
     expect(result.current.addError).toBe('already whitelisted')
   })
 
-  it('removeEmail() succeeds, refetches, and clears removingEmail', async () => {
+  it('refetches and clears removingEmail when removeEmail() succeeds', async () => {
     // Arrange
     const { result } = await renderLoadedWhitelist(emails)
     vi.mocked(apiClient.removeWhitelistedEmail).mockResolvedValue(undefined)
@@ -117,7 +117,7 @@ describe('useWhitelist (US 1.1/1.3)', () => {
     expect(result.current.removingEmail).toBeNull()
   })
 
-  it('removeEmail() surfaces a generic message for a non-ApiError failure and returns false', async () => {
+  it('reports a generic message and returns false when removeEmail() fails with something other than an ApiError', async () => {
     // Arrange
     const { result } = await renderLoadedWhitelist(emails)
     vi.mocked(apiClient.removeWhitelistedEmail).mockRejectedValue(new Error('cannot remove'))

@@ -15,7 +15,7 @@ vi.mock('@/api/client', async () => {
 const workload = { id: 'w1' } as unknown as Workload
 
 describe('useStartWorkload (US 2.4)', () => {
-  it('starts idle', () => {
+  it('is idle when nothing has been started', () => {
     // Arrange
     vi.mocked(apiClient.startWorkload).mockResolvedValue(workload)
 
@@ -26,7 +26,7 @@ describe('useStartWorkload (US 2.4)', () => {
     expect(result.current.status).toBe('idle')
   })
 
-  it('returns the started workload on success and goes back to idle', async () => {
+  it('returns the started workload and goes back to idle when the start succeeds', async () => {
     // Arrange
     vi.mocked(apiClient.startWorkload).mockResolvedValue(workload)
     const { result } = renderHook(() => useStartWorkload())
@@ -42,7 +42,7 @@ describe('useStartWorkload (US 2.4)', () => {
     expect(result.current.status).toBe('idle')
   })
 
-  it('surfaces the ApiError problem title on failure and returns null', async () => {
+  it('reports the problem title and returns null when the start fails with an ApiError', async () => {
     // Arrange
     vi.mocked(apiClient.startWorkload).mockRejectedValue(new ApiError(409, { title: 'Already started' }))
     const { result } = renderHook(() => useStartWorkload())
@@ -59,7 +59,7 @@ describe('useStartWorkload (US 2.4)', () => {
     expect(result.current.error).toBe('Already started')
   })
 
-  it('falls back to a generic message for a non-ApiError failure', async () => {
+  it('falls back to a generic message when the start fails with something other than an ApiError', async () => {
     // Arrange
     vi.mocked(apiClient.startWorkload).mockRejectedValue(new Error('network down'))
     const { result } = renderHook(() => useStartWorkload())

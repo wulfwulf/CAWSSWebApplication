@@ -4,7 +4,7 @@ import { EMPTY_WORKLOAD_FORM_VALUES } from '@/lib/validateWorkloadForm'
 import type { ResourceLimits, WorkloadFormValues } from '@/lib/validateWorkloadForm'
 import type { MemoryRecommendation } from '@/types/workload'
 
-const LIMITS: ResourceLimits = { minVCpu: 0.1, maxVCpu: 10, vCpuStep: 0.1, maxRamMb: 1024 }
+const LIMITS: ResourceLimits = { maxVCpu: 2, maxRamMb: 1024 }
 const RECOMMENDATION: MemoryRecommendation = { recommendedRamMb: 620, highestPeakMemoryMb: 514, comparableRuns: 3 }
 const NO_DATA: MemoryRecommendation = { recommendedRamMb: null, highestPeakMemoryMb: null, comparableRuns: 0 }
 
@@ -13,27 +13,27 @@ function values(overrides: Partial<WorkloadFormValues> = {}): WorkloadFormValues
 }
 
 describe('memoryRecommendationQuery (backlog #24)', () => {
-  it('asks about runs of the same type and vCPU', () => {
+  it('asks about runs of the same type and vCPU when both are filled in', () => {
     // Arrange
-    const formValues = values({ vCpu: '1.5' })
+    const formValues = values({ vCpu: '1' })
 
     // Act
     const query = memoryRecommendationQuery(formValues, {})
 
     // Assert
-    expect(query).toEqual({ workloadType: 'ai-training', vCpu: 1.5 })
+    expect(query).toEqual({ workloadType: 'ai-training', vCpu: 1 })
   })
 
   it.each([
     { name: 'no workload type is chosen', overrides: { workloadType: '' as const }, errors: {} },
     { name: 'the vCPU is empty', overrides: { vCpu: ' ' }, errors: {} },
-    { name: 'the vCPU is invalid', overrides: { vCpu: '0' }, errors: { vCpu: 'vCPU must be between 0.1 and 10.' } },
+    { name: 'the vCPU is invalid', overrides: { vCpu: '0' }, errors: { vCpu: 'vCPU must be between 1 and 2.' } },
     {
       name: 'a video has no resolution chosen',
       overrides: { workloadType: 'video-rendering' as const, resolution: '' },
       errors: {},
     },
-  ])('is null while $name', ({ overrides, errors }) => {
+  ])('is null when $name', ({ overrides, errors }) => {
     // Arrange
     const formValues = values(overrides)
 
@@ -44,7 +44,7 @@ describe('memoryRecommendationQuery (backlog #24)', () => {
     expect(query).toBeNull()
   })
 
-  it('asks about video runs at the chosen resolution', () => {
+  it('asks about video runs at that resolution when one is chosen', () => {
     // Arrange
     const formValues = values({ workloadType: 'video-rendering', resolution: '3840x2160' })
 

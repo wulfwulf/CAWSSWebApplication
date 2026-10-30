@@ -3,9 +3,9 @@ import { formatDanishDateTime, formatDanishTime, isSameDanishDay, parseDanishLoc
 
 describe('formatDanishTime', () => {
   it.each([
-    { name: 'summer time as UTC+2', utc: '2026-09-24T15:02:00Z', expected: '17:02' },
-    { name: 'winter time as UTC+1', utc: '2026-12-01T15:02:00Z', expected: '16:02' },
-  ])('shows $name', ({ utc, expected }) => {
+    { name: 'UTC+2 when it is summer time', utc: '2026-09-24T15:02:00Z', expected: '17:02' },
+    { name: 'UTC+1 when it is winter time', utc: '2026-12-01T15:02:00Z', expected: '16:02' },
+  ])('shows the time in $name', ({ utc, expected }) => {
     // Arrange
     const isoUtc = utc
 
@@ -18,7 +18,7 @@ describe('formatDanishTime', () => {
 })
 
 describe('formatDanishDateTime', () => {
-  it('includes the Danish date and time', () => {
+  it('includes the Danish date and time when formatting a date-time', () => {
     // Arrange
     const isoUtc = '2026-09-24T15:02:00Z'
 
@@ -35,7 +35,7 @@ describe('isSameDanishDay', () => {
     // 22:30 UTC on 24 Sep is already 25 Sep in Denmark.
     { first: '2026-09-24T21:00:00Z', second: '2026-09-24T22:30:00Z', expected: false },
     { first: '2026-09-24T08:00:00Z', second: '2026-09-24T21:00:00Z', expected: true },
-  ])('compares $first and $second by the Danish calendar day', ({ first, second, expected }) => {
+  ])('compares by the Danish calendar day when given $first and $second', ({ first, second, expected }) => {
     // Arrange
     const firstUtc = first
 
@@ -54,7 +54,7 @@ describe('parseDanishLocal', () => {
     // Clocks go forward 29 Mar 2026 at 02:00 -> 03:00, back 25 Oct 2026 at 03:00 -> 02:00.
     { local: '2026-03-29T12:00', expected: '2026-03-29T10:00:00.000Z' },
     { local: '2026-10-25T12:00', expected: '2026-10-25T11:00:00.000Z' },
-  ])('parses $local as Danish wall-clock time', ({ local, expected }) => {
+  ])('parses it as Danish wall-clock time when given $local', ({ local, expected }) => {
     // Arrange
     const datetimeLocal = local
 
@@ -65,7 +65,7 @@ describe('parseDanishLocal', () => {
     expect(parsed.toISOString()).toBe(expected)
   })
 
-  it('returns an invalid date for malformed input', () => {
+  it('returns an invalid date when the input is malformed', () => {
     // Arrange
     const input = 'not a date'
 

@@ -48,7 +48,7 @@ async function startRemovingJane(user: ReturnType<typeof userEvent.setup>) {
 }
 
 describe('WhitelistPanel (US 1.1/1.3 - admin whitelist management)', () => {
-  it('shows a loading table while status is loading', () => {
+  it('shows a loading table when status is loading', () => {
     // Arrange
     mockWhitelist({ status: 'loading', emails: [] })
 
@@ -99,7 +99,7 @@ describe('WhitelistPanel (US 1.1/1.3 - admin whitelist management)', () => {
     expect(screen.getAllByRole('row')[1]).toHaveTextContent('Jane Doe')
   })
 
-  it('derives a display name from each email and shows the total count', () => {
+  it('derives a display name from each email and shows the total count when the list has loaded', () => {
     // Arrange
     mockWhitelist()
 
@@ -112,7 +112,7 @@ describe('WhitelistPanel (US 1.1/1.3 - admin whitelist management)', () => {
     expect(screen.getByText(/Total users:/).closest('p')).toHaveTextContent('Total users: 2')
   })
 
-  it('filters the list by search text against name or email', async () => {
+  it('filters the list by name or email when search text is typed', async () => {
     // Arrange
     const user = userEvent.setup()
     mockWhitelist()
@@ -126,7 +126,7 @@ describe('WhitelistPanel (US 1.1/1.3 - admin whitelist management)', () => {
     expect(screen.queryByText('Jane Doe')).not.toBeInTheDocument()
   })
 
-  it('validates the required fields of the Add User form', async () => {
+  it('asks for a valid email when Add User is pressed without one', async () => {
     // Arrange
     const user = userEvent.setup()
     const state = mockWhitelist()
@@ -136,19 +136,16 @@ describe('WhitelistPanel (US 1.1/1.3 - admin whitelist management)', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Add User' }))
 
     // Assert
-    expect(screen.getByText('Required')).toBeInTheDocument()
     expect(screen.getByText('Enter a valid email')).toBeInTheDocument()
     expect(state.addEmail).not.toHaveBeenCalled()
   })
 
-  it('submits a valid email from the Add User form', async () => {
+  it('submits the email when the Add User form holds a valid one', async () => {
     // Arrange
     const user = userEvent.setup()
     const state = mockWhitelist()
     const dialog = await openAddUserDialog(user)
-    await user.type(screen.getByLabelText('Full name'), 'New Person')
     await user.type(screen.getByLabelText('Email'), 'new.person@example.com')
-    await user.selectOptions(screen.getByLabelText('Role'), 'Admin')
 
     // Act
     await user.click(within(dialog).getByRole('button', { name: 'Add User' }))
@@ -163,7 +160,6 @@ describe('WhitelistPanel (US 1.1/1.3 - admin whitelist management)', () => {
     const addEmail = vi.fn().mockResolvedValue(false)
     mockWhitelist({ addEmail, addError: 'already whitelisted' })
     const dialog = await openAddUserDialog(user)
-    await user.type(screen.getByLabelText('Full name'), 'New Person')
     await user.type(screen.getByLabelText('Email'), 'dup@example.com')
 
     // Act
@@ -175,7 +171,7 @@ describe('WhitelistPanel (US 1.1/1.3 - admin whitelist management)', () => {
     expect(screen.getByText('already whitelisted')).toBeInTheDocument()
   })
 
-  it('cancels the Add User dialog without adding anyone', async () => {
+  it('closes the Add User dialog without adding anyone when Cancel is pressed', async () => {
     // Arrange
     const user = userEvent.setup()
     const state = mockWhitelist()
@@ -189,7 +185,7 @@ describe('WhitelistPanel (US 1.1/1.3 - admin whitelist management)', () => {
     expect(state.addEmail).not.toHaveBeenCalled()
   })
 
-  it('asks for confirmation before removing a user', async () => {
+  it("asks for confirmation when a user's remove button is pressed", async () => {
     // Arrange
     const user = userEvent.setup()
     const state = mockWhitelist()
@@ -204,7 +200,7 @@ describe('WhitelistPanel (US 1.1/1.3 - admin whitelist management)', () => {
     expect(state.removeEmail).not.toHaveBeenCalled()
   })
 
-  it('removes the user once the removal is confirmed', async () => {
+  it('removes the user when the removal is confirmed', async () => {
     // Arrange
     const user = userEvent.setup()
     const state = mockWhitelist()
@@ -217,7 +213,7 @@ describe('WhitelistPanel (US 1.1/1.3 - admin whitelist management)', () => {
     expect(state.removeEmail).toHaveBeenCalledWith(JANE_EMAIL)
   })
 
-  it('cancels a pending remove confirmation', async () => {
+  it('keeps the user when a pending remove confirmation is cancelled', async () => {
     // Arrange
     const user = userEvent.setup()
     const state = mockWhitelist()

@@ -6,7 +6,7 @@ import { useWhitelist } from '@/hooks/useWhitelist'
 vi.mock('@/hooks/useWhitelist', () => ({ useWhitelist: vi.fn() }))
 
 describe('UserRegisterPage (US 1.1, 1.3 - admin-only, reachability gated by AdminRoute)', () => {
-  it('renders the WhitelistPanel', () => {
+  it('renders the WhitelistPanel when the page is shown', () => {
     // Arrange
     vi.mocked(useWhitelist).mockReturnValue({
       emails: [],

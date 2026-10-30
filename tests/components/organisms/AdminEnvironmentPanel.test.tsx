@@ -25,7 +25,7 @@ const environment: AdminExecutionEnvironmentStatus = {
 }
 
 describe('AdminEnvironmentPanel (US 5.1 - cross-user execution environment status)', () => {
-  it('shows the aggregate stats', () => {
+  it('shows the aggregate stats when the environment has loaded', () => {
     // Arrange
     const status = 'success'
 
@@ -39,7 +39,7 @@ describe('AdminEnvironmentPanel (US 5.1 - cross-user execution environment statu
     expect(screen.getByText('Total RAM allocated:').closest('span')).toHaveTextContent('1GB')
   })
 
-  it('shows each active workload with its owner, type and status', () => {
+  it('shows each active workload with its owner, type and status when the environment has loaded', () => {
     // Arrange
     const status = 'success'
 
@@ -81,7 +81,7 @@ describe('AdminEnvironmentPanel (US 5.1 - cross-user execution environment statu
     expect(screen.queryByRole('table')).not.toBeInTheDocument()
   })
 
-  it('renders a loading table before the environment has loaded', () => {
+  it('renders a loading table when the environment has not loaded yet', () => {
     // Arrange
     const status = 'loading'
 
@@ -93,7 +93,7 @@ describe('AdminEnvironmentPanel (US 5.1 - cross-user execution environment statu
     expect(screen.getByRole('table')).toBeInTheDocument()
   })
 
-  it.each(['User', 'Workload Name', 'Type', 'Status', 'Deadline'])('sorts the active workloads by %s', async (header) => {
+  it.each(['User', 'Workload Name', 'Type', 'Status', 'Deadline'])('sorts the active workloads when the %s header is clicked', async (header) => {
     // Arrange
     const user = userEvent.setup()
     const trainingJob = {

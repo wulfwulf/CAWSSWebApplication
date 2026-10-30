@@ -217,7 +217,7 @@ export function MonitorPage() {
         <div className="monitor-summary">
           {(['created', 'scheduled', 'running', 'paused', 'completed', 'failed'] as StatusCode[]).map((code) => (
             <span key={code} className={`monitor-summary-item status-dot-${code}`}>
-              {STATUS_FILTER_LABELS[code]}: <strong>{workloads.filter((w) => w.statusCode === code).length}</strong>
+              {STATUS_FILTER_LABELS[code]}: <strong>{workloads.filter((workload) => workload.statusCode === code).length}</strong>
             </span>
           ))}
         </div>

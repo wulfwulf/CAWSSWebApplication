@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { Logo } from '@/components/atoms/Logo'
 
 describe('Logo', () => {
-  it('defaults to a 16px square icon', () => {
+  it('renders a 16px square icon when no size is given', () => {
     // Arrange
     const expectedSize = '16'
 
@@ -16,7 +16,7 @@ describe('Logo', () => {
     expect(svg).toHaveAttribute('height', expectedSize)
   })
 
-  it('accepts a custom size', () => {
+  it('renders at that size when a custom size is given', () => {
     // Arrange
     const size = 28
 

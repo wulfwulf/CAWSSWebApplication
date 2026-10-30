@@ -41,7 +41,7 @@ async function openRegisterDialog(user: ReturnType<typeof userEvent.setup>) {
 }
 
 describe('ContainerRegistryPage', () => {
-  it('renders the registry image list and a total count once loaded', () => {
+  it('renders the registry image list and a total count when the images have loaded', () => {
     // Arrange
     mockImages()
     mockCredentials()
@@ -55,7 +55,7 @@ describe('ContainerRegistryPage', () => {
     expect(screen.getByText(/Total images:/)).toHaveTextContent('1')
   })
 
-  it('does not show the summary bar before the images have loaded', () => {
+  it('does not show the summary bar when the images have not loaded yet', () => {
     // Arrange
     mockImages({ images: [], status: 'loading' })
     mockCredentials()
@@ -67,7 +67,7 @@ describe('ContainerRegistryPage', () => {
     expect(screen.queryByText(/Total images:/)).not.toBeInTheDocument()
   })
 
-  it('does not show the Register Image dialog until it is opened', () => {
+  it('does not show the Register Image dialog when it has not been opened', () => {
     // Arrange
     mockImages()
     mockCredentials()
@@ -97,7 +97,7 @@ describe('ContainerRegistryPage', () => {
     expect(screen.getByRole('button', { name: 'Generate credentials' })).toBeInTheDocument()
   })
 
-  it('closes the Register Image dialog again', async () => {
+  it('closes the Register Image dialog when it is closed again', async () => {
     // Arrange
     const user = userEvent.setup()
     mockImages()
@@ -126,7 +126,7 @@ describe('ContainerRegistryPage', () => {
     expect(rotate).toHaveBeenCalledTimes(1)
   })
 
-  it('shows the generated credentials in the push instructions', async () => {
+  it('shows the generated credentials in the push instructions when credentials are generated', async () => {
     // Arrange
     const user = userEvent.setup()
     mockImages()
@@ -146,7 +146,7 @@ describe('ContainerRegistryPage', () => {
   })
 
   /** tag/push use a bare host:port and a Docker-safe namespace; docker login keeps the URL and email. */
-  it.each([/docker tag/, /docker push/])('writes %s with a bare host and a Docker-safe namespace', async (command) => {
+  it.each([/docker tag/, /docker push/])('writes %s with a bare host and a Docker-safe namespace when showing the push instructions', async (command) => {
     // Arrange
     const user = userEvent.setup()
     mockImages()
@@ -176,7 +176,7 @@ describe('ContainerRegistryPage', () => {
     expect(screen.getByRole('alert')).toHaveTextContent(error)
   })
 
-  it('deletes an image once its deletion is confirmed', async () => {
+  it('deletes an image when its deletion is confirmed', async () => {
     // Arrange
     const user = userEvent.setup()
     const deleteImage = vi.fn().mockResolvedValue(true)

@@ -27,7 +27,7 @@ const request: CreateWorkloadRequest = {
 const plan = { estimatedRuntimeMinutes: 60 } as unknown as ExecutionPlan
 
 describe('useEstimateWorkload (US 3.1)', () => {
-  it('starts idle', () => {
+  it('is idle when nothing has been estimated', () => {
     // Arrange
     vi.mocked(apiClient.estimateWorkload).mockResolvedValue(plan)
 
@@ -38,7 +38,7 @@ describe('useEstimateWorkload (US 3.1)', () => {
     expect(result.current.status).toBe('idle')
   })
 
-  it('returns the plan on success and goes back to idle', async () => {
+  it('returns the plan and goes back to idle when the estimate succeeds', async () => {
     // Arrange
     vi.mocked(apiClient.estimateWorkload).mockResolvedValue(plan)
     const { result } = renderHook(() => useEstimateWorkload())
@@ -55,7 +55,7 @@ describe('useEstimateWorkload (US 3.1)', () => {
     expect(result.current.error).toBeNull()
   })
 
-  it('is estimating while the request is in flight', async () => {
+  it('is estimating when the request is in flight', async () => {
     // Arrange
     vi.mocked(apiClient.estimateWorkload).mockReturnValue(new Promise(() => {}))
     const { result } = renderHook(() => useEstimateWorkload())
@@ -69,7 +69,7 @@ describe('useEstimateWorkload (US 3.1)', () => {
     await waitFor(() => expect(result.current.status).toBe('estimating'))
   })
 
-  it('surfaces the ApiError problem detail on failure and returns null', async () => {
+  it('reports the problem detail and returns null when the estimate fails with an ApiError', async () => {
     // Arrange
     vi.mocked(apiClient.estimateWorkload).mockRejectedValue(
       new ApiError(400, { title: 'Bad Request', detail: 'dockerImage is required' }),
@@ -88,7 +88,7 @@ describe('useEstimateWorkload (US 3.1)', () => {
     expect(result.current.error).toBe('dockerImage is required')
   })
 
-  it('falls back to a generic message for a non-ApiError failure', async () => {
+  it('falls back to a generic message when the estimate fails with something other than an ApiError', async () => {
     // Arrange
     vi.mocked(apiClient.estimateWorkload).mockRejectedValue(new Error('network down'))
     const { result } = renderHook(() => useEstimateWorkload())

@@ -25,7 +25,7 @@ describe('extractRoles', () => {
   it.each<{ name: string; token: TokenRoleClaims }>([
     { name: 'no token', token: undefined },
     { name: 'realm_access without roles', token: { realm_access: {} } },
-  ])('returns an empty array for $name', ({ token }) => {
+  ])('returns an empty array when there is $name', ({ token }) => {
     // Arrange
     const tokenParsed = token
 

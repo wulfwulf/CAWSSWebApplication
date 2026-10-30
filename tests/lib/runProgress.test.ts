@@ -35,7 +35,7 @@ describe('formatShortDuration', () => {
     [120, '2h'],
     [135, '2h 15m'],
     [-3, '0m'],
-  ])('%d minutes -> %s', (minutes, expected) => {
+  ])('shows %s when the duration is %d minutes', (minutes, expected) => {
     // Arrange
     const input = minutes
 
@@ -49,9 +49,9 @@ describe('formatShortDuration', () => {
 
 describe('elapsedRuntimeMinutes', () => {
   it.each([
-    { name: 'counts only time inside windows while paused between them', firstRunning: T0, now: 45, expected: 30 },
-    { name: 'counts from the first start if it started late', firstRunning: iso(10), now: 30, expected: 20 },
-    { name: 'keeps counting after the last window', firstRunning: T0, now: 100, expected: 70 },
+    { name: 'counts only time inside windows when paused between them', firstRunning: T0, now: 45, expected: 30 },
+    { name: 'counts from the first start when it started late', firstRunning: iso(10), now: 30, expected: 20 },
+    { name: 'keeps counting when it runs past the last window', firstRunning: T0, now: 100, expected: 70 },
   ])('$name', ({ firstRunning, now, expected }) => {
     // Arrange
     const nowDate = at(now)
@@ -65,7 +65,7 @@ describe('elapsedRuntimeMinutes', () => {
 })
 
 describe('computeRunProgress', () => {
-  it('returns null for a running workload that has no Expected plan to measure against', () => {
+  it('returns null when a running workload has no Expected plan to measure against', () => {
     // Arrange
     const plans: ExecutionPlan[] = []
 
@@ -87,7 +87,7 @@ describe('computeRunProgress', () => {
     expect(progress).toBeNull()
   })
 
-  it('shows elapsed of planned runtime while running', () => {
+  it('shows elapsed of planned runtime when running', () => {
     // Arrange
     const now = at(15)
 
@@ -98,7 +98,7 @@ describe('computeRunProgress', () => {
     expect(progress).toEqual({ percent: 25, label: '15m elapsed of 1h · 45m remaining' })
   })
 
-  it('says it is paused, with the time left', () => {
+  it('says it is paused, with the time left, when paused', () => {
     // Arrange
     const now = at(45)
 
@@ -121,7 +121,7 @@ describe('computeRunProgress', () => {
     expect(progress).toEqual({ percent: 70, label: '1h 10m elapsed of 1h 40m (re-estimated) · 30m remaining' })
   })
 
-  it('never reports 100% while still running', () => {
+  it('never reports 100% when still running', () => {
     // Arrange
     const longAfterTheEstimate = at(200)
 
@@ -132,7 +132,7 @@ describe('computeRunProgress', () => {
     expect(progress!.percent).toBe(99)
   })
 
-  it('is 100% with the actual runtime once completed', () => {
+  it('is 100% with the actual runtime when completed', () => {
     // Arrange
     const actual = plan('Actual', 72, [[0, 102]], 102)
 
@@ -146,7 +146,7 @@ describe('computeRunProgress', () => {
   it.each<{ statusCode: StatusCode; label: string }>([
     { statusCode: 'running', label: '15m elapsed · no estimate yet' },
     { statusCode: 'paused', label: '15m elapsed · paused · no estimate yet' },
-  ])('shows only the elapsed time while $statusCode without an estimate', ({ statusCode, label }) => {
+  ])('shows only the elapsed time when $statusCode without an estimate', ({ statusCode, label }) => {
     // Arrange
     const now = at(15)
 
@@ -168,7 +168,7 @@ describe('computeRunProgress', () => {
     expect(progress).toEqual({ percent: 100, label: 'Completed' })
   })
 
-  it('shows no percentage for a failed run (its end time is unknown)', () => {
+  it('shows no percentage when the run failed (its end time is unknown)', () => {
     // Arrange
     const now = at(20)
 
@@ -181,7 +181,7 @@ describe('computeRunProgress', () => {
 })
 
 describe('computeRunDeviation', () => {
-  it('returns null until there is an Actual run', () => {
+  it('returns null when there is no Actual run yet', () => {
     // Arrange
     const plans = [original]
 
@@ -192,7 +192,7 @@ describe('computeRunDeviation', () => {
     expect(deviation).toBeNull()
   })
 
-  it('flags a run that took longer than the original estimate, and the deadline margin', () => {
+  it('flags the overrun and the deadline margin when a run took longer than the original estimate', () => {
     // Arrange
     const actual = plan('Actual', 90, [[0, 120]], 120)
 
@@ -208,7 +208,7 @@ describe('computeRunDeviation', () => {
     expect(deviation.revisedMinutes).toBeNull()
   })
 
-  it('flags a shorter run', () => {
+  it('flags the run when it was shorter', () => {
     // Arrange
     const actual = plan('Actual', 40, [[0, 40]], 40)
 
@@ -219,7 +219,7 @@ describe('computeRunDeviation', () => {
     expect(deviation.summary).toBe('Took 20m (33%) shorter than expected')
   })
 
-  it('treats a difference within 10% as on plan', () => {
+  it('treats the run as on plan when the difference is within 10%', () => {
     // Arrange
     const actual = plan('Actual', 63, [[0, 93]], 93)
 
@@ -231,7 +231,7 @@ describe('computeRunDeviation', () => {
     expect(deviation.summary).toBe('Ran as expected')
   })
 
-  it('reports a missed deadline and the re-estimate made while it overran', () => {
+  it('reports the missed deadline and the re-estimate when it overran', () => {
     // Arrange
     const revised = plan('Expected', 200, [[90, 200]], 95)
     const actual = plan('Actual', 210, [[0, 240]], 240)
@@ -245,7 +245,7 @@ describe('computeRunDeviation', () => {
     expect(deviation.revisedMinutes).toBe(200)
   })
 
-  it('does not report the re-estimate of a run that overran its windows by seconds but finished on plan', () => {
+  it('does not report the re-estimate when a run overran its windows by seconds but finished on plan', () => {
     // Arrange
     const revised = plan('Expected', 61, [[60, 61]], 60)
     const actual = plan('Actual', 60, [[0, 60]], 60)

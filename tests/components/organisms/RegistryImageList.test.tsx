@@ -20,7 +20,7 @@ function deleteButtonOf(repository: string) {
 }
 
 describe('RegistryImageList', () => {
-  it('shows a loading table while status is loading', () => {
+  it('shows a loading table when status is loading', () => {
     // Arrange
     const status = 'loading'
 
@@ -70,7 +70,7 @@ describe('RegistryImageList', () => {
     expect(screen.getByText('No tags')).toBeInTheDocument()
   })
 
-  it('selects every row via the header checkbox', async () => {
+  it('selects every row when the header checkbox is clicked', async () => {
     // Arrange
     const user = userEvent.setup()
     renderLoadedList()
@@ -96,7 +96,7 @@ describe('RegistryImageList', () => {
     expect(screen.getByLabelText('Select row team/ml-train')).not.toBeChecked()
   })
 
-  it('selects a single row', async () => {
+  it('selects a single row when its checkbox is clicked', async () => {
     // Arrange
     const user = userEvent.setup()
     renderLoadedList()
@@ -108,7 +108,7 @@ describe('RegistryImageList', () => {
     expect(screen.getByLabelText('Select row team/ml-train')).toBeChecked()
   })
 
-  it('deselects a selected row', async () => {
+  it('deselects a row when its checkbox is clicked again', async () => {
     // Arrange
     const user = userEvent.setup()
     renderLoadedList()
@@ -121,7 +121,7 @@ describe('RegistryImageList', () => {
     expect(screen.getByLabelText('Select row team/ml-train')).not.toBeChecked()
   })
 
-  it('renders view/delete row actions', () => {
+  it('renders view/delete row actions when images are listed', () => {
     // Arrange
     const loadedImages = images
 
@@ -188,7 +188,7 @@ describe('RegistryImageList', () => {
     expect(onDelete).not.toHaveBeenCalled()
   })
 
-  it('disables the delete button of the repository being deleted', () => {
+  it("disables a repository's delete button when it is being deleted", () => {
     // Arrange
     const deletingRepository = 'team/ml-train'
 

@@ -38,16 +38,6 @@
   border-color: var(--color-text-muted);
 }
 
-.btn-danger {
-  background: transparent;
-  color: var(--color-danger);
-  border-color: var(--color-danger-border);
-}
-
-.btn-danger:hover:not(:disabled) {
-  background: var(--color-danger-bg);
-}
-
 .btn:disabled {
   opacity: 0.55;
   cursor: not-allowed;

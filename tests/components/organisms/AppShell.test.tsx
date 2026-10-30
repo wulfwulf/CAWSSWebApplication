@@ -45,7 +45,7 @@ describe('AppShell', () => {
     expect(screen.queryByText('Logout')).not.toBeInTheDocument()
   })
 
-  it('renders the header, user email and nav (without a Users link) for a non-admin', () => {
+  it('renders the header, user email and nav without a Users link when the user is not an admin', () => {
     // Arrange
     mockAuth()
 
@@ -59,7 +59,7 @@ describe('AppShell', () => {
     expect(screen.queryByLabelText('Users')).not.toBeInTheDocument()
   })
 
-  it('adds the Users nav entry for an administrator (US 5.1)', () => {
+  it('adds the Users nav entry when the user is an administrator (US 5.1)', () => {
     // Arrange
     mockAuth({ isAdmin: true })
 

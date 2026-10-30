@@ -90,10 +90,10 @@ export const apiClient = {
 
   getWorkload: (id: string) => request<Workload>(`/api/workloads/${id}`),
 
-  /** The vCPU and RAM a workload may ask for, which depend on the deployment (backlog #26). */
+  /** The vCPU and RAM a workload may ask for, which depend on the deployment. */
   getWorkloadLimits: () => request<WorkloadLimits>('/api/workloads/limits'),
 
-  /** What comparable completed runs used, for the create form's RAM warning (backlog #24). */
+  /** What comparable completed runs used, for the create form's RAM warning. */
   getMemoryRecommendation: ({ workloadType, vCpu, width, height }: MemoryRecommendationQuery) => {
     const params = new URLSearchParams({ workloadType, vCpu: String(vCpu) })
     if (width !== undefined && height !== undefined) {
