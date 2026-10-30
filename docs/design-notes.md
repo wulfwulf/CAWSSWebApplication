@@ -183,8 +183,8 @@ The four pages of CLAUDE.md §4 (Level 3), inside `AppShell` (labelled side nav,
 - `WhitelistPanel`: the whitelisted emails (`GET /api/admin/whitelist`) in a `DataTable`, an "Add User"
   modal (`POST /api/admin/whitelist`) and remove with an inline confirmation
   (`DELETE /api/admin/whitelist/{email}`). The API only stores the email: the name is derived from it,
-  the modal asks only for the email (its name and role fields, which were discarded, were removed on
-  30/10/2026), and the table's role and status columns are presentational.
+  and the modal asks only for the email. Its discarded name and role fields, and the table's fixed
+  "User" role and "Active" status columns, were removed on 30/10/2026.
 - Client-side gate `AdminRoute`; enforced server-side by `[Authorize(Roles = "administrator")]`.
 
 ### 4. ContainerRegistryPage (`/registry`)

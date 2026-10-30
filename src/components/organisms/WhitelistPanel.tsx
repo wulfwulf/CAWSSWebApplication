@@ -105,8 +105,8 @@ function AddUserModal({
   )
 }
 
-/** US 1.1/1.3: administrators add and remove whitelisted emails. The name is derived from the email and
- * the Role/Active-status columns are presentational; the API only stores email and createdAt. */
+/** US 1.1/1.3: administrators add and remove whitelisted emails. The API only stores email and createdAt;
+ * the name is derived from the email. */
 export function WhitelistPanel() {
   const { emails, status, error, addEmail, addStatus, addError, removeEmail, removingEmail } =
     useWhitelist()
@@ -151,26 +151,11 @@ export function WhitelistPanel() {
       render: (row) => <span className="workload-table-mono">{row.email}</span>,
     },
     {
-      key: 'role',
-      header: 'Role',
-      render: () => <span className="user-role-badge">User</span>,
-    },
-    {
       key: 'created',
       header: 'Created',
       sortable: true,
       sortValue: (row) => row.createdAt,
       render: (row) => <span className="workload-table-mono">{formatDanishDate(row.createdAt)}</span>,
-    },
-    {
-      key: 'status',
-      header: 'Status',
-      render: () => (
-        <span className="status-pill status-completed">
-          <span className="status-pill-dot" aria-hidden="true" />
-          Active
-        </span>
-      ),
     },
   ]
 
@@ -188,7 +173,7 @@ export function WhitelistPanel() {
       </header>
 
       <p className="monitor-meta-line">
-        <strong>Total users:</strong> {rows.length} &nbsp;&middot;&nbsp; <strong>Active:</strong> {rows.length}
+        <strong>Total users:</strong> {rows.length}
       </p>
 
       <input
