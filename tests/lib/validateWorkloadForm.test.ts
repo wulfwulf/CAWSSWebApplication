@@ -17,6 +17,8 @@ const NOW = new Date('2026-09-15T12:00:00Z')
 
 /** As GET /api/workloads/limits answers on the production server. */
 const LIMITS: ResourceLimits = { minVCpu: 0.1, maxVCpu: 10, vCpuStep: 0.1, maxRamMb: 1024 }
+/** The production server's limits: whole vCPU (decision log 30/10/2026) and P.3's caps. */
+const WHOLE_VCPU_LIMITS: ResourceLimits = { minVCpu: 1, maxVCpu: 2, vCpuStep: 1, maxRamMb: 2048 }
 
 function validValues(overrides: Partial<WorkloadFormValues> = {}): WorkloadFormValues {
   return {
@@ -118,13 +120,24 @@ describe('validateWorkloadForm', () => {
 
   it('only checks the vCPU minimum when the maximum is not known', () => {
     // Arrange
-    const values = validValues({ vCpu: '0.05' })
+    const values = validValues({ vCpu: '0.5' })
 
     // Act
     const errors = validateWorkloadForm(values, FALLBACK_RESOURCE_LIMITS, NOW)
 
     // Assert
-    expect(errors.vCpu).toBe('vCPU must be at least 0.1.')
+    expect(errors.vCpu).toBe('vCPU must be at least 1.')
+  })
+
+  it('asks for a whole number when the vCPU step is 1', () => {
+    // Arrange
+    const values = validValues({ vCpu: '1.5' })
+
+    // Act
+    const errors = validateWorkloadForm(values, WHOLE_VCPU_LIMITS, NOW)
+
+    // Assert
+    expect(errors.vCpu).toBe('vCPU must be a whole number.')
   })
 
   it.each([
@@ -329,7 +342,7 @@ describe('incompleteFormHint', () => {
 })
 
 describe('resource limits (backlog #26)', () => {
-  it('falls back to a 0.1 vCPU step without a maximum and 1024 MB RAM when the limits are not known', () => {
+  it('falls back to whole vCPU without a maximum and 2048 MB RAM when the limits are not known', () => {
     // Arrange
     const fetched = null
 
@@ -337,7 +350,7 @@ describe('resource limits (backlog #26)', () => {
     const limits = toResourceLimits(fetched)
 
     // Assert
-    expect(limits).toEqual({ minVCpu: 0.1, maxVCpu: null, vCpuStep: 0.1, maxRamMb: 1024 })
+    expect(limits).toEqual({ minVCpu: 1, maxVCpu: null, vCpuStep: 1, maxRamMb: 2048 })
   })
 
   it('uses the fetched limits when there are some', () => {
@@ -353,7 +366,8 @@ describe('resource limits (backlog #26)', () => {
 
   it.each([
     { limits: LIMITS, expected: '0.1–10 vCPU, in steps of 0.1' },
-    { limits: FALLBACK_RESOURCE_LIMITS, expected: 'At least 0.1 vCPU, in steps of 0.1' },
+    { limits: WHOLE_VCPU_LIMITS, expected: '1–2 vCPU' },
+    { limits: FALLBACK_RESOURCE_LIMITS, expected: 'At least 1 vCPU' },
   ])('describes the vCPU range as "$expected"', ({ limits, expected }) => {
     // Arrange
     const resourceLimits = limits

@@ -13,7 +13,7 @@ export interface Workload {
   name: string
   dockerImage: string
   workloadType: WorkloadType
-  /** A CPU-time quota, which may be a fraction such as 0.5 (backlog #27). */
+  /** A CPU-time quota, a whole number of CPUs (fractions such as 0.5 were allowed before 30/10/2026). */
   vCpu: number
   ramMb: number
   deadlineUtc: string

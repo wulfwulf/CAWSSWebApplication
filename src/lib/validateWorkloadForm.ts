@@ -46,14 +46,15 @@ export interface ResourceLimits {
   maxRamMb: number
 }
 
-/** P.3: at most 1 GB RAM per workload, same as the server-side cap. */
-const MAX_RAM_MB_PER_WORKLOAD = 1024
+/** P.3: at most 2 GB RAM per workload, same as the server-side cap. */
+const MAX_RAM_MB_PER_WORKLOAD = 2048
 
-/** Used when GET /api/workloads/limits can't be fetched; the Backend API still validates. */
+/** Used when GET /api/workloads/limits can't be fetched; the Backend API still validates. vCPU is a whole
+ * number (backend-api decision log 30/10/2026). */
 export const FALLBACK_RESOURCE_LIMITS: ResourceLimits = {
-  minVCpu: 0.1,
+  minVCpu: 1,
   maxVCpu: null,
-  vCpuStep: 0.1,
+  vCpuStep: 1,
   maxRamMb: MAX_RAM_MB_PER_WORKLOAD,
 }
 
@@ -100,16 +101,17 @@ function isMultipleOf(value: number, step: number): boolean {
   return Math.abs(steps - Math.round(steps)) < 1e-6
 }
 
-/** E.g. "0.1–10 vCPU, in steps of 0.1", or "At least 0.1 vCPU, ..." when the maximum isn't known. */
+/** E.g. "1–2 vCPU" for whole vCPU, "0.1–10 vCPU, in steps of 0.1" for another step, or "At least 1 vCPU"
+ * when the maximum isn't known. */
 export function vCpuRangeHint(limits: ResourceLimits): string {
   const range =
     limits.maxVCpu === null
       ? `At least ${formatVCpu(limits.minVCpu)}`
       : `${formatVCpuAmount(limits.minVCpu)}–${formatVCpu(limits.maxVCpu)}`
-  return `${range}, in steps of ${formatVCpuAmount(limits.vCpuStep)}`
+  return limits.vCpuStep === 1 ? range : `${range}, in steps of ${formatVCpuAmount(limits.vCpuStep)}`
 }
 
-/** E.g. "1–1024 MB". */
+/** E.g. "1–2048 MB". */
 export function ramRangeHint(limits: ResourceLimits): string {
   return `${MIN_RAM_MB}–${limits.maxRamMb} MB`
 }
@@ -126,7 +128,7 @@ function vCpuError(raw: string, { minVCpu, maxVCpu, vCpuStep }: ResourceLimits):
     return `vCPU must be between ${formatVCpuAmount(minVCpu)} and ${formatVCpuAmount(maxVCpu)}.`
   }
   if (!isMultipleOf(value, vCpuStep)) {
-    return `vCPU must be a multiple of ${formatVCpuAmount(vCpuStep)}.`
+    return vCpuStep === 1 ? 'vCPU must be a whole number.' : `vCPU must be a multiple of ${formatVCpuAmount(vCpuStep)}.`
   }
   return undefined
 }

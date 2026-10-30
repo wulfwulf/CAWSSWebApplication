@@ -281,8 +281,8 @@ describe('WorkloadForm (US 2.1-2.3, backlog #24/#26/#27) - the "form" phase (est
     // Assert
     const vCpu = screen.getByLabelText(VCPU_LABEL)
     expect(vCpu).not.toHaveAttribute('max')
-    expect(vCpu).toHaveAccessibleDescription('At least 0.1 vCPU, in steps of 0.1')
-    expect(screen.getByLabelText(RAM_LABEL)).toHaveAttribute('max', '1024')
+    expect(vCpu).toHaveAccessibleDescription('At least 1 vCPU')
+    expect(screen.getByLabelText(RAM_LABEL)).toHaveAttribute('max', '2048')
   })
 
   it('warns, without blocking, when the RAM is below what comparable runs used (backlog #24)', async () => {
