@@ -15,10 +15,7 @@ import type { CreateWorkloadRequest } from '@/types/workload'
 
 const NOW = new Date('2026-09-15T12:00:00Z')
 
-/** Fractional limits, to cover a vCPU step below 1. */
-const LIMITS: ResourceLimits = { minVCpu: 0.1, maxVCpu: 10, vCpuStep: 0.1, maxRamMb: 1024 }
-/** The production server's limits: whole vCPU and P.3's caps. */
-const WHOLE_VCPU_LIMITS: ResourceLimits = { minVCpu: 1, maxVCpu: 2, vCpuStep: 1, maxRamMb: 2048 }
+const LIMITS: ResourceLimits = { maxVCpu: 2, maxRamMb: 1024 }
 
 function validValues(overrides: Partial<WorkloadFormValues> = {}): WorkloadFormValues {
   return {
@@ -90,7 +87,7 @@ describe('validateWorkloadForm', () => {
     expect(errors.deadlineLocal).toBe(expected)
   })
 
-  it.each(['0.1', '0.5', '1.5', '2', '10'])('accepts %s vCPU, a multiple of 0.1 within the limits (backlog #27)', (vCpu) => {
+  it.each(['1', '2'])('accepts the vCPU when it is %s, a whole number within the limits', (vCpu) => {
     // Arrange
     const values = validValues({ vCpu })
 
@@ -102,12 +99,12 @@ describe('validateWorkloadForm', () => {
   })
 
   it.each([
-    { vCpu: '0', expected: 'vCPU must be between 0.1 and 10.' },
-    { vCpu: '-1', expected: 'vCPU must be between 0.1 and 10.' },
-    { vCpu: '10.1', expected: 'vCPU must be between 0.1 and 10.' },
-    { vCpu: '1.25', expected: 'vCPU must be a multiple of 0.1.' },
-    { vCpu: 'abc', expected: 'vCPU must be a number.' },
-  ])('rejects $vCpu vCPU (backlog #26)', ({ vCpu, expected }) => {
+    { vCpu: '0', expected: 'vCPU must be between 1 and 2.' },
+    { vCpu: '-1', expected: 'vCPU must be between 1 and 2.' },
+    { vCpu: '3', expected: 'vCPU must be between 1 and 2.' },
+    { vCpu: '1.5', expected: 'vCPU must be a whole number.' },
+    { vCpu: 'abc', expected: 'vCPU must be a whole number.' },
+  ])('rejects the vCPU when it is $vCpu (backlog #26)', ({ vCpu, expected }) => {
     // Arrange
     const values = validValues({ vCpu })
 
@@ -120,24 +117,13 @@ describe('validateWorkloadForm', () => {
 
   it('only checks the vCPU minimum when the maximum is not known', () => {
     // Arrange
-    const values = validValues({ vCpu: '0.5' })
+    const values = validValues({ vCpu: '0' })
 
     // Act
     const errors = validateWorkloadForm(values, FALLBACK_RESOURCE_LIMITS, NOW)
 
     // Assert
     expect(errors.vCpu).toBe('vCPU must be at least 1.')
-  })
-
-  it('asks for a whole number when the vCPU step is 1', () => {
-    // Arrange
-    const values = validValues({ vCpu: '1.5' })
-
-    // Act
-    const errors = validateWorkloadForm(values, WHOLE_VCPU_LIMITS, NOW)
-
-    // Assert
-    expect(errors.vCpu).toBe('vCPU must be a whole number.')
   })
 
   it.each([
@@ -350,12 +336,12 @@ describe('resource limits (backlog #26)', () => {
     const limits = toResourceLimits(fetched)
 
     // Assert
-    expect(limits).toEqual({ minVCpu: 1, maxVCpu: null, vCpuStep: 1, maxRamMb: 2048 })
+    expect(limits).toEqual({ maxVCpu: null, maxRamMb: 2048 })
   })
 
   it('uses the fetched limits when there are some', () => {
     // Arrange
-    const fetched = { minVCpu: 0.1, maxVCpu: 9, vCpuStep: 0.1, maxRamMb: 1024 }
+    const fetched = { maxVCpu: 1, maxRamMb: 1024 }
 
     // Act
     const limits = toResourceLimits(fetched)
@@ -365,8 +351,7 @@ describe('resource limits (backlog #26)', () => {
   })
 
   it.each([
-    { limits: LIMITS, expected: '0.1–10 vCPU, in steps of 0.1' },
-    { limits: WHOLE_VCPU_LIMITS, expected: '1–2 vCPU' },
+    { limits: LIMITS, expected: '1–2 vCPU' },
     { limits: FALLBACK_RESOURCE_LIMITS, expected: 'At least 1 vCPU' },
   ])('describes the vCPU range as "$expected"', ({ limits, expected }) => {
     // Arrange
@@ -392,15 +377,15 @@ describe('resource limits (backlog #26)', () => {
 })
 
 describe('toCreateWorkloadRequest', () => {
-  it('sends a fractional vCPU as a number (backlog #27)', () => {
+  it('sends the vCPU as a number when the form holds it as text', () => {
     // Arrange
-    const values = validValues({ vCpu: '0.5' })
+    const values = validValues({ vCpu: '2' })
 
     // Act
     const request = toCreateWorkloadRequest(values)
 
     // Assert
-    expect(request.vCpu).toBe(0.5)
+    expect(request.vCpu).toBe(2)
   })
 
   it('converts the deadline from Danish time to UTC', () => {

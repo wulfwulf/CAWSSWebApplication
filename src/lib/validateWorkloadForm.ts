@@ -1,7 +1,7 @@
 import { VIDEO_RESOLUTION_PRESETS, videoResolutionValue } from '../types/workload'
 import type { CreateWorkloadRequest, VideoResolution, WorkloadLimits, WorkloadType } from '../types/workload'
 import { parseDanishLocal } from './danishTime'
-import { formatVCpu, formatVCpuAmount } from './formatWorkload'
+import { formatVCpu } from './formatWorkload'
 
 export interface WorkloadFormValues {
   name: string
@@ -40,23 +40,21 @@ export type WorkloadFormErrors = Partial<Record<keyof WorkloadFormValues, string
 
 /** The vCPU and RAM a workload may ask for; maxVCpu is null when it isn't known. */
 export interface ResourceLimits {
-  minVCpu: number
   maxVCpu: number | null
-  vCpuStep: number
   maxRamMb: number
 }
 
 /** P.3: at most 2 GB RAM per workload, same as the server-side cap. */
 const MAX_RAM_MB_PER_WORKLOAD = 2048
 
-/** Used when GET /api/workloads/limits can't be fetched; the Backend API still validates. vCPU is a whole
- * number. */
+/** Used when GET /api/workloads/limits can't be fetched; the Backend API still validates. */
 export const FALLBACK_RESOURCE_LIMITS: ResourceLimits = {
-  minVCpu: 1,
   maxVCpu: null,
-  vCpuStep: 1,
   maxRamMb: MAX_RAM_MB_PER_WORKLOAD,
 }
+
+/** vCPU is given in whole CPUs. */
+export const MIN_VCPU = 1
 
 /** RAM is given in whole MB. */
 export const MIN_RAM_MB = 1
@@ -95,20 +93,9 @@ function isPositiveNumber(raw: string): boolean {
   return Number.isFinite(value) && value > 0
 }
 
-/** Tolerates float noise, e.g. 0.3 / 0.1 = 2.9999999999999996. */
-function isMultipleOf(value: number, step: number): boolean {
-  const steps = value / step
-  return Math.abs(steps - Math.round(steps)) < 1e-6
-}
-
-/** E.g. "1–2 vCPU" for whole vCPU, "0.1–10 vCPU, in steps of 0.1" for another step, or "At least 1 vCPU"
- * when the maximum isn't known. */
+/** E.g. "1–2 vCPU", or "At least 1 vCPU" when the maximum isn't known. */
 export function vCpuRangeHint(limits: ResourceLimits): string {
-  const range =
-    limits.maxVCpu === null
-      ? `At least ${formatVCpu(limits.minVCpu)}`
-      : `${formatVCpuAmount(limits.minVCpu)}–${formatVCpu(limits.maxVCpu)}`
-  return limits.vCpuStep === 1 ? range : `${range}, in steps of ${formatVCpuAmount(limits.vCpuStep)}`
+  return limits.maxVCpu === null ? `At least ${formatVCpu(MIN_VCPU)}` : `${MIN_VCPU}–${formatVCpu(limits.maxVCpu)}`
 }
 
 /** E.g. "1–2048 MB". */
@@ -116,19 +103,16 @@ export function ramRangeHint(limits: ResourceLimits): string {
   return `${MIN_RAM_MB}–${limits.maxRamMb} MB`
 }
 
-function vCpuError(raw: string, { minVCpu, maxVCpu, vCpuStep }: ResourceLimits): string | undefined {
+function vCpuError(raw: string, { maxVCpu }: ResourceLimits): string | undefined {
   const value = Number(raw)
-  if (!Number.isFinite(value)) {
-    return 'vCPU must be a number.'
+  if (!Number.isInteger(value)) {
+    return 'vCPU must be a whole number.'
   }
-  if (maxVCpu === null && value < minVCpu) {
-    return `vCPU must be at least ${formatVCpuAmount(minVCpu)}.`
+  if (maxVCpu === null && value < MIN_VCPU) {
+    return `vCPU must be at least ${MIN_VCPU}.`
   }
-  if (maxVCpu !== null && (value < minVCpu || value > maxVCpu)) {
-    return `vCPU must be between ${formatVCpuAmount(minVCpu)} and ${formatVCpuAmount(maxVCpu)}.`
-  }
-  if (!isMultipleOf(value, vCpuStep)) {
-    return vCpuStep === 1 ? 'vCPU must be a whole number.' : `vCPU must be a multiple of ${formatVCpuAmount(vCpuStep)}.`
+  if (maxVCpu !== null && (value < MIN_VCPU || value > maxVCpu)) {
+    return `vCPU must be between ${MIN_VCPU} and ${maxVCpu}.`
   }
   return undefined
 }

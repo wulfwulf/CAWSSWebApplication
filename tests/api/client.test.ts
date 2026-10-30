@@ -220,8 +220,8 @@ describe('apiClient', () => {
   it.each([
     {
       name: 'an ai-training',
-      query: { workloadType: 'ai-training' as const, vCpu: 0.5 },
-      expected: '/api/workloads/memory-recommendation?workloadType=ai-training&vCpu=0.5',
+      query: { workloadType: 'ai-training' as const, vCpu: 1 },
+      expected: '/api/workloads/memory-recommendation?workloadType=ai-training&vCpu=1',
     },
     {
       name: 'a video-rendering',

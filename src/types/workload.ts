@@ -67,9 +67,7 @@ export interface CreateWorkloadRequest {
 
 /** Response of GET /api/workloads/limits: the resources a workload may ask for. */
 export interface WorkloadLimits {
-  minVCpu: number
   maxVCpu: number
-  vCpuStep: number
   maxRamMb: number
 }
 

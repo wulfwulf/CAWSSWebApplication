@@ -18,6 +18,7 @@ import { FormField } from '../molecules/FormField'
 import {
   EMPTY_WORKLOAD_FORM_VALUES,
   MIN_RAM_MB,
+  MIN_VCPU,
   incompleteFormHint,
   isWorkloadFormValid,
   ramRangeHint,
@@ -228,11 +229,11 @@ export function WorkloadForm({
           <Input
             id="workload-vcpu"
             type="number"
-            inputMode="decimal"
+            inputMode="numeric"
             placeholder="1"
-            min={limits.minVCpu}
+            min={MIN_VCPU}
             max={limits.maxVCpu ?? undefined}
-            step={limits.vCpuStep}
+            step={1}
             aria-required
             aria-describedby={formFieldDescribedBy('workload-vcpu', { hint: vCpuHint, error: errors.vCpu })}
             hasError={Boolean(errors.vCpu)}

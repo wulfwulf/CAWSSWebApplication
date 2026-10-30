@@ -9,7 +9,7 @@ vi.mock('@/api/client', async () => {
   return { ...actual, apiClient: { getWorkloadLimits: vi.fn() } }
 })
 
-const limits: WorkloadLimits = { minVCpu: 0.1, maxVCpu: 10, vCpuStep: 0.1, maxRamMb: 1024 }
+const limits: WorkloadLimits = { maxVCpu: 2, maxRamMb: 1024 }
 
 describe('useWorkloadLimits (backlog #26)', () => {
   it('starts loading without limits', () => {

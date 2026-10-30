@@ -127,7 +127,7 @@ function arrangeMonitorPage({
     deleteError: null,
   })
   vi.mocked(useWorkloadLimits).mockReturnValue({
-    limits: { minVCpu: 0.1, maxVCpu: 10, vCpuStep: 0.1, maxRamMb: 1024 },
+    limits: { maxVCpu: 2, maxRamMb: 1024 },
     status: 'success',
     error: null,
   })

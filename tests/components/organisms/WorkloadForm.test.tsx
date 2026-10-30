@@ -40,7 +40,7 @@ const SIZE_FIELDS: Record<string, [string, string][]> = {
   ],
 }
 const INCOMPLETE_HINT = 'Fill in every field marked * to estimate.'
-const LIMITS: WorkloadLimits = { minVCpu: 0.1, maxVCpu: 10, vCpuStep: 0.1, maxRamMb: 1024 }
+const LIMITS: WorkloadLimits = { maxVCpu: 2, maxRamMb: 1024 }
 const RECOMMENDATION: MemoryRecommendation = { recommendedRamMb: 620, highestPeakMemoryMb: 514, comparableRuns: 3 }
 
 function renderForm(
@@ -193,9 +193,9 @@ describe('WorkloadForm (US 2.1-2.3, backlog #24/#26/#27) - the "form" phase (est
 
     // Assert
     const vCpu = screen.getByLabelText(VCPU_LABEL)
-    expect(screen.getByRole('alert')).toHaveTextContent('vCPU must be between 0.1 and 10.')
+    expect(screen.getByRole('alert')).toHaveTextContent('vCPU must be between 1 and 2.')
     expect(vCpu).toHaveAttribute('aria-invalid', 'true')
-    expect(vCpu).toHaveAccessibleDescription('0.1–10 vCPU, in steps of 0.1 vCPU must be between 0.1 and 10.')
+    expect(vCpu).toHaveAccessibleDescription('1–2 vCPU vCPU must be between 1 and 2.')
   })
 
   it('clears the error once the value is fixed', async () => {
@@ -237,33 +237,19 @@ describe('WorkloadForm (US 2.1-2.3, backlog #24/#26/#27) - the "form" phase (est
     expect(onEstimate).not.toHaveBeenCalled()
   })
 
-  it('estimates a fractional vCPU (backlog #27)', async () => {
-    // Arrange
-    const user = userEvent.setup()
-    const onEstimate = vi.fn().mockResolvedValue(null)
-    renderForm({ onEstimate })
-    await fillForm(user, { vCpu: '0.5' })
-
-    // Act
-    await user.click(estimateButton())
-
-    // Assert
-    expect(onEstimate).toHaveBeenCalledWith(expect.objectContaining({ vCpu: 0.5 }))
-  })
-
   it('caps the vCPU and RAM fields with the fetched limits and shows the ranges (backlog #26)', () => {
     // Arrange
-    const limits = { ...LIMITS, maxVCpu: 9, maxRamMb: 768 }
+    const limits = { ...LIMITS, maxRamMb: 768 }
 
     // Act
     renderForm({}, { limits })
 
     // Assert
     const vCpu = screen.getByLabelText(VCPU_LABEL)
-    expect(vCpu).toHaveAttribute('min', '0.1')
-    expect(vCpu).toHaveAttribute('max', '9')
-    expect(vCpu).toHaveAttribute('step', '0.1')
-    expect(vCpu).toHaveAccessibleDescription('0.1–9 vCPU, in steps of 0.1')
+    expect(vCpu).toHaveAttribute('min', '1')
+    expect(vCpu).toHaveAttribute('max', '2')
+    expect(vCpu).toHaveAttribute('step', '1')
+    expect(vCpu).toHaveAccessibleDescription('1–2 vCPU')
     const ram = screen.getByLabelText(RAM_LABEL)
     expect(ram).toHaveAttribute('max', '768')
     expect(ram).toHaveAccessibleDescription('1–768 MB')
