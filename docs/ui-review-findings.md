@@ -28,7 +28,9 @@ The password is only shown in the response itself (not kept in state after a ref
 "won't be shown again" note, in line with CLAUDE.md §8/KA-04. See
 `useRegistryCredentials.ts`/`.test.tsx` and `ContainerRegistryPage.tsx`/`.test.tsx`.
 
-## 3. Cosmetic placeholder fields without data
+## 3. [CLOSED 23/09/2026] Cosmetic placeholder fields without data
+
+Removed in the visual redesign of 23/09/2026 (`design-notes.md`). Original description:
 
 None of these is incorrect functionality — they are permanent "—" dashes that have never been connected
 to real data:
@@ -43,7 +45,7 @@ point 8).
 
 ## 4. US 3.3 ("explain" the runtime) is thin in the UI, because the backend only delivers one line
 
-The backend today only returns `StatusText` ("Estimated via {method} ({N} historical samples)") — no
+The backend only returns `StatusText` (e.g. "Estimated from 7 earlier runs of the same kind.") — no
 structured breakdown (e.g. which rate/median/formula went into it). `ExecutionPlanPanel` shows this line
 nicely, but naturally cannot show more than the backend delivers. Related to
 `backend-api/docs/architecture/backlog.md` — mentioned here because it is a UI-visible consequence, even
