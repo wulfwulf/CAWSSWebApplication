@@ -12,7 +12,7 @@ vi.mock('@/api/client', async () => {
 const limits: WorkloadLimits = { maxVCpu: 2, maxRamMb: 1024 }
 
 describe('useWorkloadLimits (backlog #26)', () => {
-  it('starts loading without limits', () => {
+  it('is loading without limits when they have not arrived yet', () => {
     // Arrange
     vi.mocked(apiClient.getWorkloadLimits).mockResolvedValue(limits)
 
@@ -23,7 +23,7 @@ describe('useWorkloadLimits (backlog #26)', () => {
     expect(result.current).toEqual({ limits: null, status: 'loading', error: null })
   })
 
-  it('resolves to the limits from GET /api/workloads/limits', async () => {
+  it('resolves to the limits when GET /api/workloads/limits succeeds', async () => {
     // Arrange
     vi.mocked(apiClient.getWorkloadLimits).mockResolvedValue(limits)
 
@@ -50,7 +50,7 @@ describe('useWorkloadLimits (backlog #26)', () => {
     expect(result.current).toEqual({ limits: null, status: 'error', error: expected })
   })
 
-  it('ignores limits that arrive after unmounting', async () => {
+  it('ignores limits when they arrive after unmounting', async () => {
     // Arrange
     let resolve: (value: WorkloadLimits) => void = () => {}
     vi.mocked(apiClient.getWorkloadLimits).mockReturnValue(
@@ -70,7 +70,7 @@ describe('useWorkloadLimits (backlog #26)', () => {
     expect(result.current.limits).toBeNull()
   })
 
-  it('ignores a failure that arrives after unmounting', async () => {
+  it('ignores a failure when it arrives after unmounting', async () => {
     // Arrange
     let reject: (reason: Error) => void = () => {}
     vi.mocked(apiClient.getWorkloadLimits).mockReturnValue(

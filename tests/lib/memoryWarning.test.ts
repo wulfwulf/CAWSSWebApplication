@@ -13,7 +13,7 @@ function values(overrides: Partial<WorkloadFormValues> = {}): WorkloadFormValues
 }
 
 describe('memoryRecommendationQuery (backlog #24)', () => {
-  it('asks about runs of the same type and vCPU', () => {
+  it('asks about runs of the same type and vCPU when both are filled in', () => {
     // Arrange
     const formValues = values({ vCpu: '1' })
 
@@ -33,7 +33,7 @@ describe('memoryRecommendationQuery (backlog #24)', () => {
       overrides: { workloadType: 'video-rendering' as const, resolution: '' },
       errors: {},
     },
-  ])('is null while $name', ({ overrides, errors }) => {
+  ])('is null when $name', ({ overrides, errors }) => {
     // Arrange
     const formValues = values(overrides)
 
@@ -44,7 +44,7 @@ describe('memoryRecommendationQuery (backlog #24)', () => {
     expect(query).toBeNull()
   })
 
-  it('asks about video runs at the chosen resolution', () => {
+  it('asks about video runs at that resolution when one is chosen', () => {
     // Arrange
     const formValues = values({ workloadType: 'video-rendering', resolution: '3840x2160' })
 

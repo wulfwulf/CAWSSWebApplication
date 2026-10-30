@@ -106,7 +106,7 @@ describe('WorkloadDetailPanel', () => {
     vi.useRealTimers()
   })
 
-  it('shows a loading state while the workload is loading', () => {
+  it('shows a loading state when the workload is loading', () => {
     // Arrange
     mockHooks({ workloadState: { workload: null, status: 'loading', error: null, refetch: vi.fn() } })
 
@@ -128,7 +128,7 @@ describe('WorkloadDetailPanel', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('boom')
   })
 
-  it('treats a success status with a null workload as "not found"', () => {
+  it('shows "not found" when the status is success with a null workload', () => {
     // Arrange
     mockHooks({ workloadState: { workload: null, status: 'success', error: null, refetch: vi.fn() } })
 
@@ -139,7 +139,7 @@ describe('WorkloadDetailPanel', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('Workload not found.')
   })
 
-  it('renders the execution plan section on success, without repeating specs already shown in the row above', () => {
+  it("renders the execution plan section, without repeating the row's specs, when the workload has loaded", () => {
     // Arrange
     mockHooks()
 
@@ -153,7 +153,7 @@ describe('WorkloadDetailPanel', () => {
     expect(screen.queryByText('AI Training')).not.toBeInTheDocument()
   })
 
-  it('does not show the status text of a running workload (the progress block covers it)', () => {
+  it('does not show the status text when the workload is running (the progress block covers it)', () => {
     // Arrange
     mockHooks({ workloadState: withWorkload({ statusText: 'Running past its planned windows - 60% done; estimated finish 14:32.' }) })
 
@@ -164,7 +164,7 @@ describe('WorkloadDetailPanel', () => {
     expect(screen.queryByText(/Running past its planned windows/)).not.toBeInTheDocument()
   })
 
-  it('shows why a workload failed or was cancelled', () => {
+  it('shows why when a workload failed or was cancelled', () => {
     // Arrange
     mockHooks({ workloadState: withWorkload({ statusCode: 'failed', statusText: 'Cancelled by user' }) })
 
@@ -175,7 +175,7 @@ describe('WorkloadDetailPanel', () => {
     expect(screen.getByText('Cancelled by user')).toBeInTheDocument()
   })
 
-  it('shows a progress bar with elapsed and remaining time for a running workload', () => {
+  it('shows a progress bar with elapsed and remaining time when the workload is running', () => {
     // Arrange
     mockHooks()
 
@@ -188,7 +188,7 @@ describe('WorkloadDetailPanel', () => {
     expect(screen.getByText('30m elapsed of 1h · 30m remaining')).toBeInTheDocument()
   })
 
-  it('shows the elapsed time without a percentage while a workload without an estimate runs', () => {
+  it('shows the elapsed time without a percentage when a workload without an estimate runs', () => {
     // Arrange
     mockHooks({ planState: withPlans([noEstimatePlan]) })
 
@@ -201,7 +201,7 @@ describe('WorkloadDetailPanel', () => {
     expect(screen.queryByRole('progressbar')).not.toBeInTheDocument()
   })
 
-  it('says a scheduled workload has not started yet instead of showing progress', () => {
+  it('says it has not started yet instead of showing progress when the workload is scheduled', () => {
     // Arrange
     mockHooks({ workloadState: withWorkload({ statusCode: 'scheduled', firstRunningAtUtc: null }) })
 
@@ -225,7 +225,7 @@ describe('WorkloadDetailPanel', () => {
     expect(screen.getByText('30m elapsed of 1h (re-estimated) · 30m remaining')).toBeInTheDocument()
   })
 
-  it('keeps the original plan visible above a revised estimate, struck through as not having held', () => {
+  it('keeps the original plan visible above, struck through as not having held, when the estimate was revised', () => {
     // Arrange
     mockHooks({ planState: withPlans([shortPlan, revisedPlan]) })
 
@@ -303,7 +303,7 @@ describe('WorkloadDetailPanel', () => {
     expect(deviation).toHaveTextContent('so its estimate was revised to 1h while')
   })
 
-  it('shows no separate original plan while the original plan is still the current one', () => {
+  it('shows no separate original plan when the original plan is still the current one', () => {
     // Arrange
     mockHooks()
 
@@ -314,7 +314,7 @@ describe('WorkloadDetailPanel', () => {
     expect(screen.queryByRole('region', { name: 'Original plan' })).not.toBeInTheDocument()
   })
 
-  it('under the Actual run, shows how it deviated from the expected run', () => {
+  it('shows how the run deviated from the expected run when there is an Actual run', () => {
     // Arrange
     mockHooks({
       workloadState: withWorkload({ statusCode: 'completed', statusText: 'Container exited on its own' }),
@@ -336,7 +336,7 @@ describe('WorkloadDetailPanel', () => {
     expect(screen.queryByRole('progressbar')).not.toBeInTheDocument()
   })
 
-  it('under the Actual run of a workload without an estimate, shows its runtime and deadline but nothing to compare with', () => {
+  it('shows the runtime and deadline but nothing to compare with when a workload without an estimate has an Actual run', () => {
     // Arrange
     mockHooks({
       workloadState: withWorkload({ statusCode: 'completed', workloadType: 'video-rendering' }),
@@ -392,7 +392,7 @@ describe('WorkloadDetailPanel', () => {
   })
 
   it.each<StatusCode>(['created', 'scheduled', 'running', 'paused', 'completed', 'failed'])(
-    'never renders a Start workload button (%s)',
+    'never renders a Start workload button when the status is %s',
     (statusCode) => {
       // Arrange
       mockHooks({ workloadState: withWorkload({ statusCode }) })
@@ -405,7 +405,7 @@ describe('WorkloadDetailPanel', () => {
     },
   )
 
-  it('shows the plan loading state independently of the workload state', () => {
+  it("shows the plan's loading state when the plan is loading but the workload has loaded", () => {
     // Arrange
     mockHooks({ planState: { plans: [], status: 'loading', error: null, refetch: vi.fn() } })
 
@@ -416,7 +416,7 @@ describe('WorkloadDetailPanel', () => {
     expect(screen.getByText('Loading plan...')).toBeInTheDocument()
   })
 
-  it('shows a plan error message', () => {
+  it("shows the plan's error message when the plan fails to load", () => {
     // Arrange
     mockHooks({ planState: { plans: [], status: 'error', error: 'plan boom', refetch: vi.fn() } })
 

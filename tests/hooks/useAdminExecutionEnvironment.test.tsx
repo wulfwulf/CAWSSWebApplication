@@ -46,7 +46,7 @@ describe('useAdminExecutionEnvironment (US 5.1)', () => {
     expect(apiClient.getAdminExecutionEnvironment).not.toHaveBeenCalled()
   })
 
-  it('fetches and resolves to success once enabled', async () => {
+  it('fetches and resolves to success when enabled', async () => {
     // Arrange
     vi.mocked(apiClient.getAdminExecutionEnvironment).mockResolvedValue(environment)
 
@@ -58,7 +58,7 @@ describe('useAdminExecutionEnvironment (US 5.1)', () => {
     expect(result.current.environment).toEqual(environment)
   })
 
-  it('surfaces a failure as a generic error state', async () => {
+  it('reports a generic error state when the fetch fails', async () => {
     // Arrange
     vi.mocked(apiClient.getAdminExecutionEnvironment).mockRejectedValue(new Error('network down'))
 
@@ -70,7 +70,7 @@ describe('useAdminExecutionEnvironment (US 5.1)', () => {
     expect(result.current.error).toBe('network down')
   })
 
-  it('refetch triggers another call', async () => {
+  it('calls the API again when refetch is called', async () => {
     // Arrange
     vi.mocked(apiClient.getAdminExecutionEnvironment).mockResolvedValue(environment)
     const { result } = renderHook(() => useAdminExecutionEnvironment(true))

@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { Select } from '@/components/atoms/Select'
 
 describe('Select', () => {
-  it('renders its options without the error class by default', () => {
+  it('renders its options without the error class when it has no error', () => {
     // Arrange
     const label = 'type'
 
@@ -39,7 +39,7 @@ describe('Select', () => {
     expect(select).toHaveAttribute('aria-invalid', 'true')
   })
 
-  it('lets the user pick an option', async () => {
+  it('selects the option when the user picks it', async () => {
     // Arrange
     const user = userEvent.setup()
     render(

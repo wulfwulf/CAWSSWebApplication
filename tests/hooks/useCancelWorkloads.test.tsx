@@ -13,7 +13,7 @@ vi.mock('@/api/client', async () => {
 })
 
 describe('useCancelWorkloads', () => {
-  it('cancels every given workload and returns to idle on success', async () => {
+  it('cancels every given workload and returns to idle when all cancels succeed', async () => {
     // Arrange
     vi.mocked(apiClient.cancelWorkload).mockResolvedValue({ id: 'x' } as unknown as Workload)
     const { result } = renderHook(() => useCancelWorkloads())

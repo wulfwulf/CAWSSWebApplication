@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { Button } from '@/components/atoms/Button'
 
 describe('Button', () => {
-  it('renders children and defaults to the primary variant', () => {
+  it('renders children with the primary variant when no variant is given', () => {
     // Arrange
     const label = 'Click me'
 
@@ -15,7 +15,7 @@ describe('Button', () => {
     expect(screen.getByRole('button', { name: label })).toHaveClass('btn', 'btn-primary')
   })
 
-  it('applies the requested variant and merges a custom className', () => {
+  it('applies the variant and merges the className when both are given', () => {
     // Arrange
     const className = 'extra'
 
@@ -30,7 +30,7 @@ describe('Button', () => {
     expect(screen.getByRole('button', { name: 'Delete' })).toHaveClass('btn-secondary', className)
   })
 
-  it('shows a loading label and disables itself while isLoading is true', () => {
+  it('shows a loading label and disables itself when isLoading is true', () => {
     // Arrange
     const isLoading = true
 
@@ -41,7 +41,7 @@ describe('Button', () => {
     expect(screen.getByRole('button', { name: 'Loading...' })).toBeDisabled()
   })
 
-  it('respects an explicit disabled prop independent of isLoading', () => {
+  it('stays disabled when the disabled prop is set without isLoading', () => {
     // Arrange
     const disabled = true
 

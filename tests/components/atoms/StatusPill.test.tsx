@@ -7,7 +7,7 @@ describe('StatusPill', () => {
   it.each<{ statusCode: StatusCode; label: string }>([
     { statusCode: 'running', label: 'Running' },
     { statusCode: 'failed', label: 'Failed' },
-  ])('renders the $label label for $statusCode', ({ statusCode, label }) => {
+  ])('renders the $label label when the status is $statusCode', ({ statusCode, label }) => {
     // Arrange
     const code = statusCode
 

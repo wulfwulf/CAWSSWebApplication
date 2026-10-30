@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { PendingApprovalNotice } from '@/components/organisms/PendingApprovalNotice'
 
 describe('PendingApprovalNotice (shown when GET /api/me denies a not-yet-whitelisted account)', () => {
-  it('tells the user their account is awaiting approval', () => {
+  it('tells the user their account is awaiting approval when rendered', () => {
     // Arrange
     const heading = 'Awaiting approval'
 

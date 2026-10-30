@@ -112,7 +112,7 @@ function estimateButton() {
 }
 
 describe('WorkloadForm (US 2.1-2.3, backlog #24/#26/#27) - the "form" phase (estimating and confirming are covered by MonitorPage.test.tsx)', () => {
-  it('calls onEstimate with a well-formed CreateWorkloadRequest on the happy path', async () => {
+  it('calls onEstimate with a well-formed CreateWorkloadRequest when the form is valid', async () => {
     // Arrange
     const user = userEvent.setup()
     const onEstimate = vi.fn().mockResolvedValue(null)
@@ -134,7 +134,7 @@ describe('WorkloadForm (US 2.1-2.3, backlog #24/#26/#27) - the "form" phase (est
     )
   })
 
-  it('keeps Estimate disabled and says why until every required field is filled in', async () => {
+  it('keeps Estimate disabled and says why when a required field is empty', async () => {
     // Arrange
     const user = userEvent.setup()
     renderForm()
@@ -148,7 +148,7 @@ describe('WorkloadForm (US 2.1-2.3, backlog #24/#26/#27) - the "form" phase (est
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 
-  it('enables Estimate once every required field is filled in', async () => {
+  it('enables Estimate when every required field is filled in', async () => {
     // Arrange
     const user = userEvent.setup()
     renderForm()
@@ -162,7 +162,7 @@ describe('WorkloadForm (US 2.1-2.3, backlog #24/#26/#27) - the "form" phase (est
   })
 
   it.each([NAME_LABEL, DOCKER_IMAGE_LABEL, VCPU_LABEL, RAM_LABEL, TYPE_LABEL, DEADLINE_LABEL])(
-    'marks the required field %s with a * and aria-required',
+    'marks the field with a * and aria-required when it is the required field %s',
     (label) => {
       // Act
       renderForm()
@@ -172,7 +172,7 @@ describe('WorkloadForm (US 2.1-2.3, backlog #24/#26/#27) - the "form" phase (est
     },
   )
 
-  it('shows no errors on an untouched form', () => {
+  it('shows no errors when the form is untouched', () => {
     // Arrange
     const props = {}
 
@@ -183,7 +183,7 @@ describe('WorkloadForm (US 2.1-2.3, backlog #24/#26/#27) - the "form" phase (est
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 
-  it("shows a field's error while typing, before Estimate is pressed", async () => {
+  it("shows a field's error when typing, before Estimate is pressed", async () => {
     // Arrange
     const user = userEvent.setup()
     renderForm()
@@ -198,7 +198,7 @@ describe('WorkloadForm (US 2.1-2.3, backlog #24/#26/#27) - the "form" phase (est
     expect(vCpu).toHaveAccessibleDescription('1–2 vCPU vCPU must be between 1 and 2.')
   })
 
-  it('clears the error once the value is fixed', async () => {
+  it('clears the error when the value is fixed', async () => {
     // Arrange
     const user = userEvent.setup()
     renderForm()
@@ -212,7 +212,7 @@ describe('WorkloadForm (US 2.1-2.3, backlog #24/#26/#27) - the "form" phase (est
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 
-  it('keeps Estimate disabled while a field has an error', async () => {
+  it('keeps Estimate disabled when a field has an error', async () => {
     // Arrange
     const user = userEvent.setup()
     renderForm()
@@ -237,7 +237,7 @@ describe('WorkloadForm (US 2.1-2.3, backlog #24/#26/#27) - the "form" phase (est
     expect(onEstimate).not.toHaveBeenCalled()
   })
 
-  it('caps the vCPU and RAM fields with the fetched limits and shows the ranges (backlog #26)', () => {
+  it('caps the vCPU and RAM fields and shows the ranges when limits are fetched (backlog #26)', () => {
     // Arrange
     const limits = { ...LIMITS, maxRamMb: 768 }
 
@@ -286,7 +286,7 @@ describe('WorkloadForm (US 2.1-2.3, backlog #24/#26/#27) - the "form" phase (est
     expect(estimateButton()).toBeEnabled()
   })
 
-  it('asks about comparable video runs at the chosen resolution', async () => {
+  it('asks about comparable video runs at that resolution when one is chosen', async () => {
     // Arrange
     const user = userEvent.setup()
     renderForm()
@@ -303,7 +303,7 @@ describe('WorkloadForm (US 2.1-2.3, backlog #24/#26/#27) - the "form" phase (est
     })
   })
 
-  it('does not ask about comparable video runs, nor warn, until a resolution is chosen', async () => {
+  it('does not ask about comparable video runs, nor warn, when no resolution is chosen', async () => {
     // Arrange
     const user = userEvent.setup()
     renderForm()
@@ -334,7 +334,7 @@ describe('WorkloadForm (US 2.1-2.3, backlog #24/#26/#27) - the "form" phase (est
     { workloadType: 'video-rendering', label: LENGTH_LABEL },
     { workloadType: 'video-rendering', label: FRAMERATE_LABEL },
     { workloadType: 'video-rendering', label: RESOLUTION_LABEL },
-  ])('marks the $workloadType size field "$label" with a * and aria-required', async ({ workloadType, label }) => {
+  ])('marks the size field "$label" with a * and aria-required when the type is $workloadType', async ({ workloadType, label }) => {
     // Arrange
     const user = userEvent.setup()
     renderForm()
@@ -346,7 +346,7 @@ describe('WorkloadForm (US 2.1-2.3, backlog #24/#26/#27) - the "form" phase (est
     expect(screen.getByLabelText(label)).toHaveAttribute('aria-required', 'true')
   })
 
-  it('keeps Estimate disabled and names the size field still empty, without an error', async () => {
+  it('keeps Estimate disabled and names the size field, without an error, when it is still empty', async () => {
     // Arrange
     const user = userEvent.setup()
     renderForm()
@@ -361,7 +361,7 @@ describe('WorkloadForm (US 2.1-2.3, backlog #24/#26/#27) - the "form" phase (est
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 
-  it('keeps Estimate disabled and names Resolution until one is chosen, without an error', async () => {
+  it('keeps Estimate disabled and names Resolution, without an error, when none is chosen', async () => {
     // Arrange
     const user = userEvent.setup()
     renderForm()
@@ -375,7 +375,7 @@ describe('WorkloadForm (US 2.1-2.3, backlog #24/#26/#27) - the "form" phase (est
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 
-  it('names every empty video parameter, Resolution included', async () => {
+  it('names every video parameter, Resolution included, when they are empty', async () => {
     // Arrange
     const user = userEvent.setup()
     renderForm()
@@ -387,7 +387,7 @@ describe('WorkloadForm (US 2.1-2.3, backlog #24/#26/#27) - the "form" phase (est
     expect(estimateButton()).toHaveAccessibleDescription('Fill in Length, Framerate and Resolution to estimate.')
   })
 
-  it('says a size field that is not a positive number is wrong and keeps Estimate disabled', async () => {
+  it('says the size field is wrong and keeps Estimate disabled when it is not a positive number', async () => {
     // Arrange
     const user = userEvent.setup()
     renderForm()
@@ -402,7 +402,7 @@ describe('WorkloadForm (US 2.1-2.3, backlog #24/#26/#27) - the "form" phase (est
     expect(estimateButton()).toBeDisabled()
   })
 
-  it('says a past deadline is wrong and keeps Estimate disabled', async () => {
+  it('says the deadline is wrong and keeps Estimate disabled when it is in the past', async () => {
     // Arrange
     const user = userEvent.setup()
     renderForm()
@@ -415,7 +415,7 @@ describe('WorkloadForm (US 2.1-2.3, backlog #24/#26/#27) - the "form" phase (est
     expect(screen.getByText('Deadline must be in the future.')).toBeInTheDocument()
   })
 
-  it('hides the type parameters until a workload type is selected', () => {
+  it('hides the type parameters when no workload type is selected', () => {
     // Arrange
     const props = {}
 
@@ -429,7 +429,7 @@ describe('WorkloadForm (US 2.1-2.3, backlog #24/#26/#27) - the "form" phase (est
   it.each([
     { workloadType: 'ai-training', legend: 'AI Training parameters', field: EPOCHS_LABEL },
     { workloadType: 'video-rendering', legend: 'Video Rendering parameters', field: LENGTH_LABEL },
-  ])('reveals the $workloadType parameters once that type is selected', async ({ workloadType, legend, field }) => {
+  ])('reveals the $workloadType parameters when that type is selected', async ({ workloadType, legend, field }) => {
     // Arrange
     const user = userEvent.setup()
     renderForm()
@@ -454,7 +454,7 @@ describe('WorkloadForm (US 2.1-2.3, backlog #24/#26/#27) - the "form" phase (est
     expect(onCancel).toHaveBeenCalledTimes(1)
   })
 
-  it('estimates with the ai-training parameters at top level', async () => {
+  it('estimates with the parameters at top level when the type is ai-training', async () => {
     // Arrange
     const user = userEvent.setup()
     const onEstimate = vi.fn().mockResolvedValue(null)
@@ -468,7 +468,7 @@ describe('WorkloadForm (US 2.1-2.3, backlog #24/#26/#27) - the "form" phase (est
     expect(estimatedTypeFields(onEstimate)).toEqual({ epochs: 10, datasetSizeSamples: 50000 })
   })
 
-  it('estimates with the video-rendering parameters at top level, the resolution as width and height', async () => {
+  it('estimates with the parameters at top level, the resolution as width and height, when the type is video-rendering', async () => {
     // Arrange
     const user = userEvent.setup()
     const onEstimate = vi.fn().mockResolvedValue(null)
@@ -482,7 +482,7 @@ describe('WorkloadForm (US 2.1-2.3, backlog #24/#26/#27) - the "form" phase (est
     expect(estimatedTypeFields(onEstimate)).toEqual({ durationSeconds: 60, frameRate: 30, width: 1920, height: 1080 })
   })
 
-  it("estimates with the chosen resolution as the video's width and height", async () => {
+  it("estimates with the resolution as the video's width and height when one is chosen", async () => {
     // Arrange
     const user = userEvent.setup()
     const onEstimate = vi.fn().mockResolvedValue(null)
@@ -497,7 +497,7 @@ describe('WorkloadForm (US 2.1-2.3, backlog #24/#26/#27) - the "form" phase (est
     expect(estimatedTypeFields(onEstimate)).toEqual({ durationSeconds: 60, frameRate: 30, width: 3840, height: 2160 })
   })
 
-  it("leaves out the other type's parameters filled in before the type was changed", async () => {
+  it("leaves out the other type's parameters when they were filled in before the type was changed", async () => {
     // Arrange
     const user = userEvent.setup()
     const onEstimate = vi.fn().mockResolvedValue(null)
@@ -515,7 +515,7 @@ describe('WorkloadForm (US 2.1-2.3, backlog #24/#26/#27) - the "form" phase (est
     expect(estimatedTypeFields(onEstimate)).toEqual({ durationSeconds: 60, frameRate: 30, width: 1920, height: 1080 })
   })
 
-  it('starts without a resolution, behind a placeholder that cannot be chosen, and says why it matters', async () => {
+  it('shows a placeholder that cannot be chosen, and says why the resolution matters, when video-rendering is selected', async () => {
     // Arrange
     const user = userEvent.setup()
     renderForm()
@@ -532,7 +532,7 @@ describe('WorkloadForm (US 2.1-2.3, backlog #24/#26/#27) - the "form" phase (est
     )
   })
 
-  it('shows an estimateError alert passed in from the caller', () => {
+  it('shows an alert when the caller passes an estimateError', () => {
     // Arrange
     const estimateError = 'Server rejected the request'
 
@@ -543,7 +543,7 @@ describe('WorkloadForm (US 2.1-2.3, backlog #24/#26/#27) - the "form" phase (est
     expect(screen.getByRole('alert')).toHaveTextContent(estimateError)
   })
 
-  it('shows a Loading... label on the Estimate button while isEstimating is true', () => {
+  it('shows a Loading... label on the Estimate button when isEstimating is true', () => {
     // Arrange
     const isEstimating = true
 

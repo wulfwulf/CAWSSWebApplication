@@ -23,7 +23,7 @@ async function renderLoadedImages() {
 }
 
 describe('useRegistryImages', () => {
-  it('starts in the loading state', () => {
+  it('is loading when the images have not arrived yet', () => {
     // Arrange
     vi.mocked(apiClient.listRegistryImages).mockResolvedValue(images)
 
@@ -34,7 +34,7 @@ describe('useRegistryImages', () => {
     expect(result.current.status).toBe('loading')
   })
 
-  it('resolves to success with the registry images', async () => {
+  it('resolves to success with the registry images when the fetch succeeds', async () => {
     // Arrange
     vi.mocked(apiClient.listRegistryImages).mockResolvedValue(images)
 
@@ -58,7 +58,7 @@ describe('useRegistryImages', () => {
     expect(result.current.error).toBe('registry down')
   })
 
-  it('refetch() triggers another API call', async () => {
+  it('calls the API again when refetch() is called', async () => {
     // Arrange
     vi.mocked(apiClient.listRegistryImages).mockResolvedValue(images)
     const { result } = renderHook(() => useRegistryImages())

@@ -32,7 +32,7 @@ describe('useCurrentUser (GET /api/me does not auto-create a user - contracts.md
     expect(apiClient.getMe).not.toHaveBeenCalled()
   })
 
-  it('resolves to success with the profile on a normal response', async () => {
+  it('resolves to success with the profile when the response is normal', async () => {
     // Arrange
     vi.mocked(apiClient.getMe).mockResolvedValue(profile)
 
@@ -48,7 +48,7 @@ describe('useCurrentUser (GET /api/me does not auto-create a user - contracts.md
   it.each([
     { status: 403, body: { title: 'email not whitelisted' } },
     { status: 404, body: null },
-  ])('treats a $status as the "pending" state, not an error', async ({ status, body }) => {
+  ])('resolves to the "pending" state, not an error, when the response is a $status', async ({ status, body }) => {
     // Arrange
     vi.mocked(apiClient.getMe).mockRejectedValue(new ApiError(status, body))
 
@@ -60,7 +60,7 @@ describe('useCurrentUser (GET /api/me does not auto-create a user - contracts.md
     expect(result.current.error).toBeNull()
   })
 
-  it('surfaces any other failure as a generic error state', async () => {
+  it('reports a generic error state when the request fails otherwise', async () => {
     // Arrange
     vi.mocked(apiClient.getMe).mockRejectedValue(new Error('network down'))
 

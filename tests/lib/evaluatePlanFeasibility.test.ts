@@ -31,7 +31,7 @@ describe('evaluatePlanFeasibility', () => {
     expect(result.suggestedEarliestDeadline).toBeNull()
   })
 
-  it('is feasible without an estimate, since there is no runtime to cover', () => {
+  it('is feasible when there is no estimate, since there is no runtime to cover', () => {
     // Arrange
     const noEstimate = plan({
       estimatedRuntimeMinutes: null,
@@ -46,7 +46,7 @@ describe('evaluatePlanFeasibility', () => {
     expect(result).toEqual({ coveredMinutes: 120, isFeasible: true, suggestedEarliestDeadline: null })
   })
 
-  it('tolerates sub-minute rounding without flipping to infeasible', () => {
+  it('stays feasible when the runtime is short only by sub-minute rounding', () => {
     // Arrange
     // 59.5 minutes covered - within the 1-minute tolerance.
     const almostCovered = plan({
@@ -94,7 +94,7 @@ describe('evaluatePlanFeasibility', () => {
     expect(result.suggestedEarliestDeadline).toEqual(new Date('2026-09-23T13:30:00Z'))
   })
 
-  it.each([1, 5, 30, 60, 500])('never suggests a deadline at or before the submitted one (%i min short)', (estimatedRuntimeMinutes) => {
+  it.each([1, 5, 30, 60, 500])('never suggests a deadline at or before the submitted one when the windows are %i min short', (estimatedRuntimeMinutes) => {
     // Arrange
     const submittedDeadline = new Date('2026-09-23T00:00:00Z')
     const uncovered = plan({ estimatedRuntimeMinutes, windows: [] })

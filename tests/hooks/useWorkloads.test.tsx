@@ -64,7 +64,7 @@ describe('useWorkloads (SE.1 - only the callers own workloads, as returned by GE
     vi.useRealTimers()
   })
 
-  it('starts in the loading state', () => {
+  it('is loading when the workloads have not arrived yet', () => {
     // Arrange
     vi.mocked(apiClient.listWorkloads).mockResolvedValue([sampleWorkload])
 
@@ -75,7 +75,7 @@ describe('useWorkloads (SE.1 - only the callers own workloads, as returned by GE
     expect(result.current.status).toBe('loading')
   })
 
-  it('resolves with the workloads returned by the API', async () => {
+  it('resolves with the workloads when the API returns them', async () => {
     // Arrange
     vi.mocked(apiClient.listWorkloads).mockResolvedValue([sampleWorkload])
 
@@ -135,7 +135,7 @@ describe('useWorkloads (SE.1 - only the callers own workloads, as returned by GE
     await waitFor(() => expect(apiClient.listWorkloads).toHaveBeenCalledTimes(1))
   })
 
-  it('keeps showing the loaded list while it refetches', async () => {
+  it('keeps showing the loaded list when it refetches', async () => {
     // Arrange
     const { result } = await renderLoadedWorkloads([sampleWorkload])
     vi.mocked(apiClient.listWorkloads).mockReturnValue(new Promise(() => {}))

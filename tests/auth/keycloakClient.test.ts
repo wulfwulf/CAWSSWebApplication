@@ -7,7 +7,7 @@ const KeycloakMock = vi.fn().mockImplementation(function KeycloakMockCtor(this: 
 vi.mock('keycloak-js', () => ({ default: KeycloakMock }))
 
 describe('keycloakClient', () => {
-  it('constructs a single Keycloak adapter instance from the Vite env vars', async () => {
+  it('constructs a single Keycloak adapter from the Vite env vars when the module is imported', async () => {
     // Arrange
     const expectedConfig = {
       url: import.meta.env.VITE_KEYCLOAK_URL,
