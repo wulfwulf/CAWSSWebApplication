@@ -41,6 +41,10 @@ export interface Workload {
   peakMemoryMb?: number | null
   /** Whether the run came close to its RAM limit, so too little memory may have slowed it down. */
   memoryBound?: boolean
+  /** The finished run's CPU time in seconds; null/absent until it is known. */
+  cpuSeconds?: number | null
+  /** The energy the finished run caused on the server above its idle power, in Wh; null/absent until it is known. */
+  energyWh?: number | null
 }
 
 export interface CreateWorkloadRequest {

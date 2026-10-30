@@ -391,6 +391,51 @@ describe('WorkloadDetailPanel', () => {
     expect(screen.getByText('Peak memory: 514 of 1024 MB')).toBeInTheDocument()
   })
 
+  it('shows the energy and CPU time under the Actual run when the workload completed', () => {
+    // Arrange
+    mockHooks({
+      workloadState: withWorkload({ statusCode: 'completed', cpuSeconds: 120.5, energyWh: 0.0833 }),
+      planState: withPlans([expectedPlan, actualRun]),
+    })
+
+    // Act
+    render(<WorkloadDetailPanel workloadId="w1" />)
+
+    // Assert
+    expect(screen.getByText("Energy: 0.083 Wh above the server's idle power · CPU time: 2m")).toBeInTheDocument()
+  })
+
+  it.each([
+    { name: 'that ran', firstRunningAtUtc: '2026-09-15T10:05:00Z' },
+    { name: 'that never ran', firstRunningAtUtc: null },
+  ])('shows the energy and CPU time under the plan when a failed run $name', ({ firstRunningAtUtc }) => {
+    // Arrange
+    mockHooks({
+      workloadState: withWorkload({ statusCode: 'failed', firstRunningAtUtc, cpuSeconds: 45, energyWh: 0.0125 }),
+      planState: withPlans([expectedPlan]),
+    })
+
+    // Act
+    render(<WorkloadDetailPanel workloadId="w1" />)
+
+    // Assert
+    expect(screen.getByText("Energy: 0.013 Wh above the server's idle power · CPU time: 45s")).toBeInTheDocument()
+  })
+
+  it.each<StatusCode>(['running', 'paused'])('shows no energy when the workload is %s', (statusCode) => {
+    // Arrange
+    mockHooks({
+      workloadState: withWorkload({ statusCode, firstRunningAtUtc: '2026-09-15T10:05:00Z', cpuSeconds: 45, energyWh: 0.0125 }),
+      planState: withPlans([expectedPlan]),
+    })
+
+    // Act
+    render(<WorkloadDetailPanel workloadId="w1" />)
+
+    // Assert
+    expect(screen.queryByText(/Energy:/)).not.toBeInTheDocument()
+  })
+
   it.each<StatusCode>(['created', 'scheduled', 'running', 'paused', 'completed', 'failed'])(
     'never renders a Start workload button when the status is %s',
     (statusCode) => {
