@@ -94,7 +94,7 @@ function AddUserModal({
             placeholder="Jane Doe"
             hasError={Boolean(fieldErrors.name)}
             value={form.name}
-            onChange={(event) => setForm((f) => ({ ...f, name: event.target.value }))}
+            onChange={(event) => setForm((current) => ({ ...current, name: event.target.value }))}
           />
         </FormField>
         <FormField label="Email" htmlFor="add-user-email" error={fieldErrors.email ?? submitError ?? undefined}>
@@ -104,14 +104,14 @@ function AddUserModal({
             placeholder="jane@example.com"
             hasError={Boolean(fieldErrors.email ?? submitError)}
             value={form.email}
-            onChange={(event) => setForm((f) => ({ ...f, email: event.target.value }))}
+            onChange={(event) => setForm((current) => ({ ...current, email: event.target.value }))}
           />
         </FormField>
         <FormField label="Role" htmlFor="add-user-role">
           <Select
             id="add-user-role"
             value={form.role}
-            onChange={(event) => setForm((f) => ({ ...f, role: event.target.value as 'Admin' | 'User' }))}
+            onChange={(event) => setForm((current) => ({ ...current, role: event.target.value as 'Admin' | 'User' }))}
           >
             <option value="User">User</option>
             <option value="Admin">Admin</option>

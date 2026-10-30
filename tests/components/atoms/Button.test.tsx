@@ -21,13 +21,13 @@ describe('Button', () => {
 
     // Act
     render(
-      <Button variant="danger" className={className}>
+      <Button variant="secondary" className={className}>
         Delete
       </Button>,
     )
 
     // Assert
-    expect(screen.getByRole('button', { name: 'Delete' })).toHaveClass('btn-danger', className)
+    expect(screen.getByRole('button', { name: 'Delete' })).toHaveClass('btn-secondary', className)
   })
 
   it('shows a loading label and disables itself while isLoading is true', () => {

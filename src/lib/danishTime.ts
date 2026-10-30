@@ -49,7 +49,7 @@ function danishOffsetMinutes(instant: Date): number {
     minute: '2-digit',
     second: '2-digit',
   }).formatToParts(instant)
-  const get = (type: string) => Number(parts.find((p) => p.type === type)?.value)
+  const get = (type: string) => Number(parts.find((part) => part.type === type)?.value)
   const wallClockAsUtc = Date.UTC(get('year'), get('month') - 1, get('day'), get('hour'), get('minute'), get('second'))
   return Math.round((wallClockAsUtc - Math.floor(instant.getTime() / 1000) * 1000) / 60000)
 }

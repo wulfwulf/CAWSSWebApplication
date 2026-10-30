@@ -15,9 +15,9 @@ import type { CreateWorkloadRequest } from '@/types/workload'
 
 const NOW = new Date('2026-09-15T12:00:00Z')
 
-/** As GET /api/workloads/limits answers on the production server. */
+/** Fractional limits, to cover a vCPU step below 1. */
 const LIMITS: ResourceLimits = { minVCpu: 0.1, maxVCpu: 10, vCpuStep: 0.1, maxRamMb: 1024 }
-/** The production server's limits: whole vCPU (decision log 30/10/2026) and P.3's caps. */
+/** The production server's limits: whole vCPU and P.3's caps. */
 const WHOLE_VCPU_LIMITS: ResourceLimits = { minVCpu: 1, maxVCpu: 2, vCpuStep: 1, maxRamMb: 2048 }
 
 function validValues(overrides: Partial<WorkloadFormValues> = {}): WorkloadFormValues {

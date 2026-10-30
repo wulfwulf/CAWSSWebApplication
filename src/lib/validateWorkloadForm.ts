@@ -50,7 +50,7 @@ export interface ResourceLimits {
 const MAX_RAM_MB_PER_WORKLOAD = 2048
 
 /** Used when GET /api/workloads/limits can't be fetched; the Backend API still validates. vCPU is a whole
- * number (backend-api decision log 30/10/2026). */
+ * number. */
 export const FALLBACK_RESOURCE_LIMITS: ResourceLimits = {
   minVCpu: 1,
   maxVCpu: null,

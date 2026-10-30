@@ -4,7 +4,7 @@ import { selectedVideoResolution } from './validateWorkloadForm'
 import type { ResourceLimits, WorkloadFormErrors, WorkloadFormValues } from './validateWorkloadForm'
 
 /**
- * Which comparable runs to ask GET /api/workloads/memory-recommendation about (backlog #24), or null
+ * Which comparable runs to ask GET /api/workloads/memory-recommendation about, or null
  * until a workload type and a valid vCPU are chosen. A video is only compared with runs at its own
  * resolution, so it also waits for one to be chosen.
  */

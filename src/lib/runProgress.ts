@@ -5,19 +5,19 @@ const MS_PER_MINUTE = 60_000
 
 /** Compact duration as in the design: "45m", "2h", "2h 15m". */
 export function formatShortDuration(minutes: number): string {
-  const m = Math.max(0, Math.round(minutes))
-  if (m < 60) return `${m}m`
-  const h = Math.floor(m / 60)
-  const rem = m % 60
-  return rem === 0 ? `${h}h` : `${h}h ${rem}m`
+  const totalMinutes = Math.max(0, Math.round(minutes))
+  if (totalMinutes < 60) return `${totalMinutes}m`
+  const hours = Math.floor(totalMinutes / 60)
+  const remainingMinutes = totalMinutes % 60
+  return remainingMinutes === 0 ? `${hours}h` : `${hours}h ${remainingMinutes}m`
 }
 
 export function expectedPlans(plans: ExecutionPlan[]): ExecutionPlan[] {
-  return plans.filter((p) => p.planType === 'Expected')
+  return plans.filter((plan) => plan.planType === 'Expected')
 }
 
 export function actualPlan(plans: ExecutionPlan[]): ExecutionPlan | undefined {
-  return plans.find((p) => p.planType === 'Actual')
+  return plans.find((plan) => plan.planType === 'Actual')
 }
 
 /** A second Expected plan only exists once the backend re-estimated an overrunning workload. */
@@ -33,12 +33,12 @@ export function isRevised(plans: ExecutionPlan[]): boolean {
 export function elapsedRuntimeMinutes(originalPlan: ExecutionPlan, firstRunningAtUtc: string, now: Date): number {
   const firstRunning = new Date(firstRunningAtUtc).getTime()
   const nowMs = now.getTime()
-  const windows = originalPlan.windows.map((w) => ({ start: new Date(w.startUtc).getTime(), end: new Date(w.endUtc).getTime() }))
-  const lastEnd = windows.length > 0 ? Math.max(...windows.map((w) => w.end)) : firstRunning
+  const windows = originalPlan.windows.map((planWindow) => ({ start: new Date(planWindow.startUtc).getTime(), end: new Date(planWindow.endUtc).getTime() }))
+  const lastEnd = windows.length > 0 ? Math.max(...windows.map((planWindow) => planWindow.end)) : firstRunning
 
-  const inWindows = windows.reduce((sum, w) => {
-    const start = Math.max(w.start, firstRunning)
-    const end = Math.min(w.end, nowMs)
+  const inWindows = windows.reduce((sum, planWindow) => {
+    const start = Math.max(planWindow.start, firstRunning)
+    const end = Math.min(planWindow.end, nowMs)
     return sum + Math.max(0, end - start)
   }, 0)
   const afterLastWindow = Math.max(0, nowMs - Math.max(lastEnd, firstRunning))
@@ -130,7 +130,7 @@ function deadlineResult(actual: ExecutionPlan, deadlineUtc: string): RunDeviatio
   if (actual.windows.length === 0) {
     return null
   }
-  const finishedAt = Math.max(...actual.windows.map((w) => new Date(w.endUtc).getTime()))
+  const finishedAt = Math.max(...actual.windows.map((planWindow) => new Date(planWindow.endUtc).getTime()))
   const marginMinutes = (new Date(deadlineUtc).getTime() - finishedAt) / MS_PER_MINUTE
   return marginMinutes >= 0
     ? { met: true, label: `Finished ${formatShortDuration(marginMinutes)} before the deadline` }

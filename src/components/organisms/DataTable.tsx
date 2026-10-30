@@ -83,11 +83,11 @@ export function DataTable<T extends { id: string }>({
   const sortedRows =
     sortColumn?.sortValue == null
       ? rows
-      : [...rows].sort((a, b) => {
-          const av = sortColumn.sortValue!(a)
-          const bv = sortColumn.sortValue!(b)
-          const cmp = av < bv ? -1 : av > bv ? 1 : 0
-          return sortDir === 'asc' ? cmp : -cmp
+      : [...rows].sort((left, right) => {
+          const leftValue = sortColumn.sortValue!(left)
+          const rightValue = sortColumn.sortValue!(right)
+          const comparison = leftValue < rightValue ? -1 : leftValue > rightValue ? 1 : 0
+          return sortDir === 'asc' ? comparison : -comparison
         })
 
   const allSelected = selectable && rows.length > 0 && rows.every((row) => selected!.has(row.id))
