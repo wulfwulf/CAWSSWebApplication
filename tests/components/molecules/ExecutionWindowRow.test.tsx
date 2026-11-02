@@ -12,10 +12,10 @@ function renderRow(startUtc: string, endUtc: string) {
 
 describe('ExecutionWindowRow', () => {
   it.each([
-    { name: 'a sub-hour duration in minutes', endUtc: '2026-09-19T02:45:00Z', duration: '· 45m' },
-    { name: 'an exact-hour duration without minutes', endUtc: '2026-09-19T04:00:00Z', duration: '· 2h' },
-    { name: 'an hours+minutes duration', endUtc: '2026-09-19T04:05:00Z', duration: '· 2h 5m' },
-  ])('formats $name', ({ endUtc, duration }) => {
+    { name: 'in minutes when it is under an hour', endUtc: '2026-09-19T02:45:00Z', duration: '· 45m' },
+    { name: 'without minutes when it is a whole number of hours', endUtc: '2026-09-19T04:00:00Z', duration: '· 2h' },
+    { name: 'in hours and minutes when it has both', endUtc: '2026-09-19T04:05:00Z', duration: '· 2h 5m' },
+  ])('formats the duration $name', ({ endUtc, duration }) => {
     // Arrange
     const startUtc = '2026-09-19T02:00:00Z'
 

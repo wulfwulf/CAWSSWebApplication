@@ -1,12 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { formatVCpu, formatVCpuAmount } from '@/lib/formatWorkload'
+import { formatCpuTime, formatEnergy, formatVCpu } from '@/lib/formatWorkload'
 
-describe('formatVCpu (backlog #27)', () => {
+describe('formatVCpu', () => {
   it.each([
+    { vCpu: 1, expected: '1 vCPU' },
     { vCpu: 2, expected: '2 vCPU' },
-    { vCpu: 0.5, expected: '0.5 vCPU' },
-    { vCpu: 1.5, expected: '1.5 vCPU' },
-  ])('shows $vCpu as "$expected"', ({ vCpu, expected }) => {
+  ])('shows "$expected" when the vCPU is $vCpu', ({ vCpu, expected }) => {
     // Arrange
     const amount = vCpu
 
@@ -16,15 +15,38 @@ describe('formatVCpu (backlog #27)', () => {
     // Assert
     expect(text).toBe(expected)
   })
+})
 
-  it('drops float noise from a summed total', () => {
+describe('formatEnergy', () => {
+  it.each([
+    { energyWh: 0.0833, expected: '0.083 Wh' },
+    { energyWh: 12.44, expected: '12.4 Wh' },
+    { energyWh: 1250, expected: '1.25 kWh' },
+  ])('shows "$expected" when the energy is $energyWh Wh', ({ energyWh, expected }) => {
     // Arrange
-    const total = 0.1 + 0.2
+    const energy = energyWh
 
     // Act
-    const text = formatVCpuAmount(total)
+    const text = formatEnergy(energy)
 
     // Assert
-    expect(text).toBe('0.3')
+    expect(text).toBe(expected)
+  })
+})
+
+describe('formatCpuTime', () => {
+  it.each([
+    { cpuSeconds: 45.4, expected: '45s' },
+    { cpuSeconds: 120.5, expected: '2m' },
+    { cpuSeconds: 8100, expected: '2h 15m' },
+  ])('shows "$expected" when the CPU time is $cpuSeconds s', ({ cpuSeconds, expected }) => {
+    // Arrange
+    const seconds = cpuSeconds
+
+    // Act
+    const text = formatCpuTime(seconds)
+
+    // Assert
+    expect(text).toBe(expected)
   })
 })

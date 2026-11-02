@@ -72,7 +72,7 @@ describe('DockerImagePicker', () => {
     expect(screen.getByRole('option', { name: RENDERER_V1 })).toBeInTheDocument()
   })
 
-  it('filters options as the user types', async () => {
+  it('filters the options when the user types', async () => {
     // Arrange
     const user = userEvent.setup()
     mockImages()
@@ -101,7 +101,7 @@ describe('DockerImagePicker', () => {
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
   })
 
-  it('still lets the user type an arbitrary value with no matching image', async () => {
+  it('keeps an arbitrary typed value when no image matches it', async () => {
     // Arrange
     const user = userEvent.setup()
     const onChange = vi.fn()
@@ -118,7 +118,7 @@ describe('DockerImagePicker', () => {
   })
 
   it.each([
-    { name: 'a loading hint while the list loads', state: { status: 'loading' as const, error: null }, text: 'Loading registry images...' },
+    { name: 'a loading hint when the list is loading', state: { status: 'loading' as const, error: null }, text: 'Loading registry images...' },
     { name: 'the error when the list fails to load', state: { status: 'error' as const, error: 'registry unreachable' }, text: 'registry unreachable' },
   ])('shows $name', async ({ state, text }) => {
     // Arrange
@@ -133,7 +133,7 @@ describe('DockerImagePicker', () => {
     expect(screen.getByText(text)).toBeInTheDocument()
   })
 
-  it('closes the list on Escape', async () => {
+  it('closes the list when Escape is pressed', async () => {
     // Arrange
     const user = userEvent.setup()
     mockImages()
@@ -166,8 +166,8 @@ describe('DockerImagePicker', () => {
   })
 
   it.each([
-    { keys: '{ArrowUp}{Enter}', name: 'wraps around to the last option with ArrowUp', expected: RENDERER_V1 },
-    { keys: '{ArrowDown}{Enter}', name: 'selects the next option with ArrowDown', expected: ML_TRAIN_V2 },
+    { keys: '{ArrowUp}{Enter}', name: 'wraps around to the last option when ArrowUp is pressed on the first', expected: RENDERER_V1 },
+    { keys: '{ArrowDown}{Enter}', name: 'selects the next option when ArrowDown is pressed', expected: ML_TRAIN_V2 },
   ])('$name', async ({ keys, expected }) => {
     // Arrange
     const user = userEvent.setup()

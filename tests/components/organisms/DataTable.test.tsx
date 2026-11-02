@@ -54,7 +54,7 @@ describe('DataTable', () => {
     expect(screen.getByText(emptyMessage)).toBeInTheDocument()
   })
 
-  it('renders one row per item with the rendered cell content', () => {
+  it('renders one row per item with its cell content when given rows', () => {
     // Arrange
     const items = rows
 
@@ -65,7 +65,7 @@ describe('DataTable', () => {
     expect(renderedNames()).toEqual(['Bravo', 'Alpha', 'Charlie'])
   })
 
-  it('calls onRowClick with the clicked row', async () => {
+  it('calls onRowClick with the row when a row is clicked', async () => {
     // Arrange
     const user = userEvent.setup()
     const onRowClick = vi.fn()
@@ -78,7 +78,7 @@ describe('DataTable', () => {
     expect(onRowClick).toHaveBeenCalledWith(rows[0])
   })
 
-  it('marks the selected row via selectedRowId with the selected class', () => {
+  it('gives a row the selected class when selectedRowId names it', () => {
     // Arrange
     const selectedRowId = '2'
 
@@ -126,7 +126,7 @@ describe('DataTable', () => {
     expect(renderedNames()).toEqual(['Bravo', 'Alpha', 'Charlie'])
   })
 
-  it('checks only the rows in the selected set', () => {
+  it('checks a row only when it is in the selected set', () => {
     // Arrange
     const selected = new Set(['1'])
 
@@ -149,7 +149,7 @@ describe('DataTable', () => {
     expect(screen.getByLabelText('Select all rows')).toBeChecked()
   })
 
-  it('reports select-all through onSelectAll', async () => {
+  it('calls onSelectAll when the select-all checkbox is clicked', async () => {
     // Arrange
     const user = userEvent.setup()
     const onSelectAll = vi.fn()
@@ -162,7 +162,7 @@ describe('DataTable', () => {
     expect(onSelectAll).toHaveBeenCalledWith(true)
   })
 
-  it('reports a row selection through onSelectRow', async () => {
+  it('calls onSelectRow when a row checkbox is clicked', async () => {
     // Arrange
     const user = userEvent.setup()
     const onSelectRow = vi.fn()

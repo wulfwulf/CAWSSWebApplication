@@ -30,7 +30,7 @@ describe('useExecutionPlans (US 3.1-3.3)', () => {
     expect(apiClient.listExecutionPlans).not.toHaveBeenCalled()
   })
 
-  it('resolves to success with every plan', async () => {
+  it('resolves to success with every plan when the fetch succeeds', async () => {
     // Arrange
     vi.mocked(apiClient.listExecutionPlans).mockResolvedValue([plan, { ...plan, planType: 'Actual' }])
 
@@ -54,7 +54,7 @@ describe('useExecutionPlans (US 3.1-3.3)', () => {
     expect(result.current.error).toBe('no plan yet')
   })
 
-  it('refetches in place without going back to loading', async () => {
+  it('keeps the plans without going back to loading when it refetches', async () => {
     // Arrange
     vi.mocked(apiClient.listExecutionPlans).mockResolvedValue([plan])
     const { result } = renderHook(() => useExecutionPlans('w1'))

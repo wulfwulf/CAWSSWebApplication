@@ -24,12 +24,6 @@
   justify-content: center;
 }
 
-.add-user-note {
-  background: var(--color-warning-bg);
-  border-color: #e6ce96;
-  color: var(--color-warning);
-}
-
 @keyframes fade-in {
   from {
     opacity: 0;

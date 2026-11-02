@@ -47,7 +47,7 @@ describe('apiClient', () => {
     expect(token).toBe('token-123')
   })
 
-  it('attaches the bearer token from setAuthToken to every request', async () => {
+  it('attaches the bearer token to every request when setAuthToken has set one', async () => {
     // Arrange
     setAuthToken('token-123')
     const fetchMock = mockFetch(() => jsonResponse([]))
@@ -70,7 +70,7 @@ describe('apiClient', () => {
     expect(requestOf(fetchMock).headers.has('Authorization')).toBe(false)
   })
 
-  it('sends CreateWorkloadRequest as a JSON body to POST /api/workloads', async () => {
+  it('sends CreateWorkloadRequest as a JSON body to POST /api/workloads when creating a workload', async () => {
     // Arrange
     const fetchMock = mockFetch(() => jsonResponse({ workload: {}, executionPlan: {} }))
 
@@ -93,7 +93,7 @@ describe('apiClient', () => {
     expect(JSON.parse(init?.body as string)).toMatchObject({ dockerImage: 'img' })
   })
 
-  it('throws an ApiError with parsed ProblemDetails on a 400 response', async () => {
+  it('throws an ApiError with the parsed ProblemDetails when the response is a 400', async () => {
     // Arrange
     mockFetch(() => jsonResponse({ title: 'Bad Request', detail: 'dockerImage is required', status: 400 }, { status: 400 }))
 
@@ -105,7 +105,7 @@ describe('apiClient', () => {
     await expect(request).rejects.toMatchObject({ status: 400, problem: { detail: 'dockerImage is required' } })
   })
 
-  it('uses the per-field validation messages of a 400 ValidationProblem, not its generic title', async () => {
+  it('uses the per-field validation messages, not the generic title, when a 400 is a ValidationProblem', async () => {
     // Arrange
     mockFetch(() => jsonResponse(validationProblem, { status: 400 }))
 
@@ -116,7 +116,7 @@ describe('apiClient', () => {
     await expect(request).rejects.toThrow(validationProblem.errors.dockerImage[0])
   })
 
-  it("joins the messages of a 400 keyed by the type parameters' own field names (backlog #32)", async () => {
+  it("joins the messages when a 400 is keyed by the type parameters' own field names (backlog #32)", async () => {
     // Arrange
     const problem = {
       title: 'One or more validation errors occurred.',
@@ -147,7 +147,7 @@ describe('apiClient', () => {
     await expect(request).rejects.toThrow('Request failed with status 500')
   })
 
-  it('returns undefined for a 204 No Content response (e.g. DELETE whitelist entry)', async () => {
+  it('returns undefined when the response is a 204 No Content (e.g. DELETE whitelist entry)', async () => {
     // Arrange
     const fetchMock = mockFetch(() => new Response(null, { status: 204 }))
 
@@ -159,7 +159,7 @@ describe('apiClient', () => {
     expect(requestOf(fetchMock).url).toContain('/api/admin/whitelist/user%40example.com')
   })
 
-  it('sends DELETE to the repository path, keeping its slash and encoding each segment', async () => {
+  it('keeps the slash and encodes each segment when sending DELETE to a repository path', async () => {
     // Arrange
     const fetchMock = mockFetch(() => new Response(null, { status: 204 }))
 
@@ -172,7 +172,7 @@ describe('apiClient', () => {
     expect(init?.method).toBe('DELETE')
   })
 
-  it('posts the workload request to the estimate endpoint', async () => {
+  it('posts the workload request to the estimate endpoint when estimating', async () => {
     // Arrange
     const fetchMock = mockFetch(() => jsonResponse({}))
     const body: CreateWorkloadRequest = { name: 'n', dockerImage: 'img', workloadType: 'ai-training', vCpu: 1, ramMb: 512, deadlineUtc: '2026-09-20T12:00:00Z', epochs: 10, datasetSizeSamples: 50000 }
@@ -187,7 +187,7 @@ describe('apiClient', () => {
     expect(init?.body).toBe(JSON.stringify(body))
   })
 
-  it('does not set a Content-Type header for a request with no body (GET)', async () => {
+  it('does not set a Content-Type header when the request has no body (GET)', async () => {
     // Arrange
     const fetchMock = mockFetch(() => jsonResponse({ id: 'me' }))
 
@@ -206,7 +206,7 @@ describe('apiClient', () => {
     { name: 'listWhitelistedEmails', call: () => apiClient.listWhitelistedEmails(), path: '/api/admin/whitelist' },
     { name: 'listRegistryImages', call: () => apiClient.listRegistryImages(), path: '/api/registry/images' },
     { name: 'getWorkloadLimits', call: () => apiClient.getWorkloadLimits(), path: '/api/workloads/limits' },
-  ])('$name reads $path', async ({ call, path }) => {
+  ])('reads $path when $name is called', async ({ call, path }) => {
     // Arrange
     const fetchMock = mockFetch(() => jsonResponse({}))
 
@@ -220,15 +220,15 @@ describe('apiClient', () => {
   it.each([
     {
       name: 'an ai-training',
-      query: { workloadType: 'ai-training' as const, vCpu: 0.5 },
-      expected: '/api/workloads/memory-recommendation?workloadType=ai-training&vCpu=0.5',
+      query: { workloadType: 'ai-training' as const, vCpu: 1 },
+      expected: '/api/workloads/memory-recommendation?workloadType=ai-training&vCpu=1',
     },
     {
       name: 'a video-rendering',
       query: { workloadType: 'video-rendering' as const, vCpu: 2, width: 1280, height: 720 },
       expected: '/api/workloads/memory-recommendation?workloadType=video-rendering&vCpu=2&width=1280&height=720',
     },
-  ])('getMemoryRecommendation asks about $name workload in the query string (backlog #24)', async ({ query, expected }) => {
+  ])('puts the workload in the query string when getMemoryRecommendation asks about $name workload (backlog #24)', async ({ query, expected }) => {
     // Arrange
     const fetchMock = mockFetch(() => jsonResponse({ recommendedRamMb: null, highestPeakMemoryMb: null, comparableRuns: 0 }))
 
@@ -243,7 +243,7 @@ describe('apiClient', () => {
     { name: 'rotateRegistryCredentials', call: () => apiClient.rotateRegistryCredentials(), path: '/api/registry/credentials' },
     { name: 'startWorkload', call: () => apiClient.startWorkload('w1'), path: '/api/workloads/w1/start' },
     { name: 'cancelWorkload', call: () => apiClient.cancelWorkload('w1'), path: '/api/workloads/w1/cancel' },
-  ])('$name posts to $path', async ({ call, path }) => {
+  ])('posts to $path when $name is called', async ({ call, path }) => {
     // Arrange
     const fetchMock = mockFetch(() => jsonResponse({}))
 
@@ -256,7 +256,7 @@ describe('apiClient', () => {
     expect(init?.method).toBe('POST')
   })
 
-  it('sends addWhitelistedEmail as a JSON POST body', async () => {
+  it('sends the email as a JSON POST body when addWhitelistedEmail is called', async () => {
     // Arrange
     const fetchMock = mockFetch(() => jsonResponse({}))
 

@@ -1,17 +1,25 @@
 import { formatDanishDateTime } from './danishTime'
+import { formatShortDuration } from './runProgress'
 
 export function formatRam(ramMb: number): string {
   return ramMb >= 1024 ? `${(ramMb / 1024).toFixed(0)}GB` : `${ramMb}MB`
 }
 
-/** A vCPU amount without float noise, e.g. 0.5, 2 or a total of 2.5 (backlog #27). */
-export function formatVCpuAmount(vCpu: number): string {
-  return String(Number(vCpu.toFixed(2)))
+/** E.g. "2 vCPU". */
+export function formatVCpu(vCpu: number): string {
+  return `${vCpu} vCPU`
 }
 
-/** E.g. "0.5 vCPU" or "2 vCPU". */
-export function formatVCpu(vCpu: number): string {
-  return `${formatVCpuAmount(vCpu)} vCPU`
+/** Energy with a precision that suits its size, e.g. "0.083 Wh", "12.4 Wh" or "1.25 kWh". */
+export function formatEnergy(energyWh: number): string {
+  if (energyWh >= 1000) return `${(energyWh / 1000).toFixed(2)} kWh`
+  if (energyWh >= 10) return `${energyWh.toFixed(1)} Wh`
+  return `${energyWh.toFixed(3)} Wh`
+}
+
+/** CPU time as seconds below a minute, e.g. "45s", and otherwise as a compact duration, e.g. "2h 15m". */
+export function formatCpuTime(cpuSeconds: number): string {
+  return cpuSeconds < 60 ? `${Math.round(cpuSeconds)}s` : formatShortDuration(cpuSeconds / 60)
 }
 
 /**

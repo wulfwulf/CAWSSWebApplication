@@ -75,7 +75,7 @@ beforeEach(() => {
 })
 
 describe('AuthProvider / useAuth', () => {
-  it('initializes, marks the user authenticated, sets the token and derives isAdmin from the parsed token', async () => {
+  it('marks the user authenticated, sets the token and derives isAdmin from it when init succeeds', async () => {
     // Arrange
     keycloakClientMock.tokenParsed = { realm_access: { roles: ['administrator'] } }
     keycloakClientMock.token = 'tok-1'
@@ -118,7 +118,7 @@ describe('AuthProvider / useAuth', () => {
     expect(setAuthTokenMock).toHaveBeenCalledWith(null)
   })
 
-  it('only initializes keycloak-js once under React 19 StrictMode double-invocation', async () => {
+  it('initializes keycloak-js only once when React 19 StrictMode invokes it twice', async () => {
     // Arrange
     keycloakClientMock.init.mockResolvedValue(true)
 
@@ -131,9 +131,9 @@ describe('AuthProvider / useAuth', () => {
   })
 
   it.each([
-    { name: 'forwards the refreshed token', token: 'refreshed-token', expected: 'refreshed-token' },
-    { name: 'falls back to null when no token is left', token: undefined, expected: null },
-  ])('onAuthRefreshSuccess $name', async ({ token, expected }) => {
+    { name: 'forwards the refreshed token when onAuthRefreshSuccess has one', token: 'refreshed-token', expected: 'refreshed-token' },
+    { name: 'falls back to null when onAuthRefreshSuccess has no token left', token: undefined, expected: null },
+  ])('$name', async ({ token, expected }) => {
     // Arrange
     keycloakClientMock.init.mockResolvedValue(true)
     await renderInitializedAuthProvider()
@@ -148,7 +148,7 @@ describe('AuthProvider / useAuth', () => {
     expect(setAuthTokenMock).toHaveBeenCalledWith(expected)
   })
 
-  it('clears the token and flips authenticated to false on onAuthLogout', async () => {
+  it('clears the token and flips authenticated to false when onAuthLogout fires', async () => {
     // Arrange
     keycloakClientMock.init.mockResolvedValue(true)
     await renderInitializedAuthProvider()
@@ -202,7 +202,7 @@ describe('AuthProvider / useAuth', () => {
   it.each([
     { button: 'do-login-google', expected: { idpHint: 'google' } },
     { button: 'do-login-keycloak', expected: undefined },
-  ])('login() from $button targets the chosen provider', async ({ button, expected }) => {
+  ])('targets the chosen provider when login() is called from $button', async ({ button, expected }) => {
     // Arrange
     const user = userEvent.setup()
     keycloakClientMock.init.mockResolvedValue(true)
@@ -215,7 +215,7 @@ describe('AuthProvider / useAuth', () => {
     expect(keycloakClientMock.login).toHaveBeenLastCalledWith(expected)
   })
 
-  it('logout() delegates to the keycloak-js client', async () => {
+  it('delegates to the keycloak-js client when logout() is called', async () => {
     // Arrange
     const user = userEvent.setup()
     keycloakClientMock.init.mockResolvedValue(true)

@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { Input } from '@/components/atoms/Input'
 
 describe('Input', () => {
-  it('renders without the error class and aria-invalid=false by default', () => {
+  it('renders without the error class and with aria-invalid=false when it has no error', () => {
     // Arrange
     const label = 'name'
 
@@ -30,7 +30,7 @@ describe('Input', () => {
     expect(input).toHaveAttribute('aria-invalid', 'true')
   })
 
-  it('merges a custom className', () => {
+  it('merges the classes when a custom className is given', () => {
     // Arrange
     const className = 'extra'
 
@@ -41,7 +41,7 @@ describe('Input', () => {
     expect(screen.getByLabelText('name')).toHaveClass('input', className)
   })
 
-  it('accepts user input', async () => {
+  it('shows the text when the user types', async () => {
     // Arrange
     const user = userEvent.setup()
     render(<Input aria-label="name" />)

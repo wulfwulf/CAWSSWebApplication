@@ -127,7 +127,7 @@ function arrangeMonitorPage({
     deleteError: null,
   })
   vi.mocked(useWorkloadLimits).mockReturnValue({
-    limits: { minVCpu: 0.1, maxVCpu: 10, vCpuStep: 0.1, maxRamMb: 1024 },
+    limits: { maxVCpu: 2, maxRamMb: 1024 },
     status: 'success',
     error: null,
   })
@@ -158,7 +158,7 @@ async function estimateNewWorkload(testUser: ReturnType<typeof userEvent.setup>)
 }
 
 describe('MonitorPage (US 2.1-2.4, 3.1-3.3, 5.1)', () => {
-  it('shows a loading table while workloads are loading', () => {
+  it('shows a loading table when workloads are loading', () => {
     // Arrange
     arrangeMonitorPage({ workloads: { workloads: [], status: 'loading' } })
 
@@ -180,7 +180,7 @@ describe('MonitorPage (US 2.1-2.4, 3.1-3.3, 5.1)', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('network down')
   })
 
-  it('lists workloads once loaded', () => {
+  it('lists the workloads when they have loaded', () => {
     // Arrange
     arrangeMonitorPage()
 
@@ -205,7 +205,7 @@ describe('MonitorPage (US 2.1-2.4, 3.1-3.3, 5.1)', () => {
     expect(screen.getByText('someone@example.com')).toBeInTheDocument()
   })
 
-  it('renders the enabled AdminEnvironmentPanel for an administrator', () => {
+  it('renders the enabled AdminEnvironmentPanel when the user is an administrator', () => {
     // Arrange
     arrangeMonitorPage({
       isAdmin: true,
@@ -224,7 +224,7 @@ describe('MonitorPage (US 2.1-2.4, 3.1-3.3, 5.1)', () => {
     expect(screen.getByText('Active workloads:').closest('span')).toHaveTextContent('3')
   })
 
-  it('does not fetch or render the AdminEnvironmentPanel for a regular user', () => {
+  it('does not fetch or render the AdminEnvironmentPanel when the user is a regular user', () => {
     // Arrange
     arrangeMonitorPage({ isAdmin: false })
 
@@ -236,7 +236,7 @@ describe('MonitorPage (US 2.1-2.4, 3.1-3.3, 5.1)', () => {
     expect(screen.queryByRole('heading', { name: 'Execution Environment' })).not.toBeInTheDocument()
   })
 
-  it('filters workloads by search text (name or docker image)', async () => {
+  it('filters the workloads when search text matches a name or docker image', async () => {
     // Arrange
     const testUser = userEvent.setup()
     arrangeMonitorPage()
@@ -250,7 +250,7 @@ describe('MonitorPage (US 2.1-2.4, 3.1-3.3, 5.1)', () => {
     expect(screen.queryByText('Train model')).not.toBeInTheDocument()
   })
 
-  it('filters workloads by status pill', async () => {
+  it('filters the workloads when a status pill is chosen', async () => {
     // Arrange
     const testUser = userEvent.setup()
     arrangeMonitorPage()
@@ -264,7 +264,7 @@ describe('MonitorPage (US 2.1-2.4, 3.1-3.3, 5.1)', () => {
     expect(screen.queryByText('Train model')).not.toBeInTheDocument()
   })
 
-  it('opens the Create Workload dialog', async () => {
+  it('opens the Create Workload dialog when its button is clicked', async () => {
     // Arrange
     const testUser = userEvent.setup()
     arrangeMonitorPage()
@@ -277,7 +277,7 @@ describe('MonitorPage (US 2.1-2.4, 3.1-3.3, 5.1)', () => {
     expect(screen.getByRole('dialog', { name: 'Create Workload' })).toBeInTheDocument()
   })
 
-  it('estimates the new workload and shows its expected plan without creating it', async () => {
+  it('shows the expected plan without creating the workload when Estimate is pressed', async () => {
     // Arrange
     const testUser = userEvent.setup()
     const { estimate, submit } = arrangeMonitorPage()
@@ -293,7 +293,7 @@ describe('MonitorPage (US 2.1-2.4, 3.1-3.3, 5.1)', () => {
     expect(within(dialog).getByText(/Expected plan/)).toBeInTheDocument()
   })
 
-  it('creates the reviewed workload and then starts it on Confirm & start', async () => {
+  it('creates the reviewed workload and then starts it when Confirm & start is pressed', async () => {
     // Arrange
     const testUser = userEvent.setup()
     const { submit, start } = arrangeMonitorPage()
@@ -361,7 +361,7 @@ describe('MonitorPage (US 2.1-2.4, 3.1-3.3, 5.1)', () => {
     expect(submit).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ name: 'Renamed job' }))
   })
 
-  it('closes the dialog and refreshes the list on Done after starting', async () => {
+  it('closes the dialog and refreshes the list when Done is pressed after starting', async () => {
     // Arrange
     const testUser = userEvent.setup()
     const { workloadsState } = arrangeMonitorPage()
@@ -377,7 +377,7 @@ describe('MonitorPage (US 2.1-2.4, 3.1-3.3, 5.1)', () => {
     expect(workloadsState.refetch).toHaveBeenCalled()
   })
 
-  it('explains a plan without an estimate and lets it be started', async () => {
+  it('explains the plan and lets it be started when it has no estimate', async () => {
     // Arrange
     const testUser = userEvent.setup()
     arrangeMonitorPage({ estimatedPlan: noEstimatePlan })
@@ -396,7 +396,7 @@ describe('MonitorPage (US 2.1-2.4, 3.1-3.3, 5.1)', () => {
     expect(within(dialog).getByRole('button', { name: 'Confirm & start' })).toBeEnabled()
   })
 
-  it('says a started workload without an estimate runs straight away', async () => {
+  it('says the workload runs straight away when it is started without an estimate', async () => {
     // Arrange
     const testUser = userEvent.setup()
     arrangeMonitorPage({ estimatedPlan: noEstimatePlan })
@@ -425,7 +425,7 @@ describe('MonitorPage (US 2.1-2.4, 3.1-3.3, 5.1)', () => {
     expect(within(dialog).getByText(/doesn't leave enough time/)).toBeInTheDocument()
   })
 
-  it('goes back to the filled-in form on Edit after an infeasible estimate', async () => {
+  it('goes back to the filled-in form when Edit is pressed after an infeasible estimate', async () => {
     // Arrange
     const testUser = userEvent.setup()
     const { start } = arrangeMonitorPage({ estimatedPlan: infeasiblePlan })
@@ -440,7 +440,7 @@ describe('MonitorPage (US 2.1-2.4, 3.1-3.3, 5.1)', () => {
     expect(start).not.toHaveBeenCalled()
   })
 
-  it.each(['Cancel', 'Close'])('closes the Create Workload dialog with %s without submitting', async (button) => {
+  it.each(['Cancel', 'Close'])('closes the Create Workload dialog without submitting when %s is pressed', async (button) => {
     // Arrange
     const testUser = userEvent.setup()
     const { estimate, submit } = arrangeMonitorPage()
@@ -483,7 +483,7 @@ describe('MonitorPage (US 2.1-2.4, 3.1-3.3, 5.1)', () => {
     expect(screen.queryByText('Execution Plan')).not.toBeInTheDocument()
   })
 
-  it('selects every row via the select-all checkbox and shows the count', async () => {
+  it('selects every row and shows the count when the select-all checkbox is clicked', async () => {
     // Arrange
     const testUser = userEvent.setup()
     arrangeMonitorPage()
@@ -496,7 +496,7 @@ describe('MonitorPage (US 2.1-2.4, 3.1-3.3, 5.1)', () => {
     expect(screen.getByText('2 selected')).toBeInTheDocument()
   })
 
-  it('deselects one row after select-all and updates the count', async () => {
+  it('deselects the row and updates the count when one row is unchecked after select-all', async () => {
     // Arrange
     const testUser = userEvent.setup()
     arrangeMonitorPage()
@@ -510,7 +510,7 @@ describe('MonitorPage (US 2.1-2.4, 3.1-3.3, 5.1)', () => {
     expect(screen.getByText('1 selected')).toBeInTheDocument()
   })
 
-  it('selects a single row checkbox without select-all', async () => {
+  it('selects only that row when a single row checkbox is clicked', async () => {
     // Arrange
     const testUser = userEvent.setup()
     arrangeMonitorPage()
@@ -523,7 +523,7 @@ describe('MonitorPage (US 2.1-2.4, 3.1-3.3, 5.1)', () => {
     expect(screen.getByText('1 selected')).toBeInTheDocument()
   })
 
-  it('cancels only the still-cancellable selected workloads, then clears the selection and refetches', async () => {
+  it('cancels only the still-cancellable ones, then clears the selection and refetches, when selected workloads are cancelled', async () => {
     // Arrange
     const testUser = userEvent.setup()
     const { cancel, workloadsState, environmentState } = arrangeMonitorPage()

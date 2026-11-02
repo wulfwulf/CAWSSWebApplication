@@ -50,7 +50,7 @@ describe('App (AuthGate branching + route table)', () => {
     expect(screen.getByText('login-page-stub')).toBeInTheDocument()
   })
 
-  it('shows a loading state while GET /api/me is in flight', () => {
+  it('shows a loading state when GET /api/me is in flight', () => {
     // Arrange
     arrange('/monitor', { authenticated: true }, { status: 'loading' })
 
@@ -61,7 +61,7 @@ describe('App (AuthGate branching + route table)', () => {
     expect(screen.getByText('Loading your profile...')).toBeInTheDocument()
   })
 
-  it('shows the pending-approval notice for a not-yet-whitelisted account', () => {
+  it('shows the pending-approval notice when the account is not whitelisted yet', () => {
     // Arrange
     arrange('/monitor', { authenticated: true }, { status: 'pending' })
 
@@ -90,7 +90,7 @@ describe('App (AuthGate branching + route table)', () => {
     { path: '/monitor', page: 'monitor-page-stub', isAdmin: false },
     { path: '/registry', page: 'registry-page-stub', isAdmin: false },
     { path: '/users', page: 'user-register-page-stub', isAdmin: true },
-  ])('routes $path to its page once whitelisted', ({ path, page, isAdmin }) => {
+  ])('routes $path to its page when the account is whitelisted', ({ path, page, isAdmin }) => {
     // Arrange
     arrange(path, { authenticated: true, isAdmin }, { user: whitelistedUser })
 
@@ -101,7 +101,7 @@ describe('App (AuthGate branching + route table)', () => {
     expect(screen.getByText(page)).toBeInTheDocument()
   })
 
-  it('blocks /users behind AdminRoute for a non-admin (US 5.1)', () => {
+  it('blocks /users behind AdminRoute when the user is not an admin (US 5.1)', () => {
     // Arrange
     arrange('/users', { authenticated: true, isAdmin: false }, {})
 

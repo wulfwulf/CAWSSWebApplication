@@ -14,7 +14,7 @@ function renderModal(onClose = vi.fn()) {
 }
 
 describe('Modal', () => {
-  it('renders its title and children inside a dialog', () => {
+  it('renders its title and children inside a dialog when mounted', () => {
     // Arrange
     const onClose = vi.fn()
 
@@ -82,7 +82,7 @@ describe('Modal', () => {
     expect(onClose).toHaveBeenCalledTimes(1)
   })
 
-  it('removes the keydown listener on unmount', async () => {
+  it('removes the keydown listener when unmounted', async () => {
     // Arrange
     const user = userEvent.setup()
     const onClose = vi.fn()

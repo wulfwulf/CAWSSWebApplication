@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { formFieldDescribedBy, formFieldMessageId } from '@/lib/formFieldIds'
 
 describe('formFieldIds', () => {
-  it('names a text after its control and kind', () => {
+  it('names a text after its control and kind when given both', () => {
     // Arrange
     const htmlFor = 'workload-ram'
 
@@ -13,7 +13,7 @@ describe('formFieldIds', () => {
     expect(id).toBe('workload-ram-warning')
   })
 
-  it('points at every text that is shown, hint first', () => {
+  it('points at every shown text, hint first, when several are shown', () => {
     // Arrange
     const messages = { hint: '1–1024 MB', error: 'RAM (MB) must be a whole number.', warning: null }
 

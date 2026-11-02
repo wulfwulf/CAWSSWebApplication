@@ -15,8 +15,7 @@ import type { CreateWorkloadRequest } from '@/types/workload'
 
 const NOW = new Date('2026-09-15T12:00:00Z')
 
-/** As GET /api/workloads/limits answers on the production server. */
-const LIMITS: ResourceLimits = { minVCpu: 0.1, maxVCpu: 10, vCpuStep: 0.1, maxRamMb: 1024 }
+const LIMITS: ResourceLimits = { maxVCpu: 2, maxRamMb: 1024 }
 
 function validValues(overrides: Partial<WorkloadFormValues> = {}): WorkloadFormValues {
   return {
@@ -41,7 +40,7 @@ function typeFieldsOf(request: CreateWorkloadRequest): Partial<CreateWorkloadReq
 }
 
 describe('validateWorkloadForm', () => {
-  it('accepts a fully valid form (happy path, US 2.1-2.3)', () => {
+  it('has no errors when the form is fully valid (happy path, US 2.1-2.3)', () => {
     // Arrange
     const values = validValues()
 
@@ -52,7 +51,7 @@ describe('validateWorkloadForm', () => {
     expect(isWorkloadFormValid(errors)).toBe(true)
   })
 
-  it('never gives an empty field an error, so an untouched form shows none', () => {
+  it('gives no error when a field is empty, so an untouched form shows none', () => {
     // Arrange
     const values = EMPTY_WORKLOAD_FORM_VALUES
 
@@ -63,7 +62,7 @@ describe('validateWorkloadForm', () => {
     expect(errors).toEqual({})
   })
 
-  it('uses the fallback limits and the current time by default', () => {
+  it('uses the fallback limits and the current time when neither is given', () => {
     // Arrange
     const values = validValues({ vCpu: '64', deadlineLocal: '2999-01-01T00:00' })
 
@@ -77,7 +76,7 @@ describe('validateWorkloadForm', () => {
   it.each([
     { name: 'in the past', deadlineLocal: '2026-09-10T12:00', expected: 'Deadline must be in the future.' },
     { name: 'unparsable', deadlineLocal: 'not-a-date', expected: 'Invalid deadline.' },
-  ])('rejects a deadline that is $name', ({ deadlineLocal, expected }) => {
+  ])('rejects the deadline when it is $name', ({ deadlineLocal, expected }) => {
     // Arrange
     const values = validValues({ deadlineLocal })
 
@@ -88,7 +87,7 @@ describe('validateWorkloadForm', () => {
     expect(errors.deadlineLocal).toBe(expected)
   })
 
-  it.each(['0.1', '0.5', '1.5', '2', '10'])('accepts %s vCPU, a multiple of 0.1 within the limits (backlog #27)', (vCpu) => {
+  it.each(['1', '2'])('accepts the vCPU when it is %s, a whole number within the limits', (vCpu) => {
     // Arrange
     const values = validValues({ vCpu })
 
@@ -100,12 +99,12 @@ describe('validateWorkloadForm', () => {
   })
 
   it.each([
-    { vCpu: '0', expected: 'vCPU must be between 0.1 and 10.' },
-    { vCpu: '-1', expected: 'vCPU must be between 0.1 and 10.' },
-    { vCpu: '10.1', expected: 'vCPU must be between 0.1 and 10.' },
-    { vCpu: '1.25', expected: 'vCPU must be a multiple of 0.1.' },
-    { vCpu: 'abc', expected: 'vCPU must be a number.' },
-  ])('rejects $vCpu vCPU (backlog #26)', ({ vCpu, expected }) => {
+    { vCpu: '0', expected: 'vCPU must be between 1 and 2.' },
+    { vCpu: '-1', expected: 'vCPU must be between 1 and 2.' },
+    { vCpu: '3', expected: 'vCPU must be between 1 and 2.' },
+    { vCpu: '1.5', expected: 'vCPU must be a whole number.' },
+    { vCpu: 'abc', expected: 'vCPU must be a whole number.' },
+  ])('rejects the vCPU when it is $vCpu (backlog #26)', ({ vCpu, expected }) => {
     // Arrange
     const values = validValues({ vCpu })
 
@@ -118,13 +117,13 @@ describe('validateWorkloadForm', () => {
 
   it('only checks the vCPU minimum when the maximum is not known', () => {
     // Arrange
-    const values = validValues({ vCpu: '0.05' })
+    const values = validValues({ vCpu: '0' })
 
     // Act
     const errors = validateWorkloadForm(values, FALLBACK_RESOURCE_LIMITS, NOW)
 
     // Assert
-    expect(errors.vCpu).toBe('vCPU must be at least 0.1.')
+    expect(errors.vCpu).toBe('vCPU must be at least 1.')
   })
 
   it.each([
@@ -132,7 +131,7 @@ describe('validateWorkloadForm', () => {
     { ramMb: '-5', expected: 'RAM (MB) must be between 1 and 1024.' },
     { ramMb: '2048', expected: 'RAM (MB) must be between 1 and 1024.' },
     { ramMb: '512.5', expected: 'RAM (MB) must be a whole number.' },
-  ])('rejects $ramMb MB RAM (P.3: max 1 GB RAM per workload, backlog #26)', ({ ramMb, expected }) => {
+  ])('rejects the RAM when it is $ramMb MB (backlog #26)', ({ ramMb, expected }) => {
     // Arrange
     const values = validValues({ ramMb })
 
@@ -143,7 +142,7 @@ describe('validateWorkloadForm', () => {
     expect(errors.ramMb).toBe(expected)
   })
 
-  it('takes the RAM maximum from the limits', () => {
+  it('takes the RAM maximum from the limits when they are given', () => {
     // Arrange
     const values = validValues({ ramMb: '1024' })
 
@@ -154,7 +153,7 @@ describe('validateWorkloadForm', () => {
     expect(errors.ramMb).toBe('RAM (MB) must be between 1 and 768.')
   })
 
-  it.each(['1', '1024'])('accepts ramMb at the %s MB boundary', (ramMb) => {
+  it.each(['1', '1024'])('accepts the RAM when it is at the %s MB boundary', (ramMb) => {
     // Arrange
     const values = validValues({ ramMb })
 
@@ -165,7 +164,7 @@ describe('validateWorkloadForm', () => {
     expect(errors.ramMb).toBeUndefined()
   })
 
-  it('gives an empty type parameter no error, since incompleteFormHint asks for it', () => {
+  it('gives a type parameter no error when it is empty, since incompleteFormHint asks for it', () => {
     // Arrange
     const values = validValues({ epochs: '', datasetSizeSamples: '' })
 
@@ -181,7 +180,7 @@ describe('validateWorkloadForm', () => {
     { name: 'datasetSizeSamples', values: { datasetSizeSamples: '-1' }, field: 'datasetSizeSamples' },
     { name: 'epochs with decimals', values: { epochs: '2.5' }, field: 'epochs' },
     { name: 'datasetSizeSamples with decimals', values: { datasetSizeSamples: '100.5' }, field: 'datasetSizeSamples' },
-  ])('rejects a filled-in $name that is not a positive whole number (the server stores integers)', ({ values, field }) => {
+  ])('rejects $name when it is not a positive whole number (the server stores integers)', ({ values, field }) => {
     // Arrange
     const formValues = validValues(values)
 
@@ -199,7 +198,7 @@ describe('validateWorkloadForm', () => {
       field: 'durationSeconds',
     },
     { name: 'frameRate', values: { workloadType: 'video-rendering', frameRate: '-30' }, field: 'frameRate' },
-  ])('rejects a filled-in $name that is not a positive number', ({ values, field }) => {
+  ])('rejects $name when it is not a positive number', ({ values, field }) => {
     // Arrange
     const formValues = validValues(values)
 
@@ -210,7 +209,7 @@ describe('validateWorkloadForm', () => {
     expect(errors[field]).toContain('must be a number greater than 0.')
   })
 
-  it("does not check the other workload type's parameters", () => {
+  it("does not check the other workload type's parameters when they are invalid", () => {
     // Arrange
     const values = validValues({ workloadType: 'video-rendering', epochs: '-1' })
 
@@ -252,7 +251,7 @@ describe('validateWorkloadForm', () => {
 })
 
 describe('incompleteFormHint', () => {
-  it('is null once every required field is filled in', () => {
+  it('is null when every required field is filled in', () => {
     // Arrange
     const values = validValues()
 
@@ -264,7 +263,7 @@ describe('incompleteFormHint', () => {
   })
 
   it.each<keyof WorkloadFormValues>(['name', 'dockerImage', 'workloadType', 'vCpu', 'ramMb', 'deadlineLocal'])(
-    'asks for the fields marked * while %s is empty',
+    'asks for the fields marked * when %s is empty',
     (field) => {
       // Arrange
       const values = validValues({ [field]: field === 'workloadType' ? '' : '   ' })
@@ -300,7 +299,7 @@ describe('incompleteFormHint', () => {
       values: { workloadType: 'video-rendering', durationSeconds: '120', frameRate: '30' },
       expected: 'Fill in Resolution to estimate.',
     },
-  ])('names the required type parameters that are empty ($name)', ({ values, expected }) => {
+  ])('names the required type parameters when they are empty ($name)', ({ values, expected }) => {
     // Arrange
     const formValues = validValues(values)
 
@@ -311,7 +310,7 @@ describe('incompleteFormHint', () => {
     expect(hint).toBe(expected)
   })
 
-  it('is null for a video once length, framerate and resolution are filled in', () => {
+  it('is null for a video when length, framerate and resolution are filled in', () => {
     // Arrange
     const values = validValues({
       workloadType: 'video-rendering',
@@ -329,7 +328,7 @@ describe('incompleteFormHint', () => {
 })
 
 describe('resource limits (backlog #26)', () => {
-  it('falls back to a 0.1 vCPU step without a maximum and 1024 MB RAM when the limits are not known', () => {
+  it('falls back to whole vCPU without a maximum and 2048 MB RAM when the limits are not known', () => {
     // Arrange
     const fetched = null
 
@@ -337,12 +336,12 @@ describe('resource limits (backlog #26)', () => {
     const limits = toResourceLimits(fetched)
 
     // Assert
-    expect(limits).toEqual({ minVCpu: 0.1, maxVCpu: null, vCpuStep: 0.1, maxRamMb: 1024 })
+    expect(limits).toEqual({ maxVCpu: null, maxRamMb: 2048 })
   })
 
   it('uses the fetched limits when there are some', () => {
     // Arrange
-    const fetched = { minVCpu: 0.1, maxVCpu: 9, vCpuStep: 0.1, maxRamMb: 1024 }
+    const fetched = { maxVCpu: 1, maxRamMb: 1024 }
 
     // Act
     const limits = toResourceLimits(fetched)
@@ -352,9 +351,9 @@ describe('resource limits (backlog #26)', () => {
   })
 
   it.each([
-    { limits: LIMITS, expected: '0.1–10 vCPU, in steps of 0.1' },
-    { limits: FALLBACK_RESOURCE_LIMITS, expected: 'At least 0.1 vCPU, in steps of 0.1' },
-  ])('describes the vCPU range as "$expected"', ({ limits, expected }) => {
+    { limits: LIMITS, expected: '1–2 vCPU' },
+    { limits: FALLBACK_RESOURCE_LIMITS, expected: 'At least 1 vCPU' },
+  ])('describes the vCPU range as "$expected" when given those limits', ({ limits, expected }) => {
     // Arrange
     const resourceLimits = limits
 
@@ -365,7 +364,7 @@ describe('resource limits (backlog #26)', () => {
     expect(hint).toBe(expected)
   })
 
-  it('describes the RAM range in MB', () => {
+  it('describes the RAM range in MB when given the limits', () => {
     // Arrange
     const limits = LIMITS
 
@@ -378,18 +377,18 @@ describe('resource limits (backlog #26)', () => {
 })
 
 describe('toCreateWorkloadRequest', () => {
-  it('sends a fractional vCPU as a number (backlog #27)', () => {
+  it('sends the vCPU as a number when the form holds it as text', () => {
     // Arrange
-    const values = validValues({ vCpu: '0.5' })
+    const values = validValues({ vCpu: '2' })
 
     // Act
     const request = toCreateWorkloadRequest(values)
 
     // Assert
-    expect(request.vCpu).toBe(0.5)
+    expect(request.vCpu).toBe(2)
   })
 
-  it('converts the deadline from Danish time to UTC', () => {
+  it('converts the deadline to UTC when it is given in Danish time', () => {
     // Arrange
     // 12:00 Danish summer time (UTC+2), independent of the machine's time zone.
     const values = validValues({ deadlineLocal: '2026-09-20T12:00' })
@@ -413,7 +412,7 @@ describe('toCreateWorkloadRequest', () => {
       },
       expected: { durationSeconds: 60, frameRate: 30, width: 1920, height: 1080 },
     },
-  ])('builds a request with $name parameters at top level and none of the other type', ({ values, expected }) => {
+  ])('puts the parameters at top level and none of the other type when building $name request', ({ values, expected }) => {
     // Arrange
     // validValues fills in epochs and datasetSizeSamples, so the video cases also show they are left out.
     const formValues = validValues(values)
@@ -425,7 +424,7 @@ describe('toCreateWorkloadRequest', () => {
     expect(typeFieldsOf(request)).toEqual(expected)
   })
 
-  it('throws if called with an incomplete workloadType', () => {
+  it('throws when the workloadType is incomplete', () => {
     // Arrange
     const values = validValues({ workloadType: '' })
 
@@ -436,7 +435,7 @@ describe('toCreateWorkloadRequest', () => {
     expect(act).toThrow()
   })
 
-  it('throws if called for a video without a resolution, since there is no default to send', () => {
+  it('throws when a video has no resolution, since there is no default to send', () => {
     // Arrange
     const values = validValues({ workloadType: 'video-rendering', durationSeconds: '60', frameRate: '30', resolution: '' })
 

@@ -5,7 +5,7 @@ import { FormField } from '@/components/molecules/FormField'
 const LABEL = 'Workload name'
 
 describe('FormField', () => {
-  it('associates the label with the child input via htmlFor/id', () => {
+  it('associates the label with the child input when htmlFor matches its id', () => {
     // Arrange
     const inputId = 'workload-name'
 
@@ -50,7 +50,7 @@ describe('FormField', () => {
     expect(screen.getByRole('alert')).toHaveTextContent(error)
   })
 
-  it('marks a required field with a * that screen readers skip', () => {
+  it('shows a * that screen readers skip when the field is required', () => {
     // Arrange
     const inputId = 'workload-name'
 
@@ -66,7 +66,7 @@ describe('FormField', () => {
     expect(screen.getByLabelText(`${LABEL} *`)).toBeInTheDocument()
   })
 
-  it('renders the hint under the control with the id the control points at', () => {
+  it('renders the hint under the control, with the id the control points at, when a hint is given', () => {
     // Arrange
     const hint = '1–1024 MB'
 
@@ -81,7 +81,7 @@ describe('FormField', () => {
     expect(screen.getByText(hint)).toHaveAttribute('id', 'workload-ram-hint')
   })
 
-  it('renders a warning with role=status, apart from errors', () => {
+  it('renders the warning with role=status, apart from errors, when a warning is given', () => {
     // Arrange
     const warning = 'Comparable runs used up to 514 MB.'
 

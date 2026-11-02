@@ -18,6 +18,7 @@ import { FormField } from '../molecules/FormField'
 import {
   EMPTY_WORKLOAD_FORM_VALUES,
   MIN_RAM_MB,
+  MIN_VCPU,
   incompleteFormHint,
   isWorkloadFormValid,
   ramRangeHint,
@@ -66,7 +67,7 @@ function CheckIcon() {
  * 1. **form** - fields are checked while typing: a filled-in field that breaks its rule shows why,
  *    and "Estimate" stays disabled until every field marked * (with the selected type's size fields)
  *    is filled in and nothing is wrong. The vCPU and RAM limits come from GET /api/workloads/limits
- *    (backlog #26), and a warning says when the RAM is below what comparable runs used (backlog #24).
+ *    and a warning says when the RAM is below what comparable runs used.
  *    "Estimate" calls `onEstimate`, which returns the plan without creating anything, so Edit and
  *    Cancel leave no workload behind.
  * 2. **review** - the plan (runtime, cost, windows), or why it has no estimate. If it can't cover the
@@ -228,11 +229,11 @@ export function WorkloadForm({
           <Input
             id="workload-vcpu"
             type="number"
-            inputMode="decimal"
+            inputMode="numeric"
             placeholder="1"
-            min={limits.minVCpu}
+            min={MIN_VCPU}
             max={limits.maxVCpu ?? undefined}
-            step={limits.vCpuStep}
+            step={1}
             aria-required
             aria-describedby={formFieldDescribedBy('workload-vcpu', { hint: vCpuHint, error: errors.vCpu })}
             hasError={Boolean(errors.vCpu)}

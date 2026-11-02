@@ -27,7 +27,7 @@ const noEstimatePlan: ExecutionPlan = {
 }
 
 describe('ExecutionPlanPanel (US 3.1-3.3 — explain the plan to a non-technical user)', () => {
-  it('explains runtime in hours and minutes, and the rounded price', () => {
+  it('explains the runtime in hours and minutes, and the rounded price, when the plan has an estimate', () => {
     // Arrange
     const expectedPlan = plan
 
@@ -44,7 +44,7 @@ describe('ExecutionPlanPanel (US 3.1-3.3 — explain the plan to a non-technical
     [60, '1 hour'],
     [61, '1 hour and 1 minute'],
     [120, '2 hours'],
-  ])('uses the singular for one unit (%i minutes -> %s)', (estimatedRuntimeMinutes, expected) => {
+  ])('uses the singular for one unit when the runtime is %i minutes (%s)', (estimatedRuntimeMinutes, expected) => {
     // Arrange
     const expectedPlan = { ...plan, estimatedRuntimeMinutes }
 
@@ -55,7 +55,7 @@ describe('ExecutionPlanPanel (US 3.1-3.3 — explain the plan to a non-technical
     expect(screen.getByText(expected, { selector: 'strong' })).toBeInTheDocument()
   })
 
-  it('lists the execution windows with a computed duration', () => {
+  it('lists the execution windows with their duration when the plan has windows', () => {
     // Arrange
     const expectedPlan = plan
 
@@ -66,7 +66,7 @@ describe('ExecutionPlanPanel (US 3.1-3.3 — explain the plan to a non-technical
     expect(screen.getByText(/2h 5m/)).toBeInTheDocument()
   })
 
-  it('describes an Actual run in the past tense', () => {
+  it('describes the run in the past tense when the plan is Actual', () => {
     // Arrange
     const actualPlan: ExecutionPlan = { ...plan, planType: 'Actual' }
 
@@ -78,7 +78,7 @@ describe('ExecutionPlanPanel (US 3.1-3.3 — explain the plan to a non-technical
     expect(screen.getByText('It ran:')).toBeInTheDocument()
   })
 
-  it('labels an Actual plan distinctly from an Expected plan', () => {
+  it('labels the plan distinctly from an Expected plan when it is Actual', () => {
     // Arrange
     const actualPlan: ExecutionPlan = { ...plan, planType: 'Actual' }
 
@@ -89,7 +89,7 @@ describe('ExecutionPlanPanel (US 3.1-3.3 — explain the plan to a non-technical
     expect(screen.getByRole('heading', { name: 'Actual run' })).toBeInTheDocument()
   })
 
-  it('labels a revised Expected plan and explains why', () => {
+  it('labels the plan and explains why when an Expected plan is revised', () => {
     // Arrange
     const revised = true
 
@@ -101,7 +101,7 @@ describe('ExecutionPlanPanel (US 3.1-3.3 — explain the plan to a non-technical
     expect(screen.getByText(/ran past its planned windows/)).toBeInTheDocument()
   })
 
-  it('renders the details slot (progress / deviation) inside the panel', () => {
+  it('renders the details slot (progress / deviation) inside the panel when details are given', () => {
     // Arrange
     const details = <p>details here</p>
 
@@ -123,7 +123,7 @@ describe('ExecutionPlanPanel (US 3.1-3.3 — explain the plan to a non-technical
     expect(screen.getByText(/No execution windows have been scheduled yet/)).toBeInTheDocument()
   })
 
-  it('formats a sub-hour runtime in minutes only', () => {
+  it('formats the runtime in minutes only when it is under an hour', () => {
     // Arrange
     const shortPlan: ExecutionPlan = { ...plan, estimatedRuntimeMinutes: 45 }
 
@@ -134,7 +134,7 @@ describe('ExecutionPlanPanel (US 3.1-3.3 — explain the plan to a non-technical
     expect(screen.getByText(/45 minutes/)).toBeInTheDocument()
   })
 
-  it('explains why a plan has no estimate and that the workload runs without pauses', () => {
+  it('explains why and that the workload runs without pauses when a plan has no estimate', () => {
     // Arrange
     const expectedPlan = noEstimatePlan
 
@@ -159,7 +159,7 @@ describe('ExecutionPlanPanel (US 3.1-3.3 — explain the plan to a non-technical
     expect(screen.getByText(/There are no earlier runs of this type and resolution to compare with/)).toBeInTheDocument()
   })
 
-  it('explains an original plan without an estimate in the past tense', () => {
+  it('explains it in the past tense when an original plan has no estimate', () => {
     // Arrange
     const original = true
 

@@ -13,7 +13,7 @@ export interface Workload {
   name: string
   dockerImage: string
   workloadType: WorkloadType
-  /** A CPU-time quota, which may be a fraction such as 0.5 (backlog #27). */
+  /** A CPU-time quota, a whole number of CPUs. */
   vCpu: number
   ramMb: number
   deadlineUtc: string
@@ -21,7 +21,7 @@ export interface Workload {
   epochs?: number | null
   datasetSizeSamples?: number | null
   /**
-   * video-rendering's parameters, all four required for a new video (backlog #32); null for an AI
+   * video-rendering's parameters, all four required for a new video; null for an AI
    * training workload and a legacy one.
    */
   durationSeconds?: number | null
@@ -37,10 +37,14 @@ export interface Workload {
   firstRunningAtUtc?: string | null
   /** Where its output volume is mounted in the container (US 4.7). */
   outputPath?: string
-  /** The finished run's highest memory use; null/absent until it is known (backlog #24). */
+  /** The finished run's highest memory use; null/absent until it is known. */
   peakMemoryMb?: number | null
   /** Whether the run came close to its RAM limit, so too little memory may have slowed it down. */
   memoryBound?: boolean
+  /** The finished run's CPU time in seconds; null/absent until it is known. */
+  cpuSeconds?: number | null
+  /** The energy the finished run caused on the server above its idle power, in Wh; null/absent until it is known. */
+  energyWh?: number | null
 }
 
 export interface CreateWorkloadRequest {
@@ -51,7 +55,7 @@ export interface CreateWorkloadRequest {
   ramMb: number
   deadlineUtc: string
   /**
-   * The type's parameters, top-level like vCpu (backlog #32): ai-training requires epochs and
+   * The type's parameters, top-level like vCpu: ai-training requires epochs and
    * datasetSizeSamples (integers), video-rendering durationSeconds, frameRate, width and height (its
    * resolution). A request missing one of them, or with the other type's fields, is rejected with 400.
    */
@@ -65,11 +69,9 @@ export interface CreateWorkloadRequest {
   outputPath?: string
 }
 
-/** Response of GET /api/workloads/limits: the resources a workload may ask for (backlog #26). */
+/** Response of GET /api/workloads/limits: the resources a workload may ask for. */
 export interface WorkloadLimits {
-  minVCpu: number
   maxVCpu: number
-  vCpuStep: number
   maxRamMb: number
 }
 
@@ -82,7 +84,7 @@ export interface MemoryRecommendationQuery {
 }
 
 /**
- * Response of GET /api/workloads/memory-recommendation (backlog #24): what comparable completed runs
+ * Response of GET /api/workloads/memory-recommendation: what comparable completed runs
  * used. The values are null and comparableRuns 0 when there are none.
  */
 export interface MemoryRecommendation {

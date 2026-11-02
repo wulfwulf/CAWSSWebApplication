@@ -43,7 +43,7 @@ function renderTable(props: Partial<ComponentProps<typeof WorkloadTable>> = {}) 
 }
 
 describe('WorkloadTable (selectable rows, since MonitorPage expands detail inline rather than routing)', () => {
-  it('shows the workload name and status', () => {
+  it('shows the workload name and status when given a workload', () => {
     // Arrange
     const workloads = [workload]
 
@@ -78,7 +78,7 @@ describe('WorkloadTable (selectable rows, since MonitorPage expands detail inlin
     expect(screen.getByText(emptyMessage)).toBeInTheDocument()
   })
 
-  it('shows RAM under 1GB in MB, and a video-rendering type label', () => {
+  it('shows the RAM in MB and a video-rendering type label when a video uses under 1GB', () => {
     // Arrange
     const smallWorkload: Workload = { ...workload, ramMb: 512, workloadType: 'video-rendering' }
 
@@ -108,7 +108,7 @@ describe('WorkloadTable (selectable rows, since MonitorPage expands detail inlin
     { header: 'Type', first: 'Train model v2' },
     { header: 'Deadline', first: 'Alpha job' },
     { header: 'Status', first: 'Alpha job' },
-  ])('sorts ascending by $header', async ({ header, first }) => {
+  ])('sorts ascending when the $header header is clicked', async ({ header, first }) => {
     // Arrange
     const user = userEvent.setup()
     renderTable({ workloads: [workload, alphaJob], showOwner: true, currentUserEmail: 'me@example.com' })
@@ -120,7 +120,7 @@ describe('WorkloadTable (selectable rows, since MonitorPage expands detail inlin
     expect(screen.getAllByRole('row')[1]).toHaveTextContent(first)
   })
 
-  it('reports select-all through onSelectAll', async () => {
+  it('calls onSelectAll when the select-all checkbox is clicked', async () => {
     // Arrange
     const user = userEvent.setup()
     const onSelectAll = vi.fn()
@@ -133,7 +133,7 @@ describe('WorkloadTable (selectable rows, since MonitorPage expands detail inlin
     expect(onSelectAll).toHaveBeenCalledWith(true)
   })
 
-  it('reports a single row selection through onSelectRow', async () => {
+  it('calls onSelectRow when a row checkbox is clicked', async () => {
     // Arrange
     const user = userEvent.setup()
     const onSelectRow = vi.fn()

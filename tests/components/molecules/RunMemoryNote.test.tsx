@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { RunMemoryNote } from '@/components/molecules/RunMemoryNote'
 
 describe('RunMemoryNote (backlog #24)', () => {
-  it('says a memory-bound run may have been slowed down by too little RAM', () => {
+  it('says the run may have been slowed down by too little RAM when it was memory-bound', () => {
     // Arrange
     const props = { ramMb: 1024, peakMemoryMb: 1010, memoryBound: true }
 
@@ -16,7 +16,7 @@ describe('RunMemoryNote (backlog #24)', () => {
     )
   })
 
-  it('still warns about a memory-bound run whose peak is not known', () => {
+  it('still warns when a memory-bound run has no known peak', () => {
     // Arrange
     const props = { ramMb: 512, peakMemoryMb: null, memoryBound: true }
 
@@ -41,7 +41,7 @@ describe('RunMemoryNote (backlog #24)', () => {
   it.each([
     { name: 'is null', peakMemoryMb: null },
     { name: 'is absent', peakMemoryMb: undefined },
-  ])('renders nothing while the peak memory $name', ({ peakMemoryMb }) => {
+  ])('renders nothing when the peak memory $name', ({ peakMemoryMb }) => {
     // Arrange
     const props = { ramMb: 1024, peakMemoryMb }
 

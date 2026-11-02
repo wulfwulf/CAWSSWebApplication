@@ -6,6 +6,7 @@ import { FALLBACK_POLL_INTERVAL_MS } from '../../api/workloadUpdates'
 import { actualPlan, computeRunDeviation, computeRunProgress, expectedPlans, isRevised } from '../../lib/runProgress'
 import { RunDeviationCard } from '../molecules/RunDeviationCard'
 import { RunMemoryNote } from '../molecules/RunMemoryNote'
+import { RunEnergyNote } from '../molecules/RunEnergyNote'
 import { RunProgressBar } from '../molecules/RunProgressBar'
 import { ExecutionPlanPanel } from './ExecutionPlanPanel'
 import { WorkloadOutputPanel } from './WorkloadOutputPanel'
@@ -86,15 +87,26 @@ export function WorkloadDetailPanel({ workloadId }: WorkloadDetailPanelProps) {
             peakMemoryMb={workload.peakMemoryMb}
             memoryBound={workload.memoryBound}
           />
+          <RunEnergyNote cpuSeconds={workload.cpuSeconds} energyWh={workload.energyWh} />
         </>
       )
     } else {
       const progress = computeRunProgress(workload.statusCode, workload.firstRunningAtUtc, plans, now)
+      // A failed run gets no Actual plan, so what it used is shown under its plan instead.
+      const energy =
+        workload.statusCode === 'failed' ? (
+          <RunEnergyNote cpuSeconds={workload.cpuSeconds} energyWh={workload.energyWh} />
+        ) : null
       details = progress ? (
-        <RunProgressBar progress={progress} statusCode={workload.statusCode} />
+        <>
+          <RunProgressBar progress={progress} statusCode={workload.statusCode} />
+          {energy}
+        </>
       ) : workload.statusCode === 'created' || workload.statusCode === 'scheduled' ? (
         <p className="run-not-started">Not started yet — waiting for its scheduled execution window.</p>
-      ) : null
+      ) : (
+        energy
+      )
     }
   }
 

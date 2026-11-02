@@ -19,7 +19,7 @@ const credential: RegistryCredentialDto = {
 }
 
 describe('useRegistryCredentials (KA-04)', () => {
-  it('starts idle with no credential', () => {
+  it('is idle with no credential when nothing has been requested', () => {
     // Arrange
     vi.mocked(apiClient.rotateRegistryCredentials).mockResolvedValue(credential)
 
@@ -31,7 +31,7 @@ describe('useRegistryCredentials (KA-04)', () => {
     expect(result.current.credential).toBeNull()
   })
 
-  it('returns and stores the credential on success', async () => {
+  it('returns and stores the credential when the rotation succeeds', async () => {
     // Arrange
     vi.mocked(apiClient.rotateRegistryCredentials).mockResolvedValue(credential)
     const { result } = renderHook(() => useRegistryCredentials())
@@ -48,7 +48,7 @@ describe('useRegistryCredentials (KA-04)', () => {
     expect(result.current.status).toBe('idle')
   })
 
-  it('surfaces the ApiError problem title on failure and returns null', async () => {
+  it('reports the problem title and returns null when the rotation fails with an ApiError', async () => {
     // Arrange
     vi.mocked(apiClient.rotateRegistryCredentials).mockRejectedValue(new ApiError(401, { title: 'Unauthorized' }))
     const { result } = renderHook(() => useRegistryCredentials())
@@ -66,7 +66,7 @@ describe('useRegistryCredentials (KA-04)', () => {
     expect(result.current.credential).toBeNull()
   })
 
-  it('falls back to a generic message for a non-ApiError failure', async () => {
+  it('falls back to a generic message when the rotation fails with something other than an ApiError', async () => {
     // Arrange
     vi.mocked(apiClient.rotateRegistryCredentials).mockRejectedValue(new Error('network down'))
     const { result } = renderHook(() => useRegistryCredentials())

@@ -32,7 +32,7 @@ function renderLoginPage() {
 }
 
 describe('LoginPage (US 1.2 - one button per identity provider)', () => {
-  it('shows disabled sign-in buttons before Keycloak has initialized', () => {
+  it('shows disabled sign-in buttons when Keycloak has not initialized yet', () => {
     // Arrange
     mockAuth({ initialized: false })
 
@@ -47,7 +47,7 @@ describe('LoginPage (US 1.2 - one button per identity provider)', () => {
   it.each([
     { button: /Sign in with Google/, provider: 'google' },
     { button: /Sign in with Keycloak/, provider: 'keycloak' },
-  ])('logs in with $provider from its own button', async ({ button, provider }) => {
+  ])('logs in with $provider when its own button is clicked', async ({ button, provider }) => {
     // Arrange
     const user = userEvent.setup()
     const login = vi.fn()
@@ -61,7 +61,7 @@ describe('LoginPage (US 1.2 - one button per identity provider)', () => {
     expect(login).toHaveBeenCalledExactlyOnceWith(provider)
   })
 
-  it('redirects to /monitor once initialized and authenticated', () => {
+  it('redirects to /monitor when initialized and authenticated', () => {
     // Arrange
     mockAuth({ authenticated: true })
 
