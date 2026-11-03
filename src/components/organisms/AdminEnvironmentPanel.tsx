@@ -1,5 +1,5 @@
 import type { AdminExecutionEnvironmentStatus } from '../../types/admin'
-import type { FetchStatus } from '../../hooks/useWorkloads'
+import type { FetchStatus } from '../../hooks/useApiQuery'
 import type { StatusCode } from '../../types/workload'
 import { formatDateTime, formatRam, formatVCpu } from '../../lib/formatWorkload'
 import { StatusPill } from '../atoms/StatusPill'

@@ -173,7 +173,7 @@ export function WorkloadForm({
           <Button
             type="button"
             onClick={handleConfirm}
-            isLoading={isCreating || startStatus === 'starting'}
+            isLoading={isCreating || startStatus === 'pending'}
             disabled={!feasibility.isFeasible}
           >
             Confirm &amp; start

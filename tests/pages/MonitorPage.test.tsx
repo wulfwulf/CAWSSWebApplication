@@ -16,8 +16,8 @@ import { useRegistryImages } from '@/hooks/useRegistryImages'
 import { useWorkloadLimits } from '@/hooks/useWorkloadLimits'
 import { useMemoryRecommendation } from '@/hooks/useMemoryRecommendation'
 import type { ExecutionPlan } from '@/types/executionPlan'
-import type { Workload } from '@/types/workload'
 import type { UserProfile } from '@/types/user'
+import { workloadFixture } from '../workloadFixture'
 
 vi.mock('@/auth/AuthContext', () => ({ useAuth: vi.fn() }))
 vi.mock('@/hooks/useWorkloads', () => ({ useWorkloads: vi.fn() }))
@@ -33,7 +33,7 @@ vi.mock('@/hooks/useRegistryImages', () => ({ useRegistryImages: vi.fn() }))
 vi.mock('@/hooks/useWorkloadLimits', () => ({ useWorkloadLimits: vi.fn() }))
 vi.mock('@/hooks/useMemoryRecommendation', () => ({ useMemoryRecommendation: vi.fn() }))
 
-const workloadA: Workload = {
+const workloadA = workloadFixture({
   id: 'w1',
   name: 'Train model',
   dockerImage: 'registry/train:tag',
@@ -44,9 +44,9 @@ const workloadA: Workload = {
   statusCode: 'running',
   statusText: 'In progress',
   createdAt: '2026-09-15T10:00:00Z',
-}
+})
 
-const workloadB: Workload = {
+const workloadB = workloadFixture({
   id: 'w2',
   name: 'Render clip',
   dockerImage: 'registry/render:tag',
@@ -57,7 +57,7 @@ const workloadB: Workload = {
   statusCode: 'completed',
   statusText: 'Done',
   createdAt: '2026-09-14T10:00:00Z',
-}
+})
 
 const currentUser: UserProfile = { id: 'u1', email: 'user@example.com', role: 'user', createdAt: '2026-09-01T00:00:00Z' }
 

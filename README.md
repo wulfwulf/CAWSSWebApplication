@@ -14,6 +14,7 @@ npm ci              # install
 npm run dev         # dev server on http://localhost:5173
 npm run build       # type-check (tsc -b) and build to dist/
 npm run lint        # oxlint
+npm run gen:api     # regenerate src/types/generated/ from openapi/backend-api.json
 npm test            # Vitest, once
 npx vitest run --coverage
 ```
@@ -32,6 +33,14 @@ connection goes live. While it is down, the list and an active workload's detail
 30 s instead.
 See `docs/design-notes.md` ("Data flow notes").
 
+## API types
+
+The Backend API's DTOs are generated with `openapi-typescript` from `openapi/backend-api.json`, a
+committed copy of the Backend API's OpenAPI document. The files in `src/types/` name them for the app and
+narrow the strings that are one of a few constants, such as `statusCode`. When a DTO changes in
+`backend-api`, replace the copy with the document a running Backend API serves at `/openapi/v1.json`, run
+`npm run gen:api` and commit both files.
+
 ## Structure
 
 ```
@@ -44,7 +53,9 @@ src/
   pages/        LoginPage, MonitorPage, UserRegisterPage, ContainerRegistryPage
   styles/       base.css (design tokens and reset) plus one file per UI area, imported in
                 order by styles/index.css
-  types/        API types
+  types/        API types; generated/ is written by `npm run gen:api`
+openapi/        copy of the Backend API's OpenAPI document
+scripts/        generate-api-types.mjs
 tests/          Vitest tests, mirroring src/
 ```
 

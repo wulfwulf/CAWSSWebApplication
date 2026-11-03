@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { mergePushedWorkload, withPushedWorkload } from '@/lib/pushedWorkload'
 import type { Workload } from '@/types/workload'
+import { workloadFixture } from '../workloadFixture'
 
 const OWNER_EMAIL = 'owner@example.com'
 const OTHER_EMAIL = 'other@example.com'
 
-const shownWorkload: Workload = {
+const shownWorkload = workloadFixture({
   id: 'w1',
   name: 'Train model',
   dockerImage: 'img',
@@ -17,7 +18,7 @@ const shownWorkload: Workload = {
   statusText: 'Scheduled',
   createdAt: '2026-09-15T10:00:00Z',
   userEmail: OWNER_EMAIL,
-}
+})
 
 describe('mergePushedWorkload', () => {
   it.each([
