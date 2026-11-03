@@ -35,7 +35,7 @@ const STATUS_FILTER_LABELS: Record<StatusCode | 'All', string> = {
 }
 
 /**
- * Workload list, "new workload" popup and execution plan details (US 2.1-2.4, 3.1-3.3, 5.1).
+ * Workload list, "new workload" popup and execution plan details (US 2.1-2.5, 3.1-3.3).
  * Administrators see every user's workloads with an extra "User" column.
  */
 export function MonitorPage() {

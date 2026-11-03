@@ -44,7 +44,7 @@ export interface ResourceLimits {
   maxRamMb: number
 }
 
-/** P.3: at most 2 GB RAM per workload, same as the server-side cap. */
+/** P.5: at most 2 GB RAM per workload, same as the server-side cap. */
 const MAX_RAM_MB_PER_WORKLOAD = 2048
 
 /** Used when GET /api/workloads/limits can't be fetched; the Backend API still validates. */

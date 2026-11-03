@@ -36,7 +36,7 @@ export interface MemoryRecommendationQuery {
  */
 export type MemoryRecommendation = Schemas['MemoryRecommendationDto']
 
-/** The server's default outputPath (US 4.7). */
+/** The server's default outputPath (US 4.2). */
 export const DEFAULT_OUTPUT_PATH = '/data/output'
 
 export interface VideoResolution {

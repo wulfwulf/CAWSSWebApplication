@@ -129,11 +129,11 @@ export const apiClient = {
   cancelWorkload: (id: string) =>
     request<Workload>(`/api/workloads/${id}/cancel`, { method: 'POST' }),
 
-  /** US 4.7: a zip of the files the workload wrote to its output volume. */
+  /** US 4.2: a zip of the files the workload wrote to its output volume. */
   downloadWorkloadOutput: async (id: string): Promise<Blob> =>
     (await send(`/api/workloads/${id}/output`, 'application/zip')).blob(),
 
-  /** US 4.7.3: the container's stdout/stderr, never part of the output zip. */
+  /** US 4.2.3: the container's stdout/stderr, never part of the output zip. */
   getWorkloadLogs: async (id: string): Promise<string> =>
     (await send(`/api/workloads/${id}/logs`, 'text/plain')).text(),
 

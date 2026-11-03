@@ -7,7 +7,7 @@ interface WorkloadOutputPanelProps {
 }
 
 /**
- * US 4.7: downloads the files the workload wrote to its output volume once it has finished, and shows the
+ * US 4.2: downloads the files the workload wrote to its output volume once it has finished, and shows the
  * container's stdout/stderr (4.7.3), also while it runs, which are never part of that download.
  */
 export function WorkloadOutputPanel({ workload }: WorkloadOutputPanelProps) {

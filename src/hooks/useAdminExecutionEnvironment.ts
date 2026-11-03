@@ -11,7 +11,7 @@ interface UseAdminExecutionEnvironmentResult {
 }
 
 /**
- * US 5.1: Execution Environment status for the admin panel. Only fetches when `enabled` (admin).
+ * US 2.5: Execution Environment status for the admin panel. Only fetches when `enabled` (admin).
  */
 export function useAdminExecutionEnvironment(enabled: boolean): UseAdminExecutionEnvironmentResult {
   const { data, status, error, refetch } = useApiQuery<AdminExecutionEnvironmentStatus | null>(

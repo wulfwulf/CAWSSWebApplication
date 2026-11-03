@@ -26,7 +26,7 @@ const noEstimatePlan: ExecutionPlan = {
   windows: [{ startUtc: '2026-09-15T10:00:05Z', endUtc: '2026-09-19T12:00:00Z' }],
 }
 
-describe('ExecutionPlanPanel (US 3.1-3.3 — explain the plan to a non-technical user)', () => {
+describe('ExecutionPlanPanel (explain the plan to a non-technical user)', () => {
   it('explains the runtime in hours and minutes, and the rounded price, when the plan has an estimate', () => {
     // Arrange
     const expectedPlan = plan

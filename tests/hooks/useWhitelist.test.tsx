@@ -28,7 +28,7 @@ async function renderLoadedWhitelist(initialEmails: WhitelistedEmailDto[]) {
   return rendered
 }
 
-describe('useWhitelist (US 1.1/1.3)', () => {
+describe('useWhitelist', () => {
   it('is loading when the list has not arrived yet', () => {
     // Arrange
     vi.mocked(apiClient.listWhitelistedEmails).mockResolvedValue(emails)

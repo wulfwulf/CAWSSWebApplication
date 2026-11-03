@@ -73,7 +73,7 @@ async function startRemovingJane(user: ReturnType<typeof userEvent.setup>) {
   return row
 }
 
-describe('WhitelistPanel (US 1.1/1.3 - admin whitelist management)', () => {
+describe('WhitelistPanel (admin whitelist management)', () => {
   it('shows a loading table when status is loading', () => {
     // Arrange
     mockWhitelist({ status: 'loading', emails: [] })

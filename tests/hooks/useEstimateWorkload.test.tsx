@@ -26,7 +26,7 @@ const request: CreateWorkloadRequest = {
 
 const plan = { estimatedRuntimeMinutes: 60 } as unknown as ExecutionPlan
 
-describe('useEstimateWorkload (US 3.1)', () => {
+describe('useEstimateWorkload', () => {
   it('is idle when nothing has been estimated', () => {
     // Arrange
     vi.mocked(apiClient.estimateWorkload).mockResolvedValue(plan)

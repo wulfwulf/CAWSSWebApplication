@@ -21,7 +21,7 @@ const LOGS_ERROR = 'The workload has no logs yet.'
 const NON_ERROR_FAILURE = 'boom'
 const expiredError = new ApiError(410, { title: 'Expired', detail: 'The output was deleted.' })
 
-describe('useDownloadWorkloadOutput (US 4.7)', () => {
+describe('useDownloadWorkloadOutput', () => {
   it('saves the downloaded zip under the workload name when the download succeeds', async () => {
     // Arrange
     const zip = new Blob(['zip'])
@@ -109,7 +109,7 @@ describe('useDownloadWorkloadOutput (US 4.7)', () => {
   })
 })
 
-describe('useWorkloadLogs (US 4.7.3)', () => {
+describe('useWorkloadLogs', () => {
   it('stays idle without logs when load has not been called', () => {
     // Arrange
     const workloadId = workload.id

@@ -169,7 +169,7 @@ components — `LoginPage`, `MonitorPage`, `UserRegisterPage`, `ContainerRegistr
 in the first pass of this file.
 
 Scope: MVP only (CLAUDE.md §5) — US 1.1–1.3 (login/whitelist), US 2.1–2.4 (create/start workload),
-US 3.1–3.3 (execution plan), US 5.1 (admin), SE.1 (own workloads only), U.1 (browser-accessible),
+US 3.1–3.3 (execution plan), US 2.5 (admin), US 4.1–4.2 (status, output and logs), SE.1 (own workloads only), U.1 (browser-accessible),
 plus the new whitelist/registry flows from `contracts.md`.
 
 ## Screens (current)
@@ -186,7 +186,7 @@ The four pages of CLAUDE.md §4 (Level 3), inside `AppShell` (labelled side nav,
 
 ### 2. MonitorPage (`/monitor`)
 - **Workload table** (`WorkloadTable` on `DataTable`): `GET /api/workloads`, the user's own workloads
-  (SE.1), every user's for an administrator (US 5.1), with search, status counts and "Cancel selected"
+  (SE.1), every user's for an administrator (US 2.5), with search, status counts and "Cancel selected"
   (`POST /api/workloads/{id}/cancel`).
 - **Create Workload** opens `WorkloadForm` in a `Modal`: fill in → "Estimate"
   (`POST /api/workloads/estimate`, nothing is saved) → review the plan in `ExecutionPlanPanel` →
@@ -198,7 +198,7 @@ The four pages of CLAUDE.md §4 (Level 3), inside `AppShell` (labelled side nav,
 - **Detail panel** (`WorkloadDetailPanel`), expanded under a row by clicking it: the plans
   (`GET /api/workloads/{id}/execution-plans`, `ExecutionPlanPanel`), progress (`RunProgressBar`), the
   deviation of a finished run (`RunDeviationCard`, `RunMemoryNote`) and the output zip and logs
-  (`WorkloadOutputPanel`, US 4.7). The output can be downloaded once the workload is `completed` or
+  (`WorkloadOutputPanel`, US 4.2). The output can be downloaded once the workload is `completed` or
   `failed`; the logs also while it runs.
 - **Execution environment** (`AdminEnvironmentPanel`, administrators only): active workloads with their
   owner and the allocated vCPU/RAM (`GET /api/admin/execution-environment`).

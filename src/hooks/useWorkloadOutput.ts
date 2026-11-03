@@ -18,7 +18,7 @@ interface UseDownloadWorkloadOutputResult {
   expired: boolean
 }
 
-/** US 4.7: downloads the workload's output volume as a zip. */
+/** US 4.2: downloads the workload's output volume as a zip. */
 export function useDownloadWorkloadOutput(): UseDownloadWorkloadOutputResult {
   const [status, setStatus] = useState<UseDownloadWorkloadOutputResult['status']>('idle')
   const [error, setError] = useState<string | null>(null)
@@ -50,7 +50,7 @@ interface UseWorkloadLogsResult {
   load: () => Promise<void>
 }
 
-/** US 4.7.3: the container's stdout/stderr, loaded on demand. */
+/** US 4.2.3: the container's stdout/stderr, loaded on demand. */
 export function useWorkloadLogs(id: string): UseWorkloadLogsResult {
   const [logs, setLogs] = useState<string | null>(null)
   const [status, setStatus] = useState<FetchStatus>('idle')

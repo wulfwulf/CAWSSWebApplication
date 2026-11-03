@@ -91,7 +91,7 @@ describe('WorkloadTable (selectable rows, since MonitorPage expands detail inlin
     expect(screen.getByText('Video Rendering')).toBeInTheDocument()
   })
 
-  it('adds a User column showing userEmail (falling back to currentUserEmail) when showOwner is set (US 5.1)', () => {
+  it('adds a User column showing userEmail (falling back to currentUserEmail) when showOwner is set', () => {
     // Arrange
     const workloads = [{ ...workload, userEmail: 'owner@example.com' }, { ...workload, id: 'w2', userEmail: null }]
 

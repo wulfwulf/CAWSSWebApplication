@@ -45,7 +45,7 @@ function renderPanel({
   return { downloadState, logsState }
 }
 
-describe('WorkloadOutputPanel (US 4.7)', () => {
+describe('WorkloadOutputPanel', () => {
   it('shows the output path when the workload has one', () => {
     // Arrange
     const shown = { ...workload, outputPath: CUSTOM_OUTPUT_PATH }
@@ -119,7 +119,7 @@ describe('WorkloadOutputPanel (US 4.7)', () => {
     expect(screen.getByRole('alert')).toHaveTextContent(DOWNLOAD_ERROR)
   })
 
-  it('loads the logs when "Show logs" is clicked (US 4.7.3)', async () => {
+  it('loads the logs when "Show logs" is clicked', async () => {
     // Arrange
     const user = userEvent.setup()
     const { logsState } = renderPanel()
@@ -131,7 +131,7 @@ describe('WorkloadOutputPanel (US 4.7)', () => {
     expect(logsState.load).toHaveBeenCalledOnce()
   })
 
-  it('shows the logs apart from the output when they have loaded (US 4.7.3)', () => {
+  it('shows the logs apart from the output when they have loaded', () => {
     // Arrange
     const logs = { logs: LOGS, status: 'success' as const }
 
@@ -142,7 +142,7 @@ describe('WorkloadOutputPanel (US 4.7)', () => {
     expect(screen.getByLabelText('Container logs')).toHaveTextContent(LAST_LOG_LINE)
   })
 
-  it('offers to refresh the logs when they have loaded (US 4.7.3)', () => {
+  it('offers to refresh the logs when they have loaded', () => {
     // Arrange
     const logs = { logs: LOGS, status: 'success' as const }
 

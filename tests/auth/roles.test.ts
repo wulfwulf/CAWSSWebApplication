@@ -3,7 +3,7 @@ import { extractRoles, isAdministrator } from '@/auth/roles'
 
 type TokenRoleClaims = Parameters<typeof isAdministrator>[0]
 
-describe('isAdministrator (US 5.1 client-side gate)', () => {
+describe('isAdministrator (client-side gate)', () => {
   it.each<{ name: string; token: TokenRoleClaims; expected: boolean }>([
     { name: 'the administrator role is present', token: { realm_access: { roles: ['user', 'administrator'] } }, expected: true },
     { name: 'the administrator role is absent', token: { realm_access: { roles: ['user'] } }, expected: false },

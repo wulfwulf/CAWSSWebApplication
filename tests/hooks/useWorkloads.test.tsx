@@ -60,7 +60,7 @@ function deferred<T>() {
   return { promise, resolve }
 }
 
-describe('useWorkloads (SE.1 - only the callers own workloads, as returned by GET /api/workloads)', () => {
+describe('useWorkloads (only the callers own workloads, as returned by GET /api/workloads)', () => {
   afterEach(() => {
     vi.useRealTimers()
   })
