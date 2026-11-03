@@ -28,11 +28,8 @@ function Consumer({ useAuth }: { useAuth: typeof import('@/auth/AuthContext').us
       <span>initialized:{String(auth.initialized)}</span>
       <span>authenticated:{String(auth.authenticated)}</span>
       <span>isAdmin:{String(auth.isAdmin)}</span>
-      <button type="button" onClick={() => auth.login('google')}>
-        do-login-google
-      </button>
-      <button type="button" onClick={() => auth.login('keycloak')}>
-        do-login-keycloak
+      <button type="button" onClick={() => auth.login()}>
+        do-login
       </button>
       <button type="button" onClick={auth.logout}>
         do-logout
@@ -199,20 +196,17 @@ describe('AuthProvider / useAuth', () => {
     await waitFor(() => expect(screen.getByText('authenticated:false')).toBeInTheDocument())
   })
 
-  it.each([
-    { button: 'do-login-google', expected: { idpHint: 'google' } },
-    { button: 'do-login-keycloak', expected: undefined },
-  ])('targets the chosen provider when login() is called from $button', async ({ button, expected }) => {
+  it('sends the user straight to Google when login() is called', async () => {
     // Arrange
     const user = userEvent.setup()
     keycloakClientMock.init.mockResolvedValue(true)
     await renderInitializedAuthProvider()
 
     // Act
-    await user.click(screen.getByText(button))
+    await user.click(screen.getByText('do-login'))
 
     // Assert
-    expect(keycloakClientMock.login).toHaveBeenLastCalledWith(expected)
+    expect(keycloakClientMock.login).toHaveBeenLastCalledWith({ idpHint: 'google' })
   })
 
   it('delegates to the keycloak-js client when logout() is called', async () => {

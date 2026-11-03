@@ -23,3 +23,26 @@
   font-weight: 700;
   flex-shrink: 0;
 }
+
+.access-requests {
+  margin-bottom: var(--space-6);
+}
+
+.access-requests .data-table-actions-cell {
+  width: auto;
+  white-space: nowrap;
+}
+
+.access-request-btn {
+  padding: 4px 12px;
+  font-size: 13px;
+}
+
+.access-requests-empty {
+  color: var(--color-text-muted);
+  margin: 0;
+}
+
+.access-requests .page-subtitle {
+  margin-bottom: var(--space-3);
+}

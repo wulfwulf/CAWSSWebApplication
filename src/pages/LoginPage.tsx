@@ -26,29 +26,7 @@ function GoogleIcon() {
   )
 }
 
-function KeycloakIcon() {
-  return (
-    <svg
-      width="18"
-      height="18"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <circle cx="8" cy="15" r="4" />
-      <path d="M10.85 12.15 19 4" />
-      <path d="m18 5 2 2" />
-      <path d="m15 8 2 2" />
-    </svg>
-  )
-}
-
-/** US 1.2 — each button goes straight to its own identity provider: Google skips Keycloak's login
- * page (idpHint), Keycloak shows its username/password page (which lists no other providers). */
+/** US 1.2 — Google is the only way to sign in; the button skips Keycloak's login page (idpHint). */
 export function LoginPage() {
   const { initialized, authenticated, login } = useAuth()
 
@@ -84,13 +62,9 @@ export function LoginPage() {
           <h1>Cost-Aware Workload Scheduling</h1>
           <p>Sign in to create and monitor your workloads.</p>
           <div className="login-providers">
-            <Button className="btn-idp" onClick={() => login('google')} disabled={!initialized}>
+            <Button className="btn-idp" onClick={() => login()} disabled={!initialized}>
               <GoogleIcon />
               Sign in with Google
-            </Button>
-            <Button className="btn-idp" onClick={() => login('keycloak')} disabled={!initialized}>
-              <KeycloakIcon />
-              Sign in with Keycloak
             </Button>
           </div>
         </div>

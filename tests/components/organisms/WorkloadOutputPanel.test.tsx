@@ -27,6 +27,7 @@ const LAST_LOG_LINE = 'step 2/2 complete'
 const LOGS = `step 1/2 complete\n${LAST_LOG_LINE}`
 const DOWNLOAD_ERROR = 'The workload has no output volume yet.'
 const LOGS_ERROR = 'The Execution Controller could not be reached.'
+const PENDING_OUTPUT_NOTE = 'The output can be downloaded once the workload has finished.'
 
 type DownloadState = ReturnType<typeof useDownloadWorkloadOutput>
 type LogsState = ReturnType<typeof useWorkloadLogs>
@@ -67,6 +68,34 @@ describe('WorkloadOutputPanel (US 4.7)', () => {
     // Assert
     expect(downloadState.download).toHaveBeenCalledWith(workload)
   })
+
+  it.each(['completed', 'failed'] as const)('offers the output download when the workload is %s', (statusCode) => {
+    // Arrange
+    const shown = { ...workload, statusCode }
+
+    // Act
+    renderPanel({ shown })
+
+    // Assert
+    expect(screen.getByRole('button', { name: 'Download output' })).toBeInTheDocument()
+    expect(screen.queryByText(PENDING_OUTPUT_NOTE)).not.toBeInTheDocument()
+  })
+
+  it.each(['created', 'scheduled', 'running', 'paused'] as const)(
+    'hides the output download but keeps the logs when the workload is %s',
+    (statusCode) => {
+      // Arrange
+      const shown = { ...workload, statusCode }
+
+      // Act
+      renderPanel({ shown })
+
+      // Assert
+      expect(screen.queryByRole('button', { name: 'Download output' })).not.toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Show logs' })).toBeEnabled()
+      expect(screen.getByText(PENDING_OUTPUT_NOTE)).toBeInTheDocument()
+    },
+  )
 
   it('shows Loading... on the download button when downloading', () => {
     // Arrange

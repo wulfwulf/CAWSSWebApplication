@@ -77,6 +77,10 @@ const infeasiblePlan: ExecutionPlan = {
   windows: [{ startUtc: '2026-09-15T10:00:00Z', endUtc: '2026-09-15T10:30:00Z' }],
 }
 
+const MISSED_DEADLINE_TITLE = 'Deadline will not be met'
+// The filled-in deadline (2999-01-01 00:00 Danish time) plus the 90 minutes the infeasible plan is short.
+const SUGGESTED_DEADLINE = '01 Jan 2999, 01:30'
+
 // No earlier runs to compare with: one window from now until the deadline.
 const noEstimatePlan: ExecutionPlan = {
   ...feasiblePlan,
@@ -155,6 +159,12 @@ async function estimateNewWorkload(testUser: ReturnType<typeof userEvent.setup>)
   const dialog = await openAndFillCreateDialog(testUser)
   await testUser.click(within(dialog).getByRole('button', { name: 'Estimate' }))
   return dialog
+}
+
+/** Presses Cancel in the dialog asking whether to start a plan that misses its deadline. */
+async function cancelMissedDeadlineConfirmation(testUser: ReturnType<typeof userEvent.setup>) {
+  const confirmation = screen.getByRole('dialog', { name: MISSED_DEADLINE_TITLE })
+  await testUser.click(within(confirmation).getByRole('button', { name: 'Cancel' }))
 }
 
 describe('MonitorPage (US 2.1-2.4, 3.1-3.3, 5.1)', () => {
@@ -410,7 +420,7 @@ describe('MonitorPage (US 2.1-2.4, 3.1-3.3, 5.1)', () => {
     expect(within(dialog).getByText(/has started/)).toHaveTextContent('has started - it runs straight away, without pauses.')
   })
 
-  it('blocks starting when the plan cannot fit before the deadline', async () => {
+  it('warns but lets the workload be started when the plan cannot fit before the deadline', async () => {
     // Arrange
     const testUser = userEvent.setup()
     arrangeMonitorPage({ estimatedPlan: infeasiblePlan })
@@ -421,8 +431,93 @@ describe('MonitorPage (US 2.1-2.4, 3.1-3.3, 5.1)', () => {
     await testUser.click(within(dialog).getByRole('button', { name: 'Estimate' }))
 
     // Assert
-    expect(within(dialog).getByRole('button', { name: 'Confirm & start' })).toBeDisabled()
+    expect(within(dialog).getByRole('button', { name: 'Confirm & start' })).toBeEnabled()
     expect(within(dialog).getByText(/doesn't leave enough time/)).toBeInTheDocument()
+  })
+
+  it('asks before creating anything when Confirm & start is pressed for a plan that misses the deadline', async () => {
+    // Arrange
+    const testUser = userEvent.setup()
+    const { submit } = arrangeMonitorPage({ estimatedPlan: infeasiblePlan })
+    render(<MonitorPage />)
+    const dialog = await estimateNewWorkload(testUser)
+
+    // Act
+    await testUser.click(within(dialog).getByRole('button', { name: 'Confirm & start' }))
+
+    // Assert
+    expect(screen.getByRole('dialog', { name: MISSED_DEADLINE_TITLE })).toBeInTheDocument()
+    expect(submit).not.toHaveBeenCalled()
+  })
+
+  it('says how much of the runtime the plan covers and suggests a deadline when asking to start anyway', async () => {
+    // Arrange
+    const testUser = userEvent.setup()
+    arrangeMonitorPage({ estimatedPlan: infeasiblePlan })
+    render(<MonitorPage />)
+    const dialog = await estimateNewWorkload(testUser)
+
+    // Act
+    await testUser.click(within(dialog).getByRole('button', { name: 'Confirm & start' }))
+
+    // Assert
+    const confirmation = screen.getByRole('dialog', { name: MISSED_DEADLINE_TITLE })
+    expect(confirmation).toHaveTextContent('will not finish before its deadline')
+    expect(confirmation).toHaveTextContent('covers only 30 of the 120 minutes')
+    expect(confirmation).toHaveTextContent(`A deadline no earlier than ${SUGGESTED_DEADLINE} would leave enough time.`)
+  })
+
+  it('creates and starts the workload when Start anyway is pressed', async () => {
+    // Arrange
+    const testUser = userEvent.setup()
+    const { submit, start } = arrangeMonitorPage({ estimatedPlan: infeasiblePlan })
+    render(<MonitorPage />)
+    const dialog = await estimateNewWorkload(testUser)
+    await testUser.click(within(dialog).getByRole('button', { name: 'Confirm & start' }))
+
+    // Act
+    await testUser.click(screen.getByRole('button', { name: 'Start anyway' }))
+
+    // Assert
+    expect(submit).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ name: 'New job' }))
+    expect(start).toHaveBeenCalledWith('new-1')
+    expect(screen.queryByRole('dialog', { name: MISSED_DEADLINE_TITLE })).not.toBeInTheDocument()
+    expect(within(dialog).getByText(/has started/)).toBeInTheDocument()
+  })
+
+  it.each([
+    { name: 'Cancel is pressed', close: cancelMissedDeadlineConfirmation },
+    { name: 'Escape is pressed', close: (testUser: ReturnType<typeof userEvent.setup>) => testUser.keyboard('{Escape}') },
+  ])('creates nothing and stays on the review when $name in the confirmation', async ({ close }) => {
+    // Arrange
+    const testUser = userEvent.setup()
+    const { submit } = arrangeMonitorPage({ estimatedPlan: infeasiblePlan })
+    render(<MonitorPage />)
+    const dialog = await estimateNewWorkload(testUser)
+    await testUser.click(within(dialog).getByRole('button', { name: 'Confirm & start' }))
+
+    // Act
+    await close(testUser)
+
+    // Assert
+    expect(screen.queryByRole('dialog', { name: MISSED_DEADLINE_TITLE })).not.toBeInTheDocument()
+    expect(within(dialog).getByRole('button', { name: 'Confirm & start' })).toBeInTheDocument()
+    expect(submit).not.toHaveBeenCalled()
+  })
+
+  it('starts a plan that meets the deadline without asking when Confirm & start is pressed', async () => {
+    // Arrange
+    const testUser = userEvent.setup()
+    const { start } = arrangeMonitorPage()
+    render(<MonitorPage />)
+    const dialog = await estimateNewWorkload(testUser)
+
+    // Act
+    await testUser.click(within(dialog).getByRole('button', { name: 'Confirm & start' }))
+
+    // Assert
+    expect(screen.queryByRole('dialog', { name: MISSED_DEADLINE_TITLE })).not.toBeInTheDocument()
+    expect(start).toHaveBeenCalledWith('new-1')
   })
 
   it('goes back to the filled-in form when Edit is pressed after an infeasible estimate', async () => {
