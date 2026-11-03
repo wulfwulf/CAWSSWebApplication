@@ -209,63 +209,66 @@ export function WhitelistPanel() {
         actionError={requestActionError}
       />
 
-      <p className="monitor-meta-line">
-        <strong>Total users:</strong> {rows.length}
-      </p>
+      <section aria-labelledby="active-users-heading">
+        <h2 id="active-users-heading">Active users</h2>
+        <p className="monitor-meta-line">
+          <strong>Total users:</strong> {rows.length}
+        </p>
 
-      <input
-        type="search"
-        className="input monitor-search users-search"
-        placeholder="Search by name or email..."
-        value={search}
-        onChange={(event) => setSearch(event.target.value)}
-        aria-label="Search users"
-      />
-
-      {status === 'loading' || status === 'idle' ? (
-        <DataTable columns={columns} rows={[]} loading emptyMessage="Loading list..." />
-      ) : status === 'error' ? (
-        <p role="alert">{error ?? 'Could not load the list.'}</p>
-      ) : (
-        <DataTable
-          columns={columns}
-          rows={filtered}
-          emptyMessage="No users found"
-          actions={(row) =>
-            confirmingEmail === row.email ? (
-              <div className="data-table-row-actions data-table-delete-confirm">
-                <span>Confirm?</span>
-                <button
-                  type="button"
-                  className="btn-confirm-delete"
-                  disabled={removingEmail === row.email}
-                  onClick={() => {
-                    void removeEmail(row.email)
-                    setConfirmingEmail(null)
-                  }}
-                >
-                  Delete
-                </button>
-                <button type="button" className="btn-cancel-delete" onClick={() => setConfirmingEmail(null)}>
-                  Cancel
-                </button>
-              </div>
-            ) : (
-              <div className="data-table-row-actions">
-                <button
-                  type="button"
-                  className="data-table-icon-btn data-table-icon-btn-danger"
-                  title="Remove user"
-                  aria-label="Remove user"
-                  onClick={() => setConfirmingEmail(row.email)}
-                >
-                  <TrashIcon />
-                </button>
-              </div>
-            )
-          }
+        <input
+          type="search"
+          className="input monitor-search users-search"
+          placeholder="Search by name or email..."
+          value={search}
+          onChange={(event) => setSearch(event.target.value)}
+          aria-label="Search users"
         />
-      )}
+
+        {status === 'loading' || status === 'idle' ? (
+          <DataTable columns={columns} rows={[]} loading emptyMessage="Loading list..." />
+        ) : status === 'error' ? (
+          <p role="alert">{error ?? 'Could not load the list.'}</p>
+        ) : (
+          <DataTable
+            columns={columns}
+            rows={filtered}
+            emptyMessage="No users found"
+            actions={(row) =>
+              confirmingEmail === row.email ? (
+                <div className="data-table-row-actions data-table-delete-confirm">
+                  <span>Confirm?</span>
+                  <button
+                    type="button"
+                    className="btn-confirm-delete"
+                    disabled={removingEmail === row.email}
+                    onClick={() => {
+                      void removeEmail(row.email)
+                      setConfirmingEmail(null)
+                    }}
+                  >
+                    Delete
+                  </button>
+                  <button type="button" className="btn-cancel-delete" onClick={() => setConfirmingEmail(null)}>
+                    Cancel
+                  </button>
+                </div>
+              ) : (
+                <div className="data-table-row-actions">
+                  <button
+                    type="button"
+                    className="data-table-icon-btn data-table-icon-btn-danger"
+                    title="Remove user"
+                    aria-label="Remove user"
+                    onClick={() => setConfirmingEmail(row.email)}
+                  >
+                    <TrashIcon />
+                  </button>
+                </div>
+              )
+            }
+          />
+        )}
+      </section>
 
       {showAddModal ? (
         <AddUserModal
