@@ -24,7 +24,7 @@ interface ActiveWorkloadRow {
 }
 
 /**
- * US 5.1: Execution Environment status from GET /api/admin/execution-environment, including who
+ * US 2.5: Execution Environment status from GET /api/admin/execution-environment, including who
  * owns each active workload.
  */
 export function AdminEnvironmentPanel({ environment, status, error }: AdminEnvironmentPanelProps) {

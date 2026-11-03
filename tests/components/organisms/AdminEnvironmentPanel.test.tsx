@@ -24,7 +24,7 @@ const environment: AdminExecutionEnvironmentStatus = {
   activeWorkloads: [renderJob],
 }
 
-describe('AdminEnvironmentPanel (US 5.1 - cross-user execution environment status)', () => {
+describe('AdminEnvironmentPanel (cross-user execution environment status)', () => {
   it('shows the aggregate stats when the environment has loaded', () => {
     // Arrange
     const status = 'success'

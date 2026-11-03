@@ -30,7 +30,7 @@ async function renderLoadedRequests(initialRequests: AccessRequestDto[]) {
   return rendered
 }
 
-describe('useAccessRequests (US 1.1)', () => {
+describe('useAccessRequests', () => {
   it('loads the pending requests when mounted', async () => {
     // Arrange
     vi.mocked(apiClient.listAccessRequests).mockResolvedValue(requests)

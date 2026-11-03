@@ -31,7 +31,7 @@ function renderLoginPage() {
   )
 }
 
-describe('LoginPage (US 1.2 - Google is the only way to sign in)', () => {
+describe('LoginPage (Google is the only way to sign in)', () => {
   it('shows a disabled sign-in button when Keycloak has not initialized yet', () => {
     // Arrange
     mockAuth({ initialized: false })

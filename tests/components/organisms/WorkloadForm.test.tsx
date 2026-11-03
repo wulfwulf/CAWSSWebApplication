@@ -111,7 +111,7 @@ function estimateButton() {
   return screen.getByRole('button', { name: 'Estimate' })
 }
 
-describe('WorkloadForm (US 2.1-2.3, backlog #24/#26/#27) - the "form" phase (estimating and confirming are covered by MonitorPage.test.tsx)', () => {
+describe('WorkloadForm (backlog #24/#26/#27) - the "form" phase (estimating and confirming are covered by MonitorPage.test.tsx)', () => {
   it('calls onEstimate with a well-formed CreateWorkloadRequest when the form is valid', async () => {
     // Arrange
     const user = userEvent.setup()
@@ -554,7 +554,7 @@ describe('WorkloadForm (US 2.1-2.3, backlog #24/#26/#27) - the "form" phase (est
     expect(screen.getByRole('button', { name: 'Loading...' })).toBeDisabled()
   })
 
-  it('estimates with the output path the user typed when one is given (US 4.7)', async () => {
+  it('estimates with the output path the user typed when one is given', async () => {
     // Arrange
     const outputPath = '/results'
     const user = userEvent.setup()
@@ -570,7 +570,7 @@ describe('WorkloadForm (US 2.1-2.3, backlog #24/#26/#27) - the "form" phase (est
     expect(onEstimate).toHaveBeenCalledWith(expect.objectContaining({ outputPath }))
   })
 
-  it('explains the output path rule when the output path is relative (US 4.7)', async () => {
+  it('explains the output path rule when the output path is relative', async () => {
     // Arrange
     const user = userEvent.setup()
     renderForm()
@@ -583,7 +583,7 @@ describe('WorkloadForm (US 2.1-2.3, backlog #24/#26/#27) - the "form" phase (est
     expect(screen.getByRole('alert')).toHaveTextContent('Output path must be an absolute directory')
   })
 
-  it('keeps Estimate disabled when the output path is relative (US 4.7)', async () => {
+  it('keeps Estimate disabled when the output path is relative', async () => {
     // Arrange
     const user = userEvent.setup()
     renderForm()

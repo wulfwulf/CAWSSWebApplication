@@ -7,7 +7,7 @@ import { useWhitelist } from '@/hooks/useWhitelist'
 vi.mock('@/hooks/useWhitelist', () => ({ useWhitelist: vi.fn() }))
 vi.mock('@/hooks/useAccessRequests', () => ({ useAccessRequests: vi.fn() }))
 
-describe('UserRegisterPage (US 1.1, 1.3 - admin-only, reachability gated by AdminRoute)', () => {
+describe('UserRegisterPage (admin-only, reachability gated by AdminRoute)', () => {
   it('renders the WhitelistPanel with the pending requests when the page is shown', () => {
     // Arrange
     vi.mocked(useAccessRequests).mockReturnValue({

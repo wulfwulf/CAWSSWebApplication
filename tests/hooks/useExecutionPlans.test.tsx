@@ -17,7 +17,7 @@ const plan: ExecutionPlan = {
   createdAt: '2026-09-15T10:00:00Z',
 }
 
-describe('useExecutionPlans (US 3.1-3.3)', () => {
+describe('useExecutionPlans', () => {
   it('stays idle and does not call the API when workloadId is undefined', () => {
     // Arrange
     const workloadId = undefined

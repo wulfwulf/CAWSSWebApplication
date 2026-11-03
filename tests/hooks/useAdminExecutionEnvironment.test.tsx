@@ -32,7 +32,7 @@ const environment: AdminExecutionEnvironmentStatus = {
   ],
 }
 
-describe('useAdminExecutionEnvironment (US 5.1)', () => {
+describe('useAdminExecutionEnvironment', () => {
   it('stays idle and does not call the API when disabled (non-admin viewer)', () => {
     // Arrange
     const enabled = false

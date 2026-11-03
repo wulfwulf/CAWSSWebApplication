@@ -560,7 +560,7 @@ describe('WorkloadDetailPanel', () => {
     expect(planState.refetch).toHaveBeenCalledTimes(1)
   })
 
-  it('offers the output and logs when the workload has been released (US 4.7)', () => {
+  it('offers the output and logs when the workload has been released', () => {
     // Arrange
     mockHooks({ workloadState: withWorkload({ statusCode: 'completed' }) })
 

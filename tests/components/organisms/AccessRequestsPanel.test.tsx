@@ -28,7 +28,7 @@ function renderPanel(overrides: Partial<ComponentProps<typeof AccessRequestsPane
   return props
 }
 
-describe('AccessRequestsPanel (US 1.1 - users waiting to be whitelisted)', () => {
+describe('AccessRequestsPanel (users waiting to be whitelisted)', () => {
   it('lists the requests in the order given when they have loaded', () => {
     // Arrange
     const expectedOrder = [STRANGER_EMAIL, 'later@example.com']

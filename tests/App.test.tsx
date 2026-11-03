@@ -101,7 +101,7 @@ describe('App (AuthGate branching + route table)', () => {
     expect(screen.getByText(page)).toBeInTheDocument()
   })
 
-  it('blocks /users behind AdminRoute when the user is not an admin (US 5.1)', () => {
+  it('blocks /users behind AdminRoute when the user is not an admin', () => {
     // Arrange
     arrange('/users', { authenticated: true, isAdmin: false }, {})
 

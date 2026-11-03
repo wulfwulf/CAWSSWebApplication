@@ -34,7 +34,7 @@ interface WorkloadTableProps {
   selected: Set<string>
   onSelectAll: (all: boolean) => void
   onSelectRow: (id: string) => void
-  /** Adds a "User" column, for administrators who see every user's workloads (US 5.1). */
+  /** Adds a "User" column, for administrators who see every user's workloads (US 2.5). */
   showOwner?: boolean
   currentUserEmail?: string | null
   /** Id of the workload whose specs/execution plan are expanded inline beneath its row. */

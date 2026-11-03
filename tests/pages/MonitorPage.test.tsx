@@ -167,7 +167,7 @@ async function cancelMissedDeadlineConfirmation(testUser: ReturnType<typeof user
   await testUser.click(within(confirmation).getByRole('button', { name: 'Cancel' }))
 }
 
-describe('MonitorPage (US 2.1-2.4, 3.1-3.3, 5.1)', () => {
+describe('MonitorPage', () => {
   it('shows a loading table when workloads are loading', () => {
     // Arrange
     arrangeMonitorPage({ workloads: { workloads: [], status: 'loading' } })
@@ -203,7 +203,7 @@ describe('MonitorPage (US 2.1-2.4, 3.1-3.3, 5.1)', () => {
     expect(screen.getByText(/Track and manage your scheduled workloads/)).toBeInTheDocument()
   })
 
-  it('shows the admin subtitle and a User column when the current user is an administrator (US 5.1)', () => {
+  it('shows the admin subtitle and a User column when the current user is an administrator', () => {
     // Arrange
     arrangeMonitorPage({ isAdmin: true, workloads: { workloads: [{ ...workloadA, userEmail: 'someone@example.com' }] } })
 
