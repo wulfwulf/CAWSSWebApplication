@@ -278,6 +278,21 @@ describe('WhitelistPanel (US 1.1/1.3 - admin whitelist management)', () => {
     expect(pendingHeading.compareDocumentPosition(totalUsers) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
+  it('heads the whitelist "Active users", below the pending requests and above the total, when the list has loaded', () => {
+    // Arrange
+    mockWhitelist()
+
+    // Act
+    render(<WhitelistPanel />)
+
+    // Assert
+    const activeUsers = screen.getByRole('region', { name: 'Active users' })
+    const pendingHeading = screen.getByRole('heading', { name: 'Pending requests' })
+    expect(pendingHeading.compareDocumentPosition(activeUsers) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(within(activeUsers).getByText(/Total users:/)).toBeInTheDocument()
+    expect(within(activeUsers).getByText(JANE_EMAIL)).toBeInTheDocument()
+  })
+
   it('whitelists the email and refetches the pending requests when Approve is clicked', async () => {
     // Arrange
     const user = userEvent.setup()
