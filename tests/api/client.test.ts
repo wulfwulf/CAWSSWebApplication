@@ -159,6 +159,19 @@ describe('apiClient', () => {
     expect(requestOf(fetchMock).url).toContain('/api/admin/whitelist/user%40example.com')
   })
 
+  it('sends DELETE to the encoded email when dismissing an access request', async () => {
+    // Arrange
+    const fetchMock = mockFetch(() => new Response(null, { status: 204 }))
+
+    // Act
+    await apiClient.dismissAccessRequest('user@example.com')
+
+    // Assert
+    const { url, init } = requestOf(fetchMock)
+    expect(url).toContain('/api/admin/access-requests/user%40example.com')
+    expect(init?.method).toBe('DELETE')
+  })
+
   it('keeps the slash and encodes each segment when sending DELETE to a repository path', async () => {
     // Arrange
     const fetchMock = mockFetch(() => new Response(null, { status: 204 }))
@@ -204,6 +217,7 @@ describe('apiClient', () => {
     { name: 'listExecutionPlans', call: () => apiClient.listExecutionPlans('w1'), path: '/api/workloads/w1/execution-plans' },
     { name: 'getAdminExecutionEnvironment', call: () => apiClient.getAdminExecutionEnvironment(), path: '/api/admin/execution-environment' },
     { name: 'listWhitelistedEmails', call: () => apiClient.listWhitelistedEmails(), path: '/api/admin/whitelist' },
+    { name: 'listAccessRequests', call: () => apiClient.listAccessRequests(), path: '/api/admin/access-requests' },
     { name: 'listRegistryImages', call: () => apiClient.listRegistryImages(), path: '/api/registry/images' },
     { name: 'getWorkloadLimits', call: () => apiClient.getWorkloadLimits(), path: '/api/workloads/limits' },
   ])('reads $path when $name is called', async ({ call, path }) => {

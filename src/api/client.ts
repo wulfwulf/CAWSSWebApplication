@@ -1,3 +1,4 @@
+import type { AccessRequestDto } from '../types/accessRequest'
 import type { AdminExecutionEnvironmentStatus } from '../types/admin'
 import type { CreateWorkloadResponse, ProblemDetails } from '../types/api'
 import type { ExecutionPlan } from '../types/executionPlan'
@@ -150,6 +151,12 @@ export const apiClient = {
 
   removeWhitelistedEmail: (email: string) =>
     request<void>(`/api/admin/whitelist/${encodeURIComponent(email)}`, { method: 'DELETE' }),
+
+  /** Signed-in users whose email isn't whitelisted, oldest first. */
+  listAccessRequests: () => request<AccessRequestDto[]>('/api/admin/access-requests'),
+
+  dismissAccessRequest: (email: string) =>
+    request<void>(`/api/admin/access-requests/${encodeURIComponent(email)}`, { method: 'DELETE' }),
 
   listRegistryImages: () => request<RegistryImageDto[]>('/api/registry/images'),
 

@@ -2,10 +2,13 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { WhitelistPanel } from '@/components/organisms/WhitelistPanel'
+import { useAccessRequests } from '@/hooks/useAccessRequests'
 import { useWhitelist } from '@/hooks/useWhitelist'
+import type { AccessRequestDto } from '@/types/accessRequest'
 import type { WhitelistedEmailDto } from '@/types/whitelist'
 
 vi.mock('@/hooks/useWhitelist', () => ({ useWhitelist: vi.fn() }))
+vi.mock('@/hooks/useAccessRequests', () => ({ useAccessRequests: vi.fn() }))
 
 const JANE_EMAIL = 'jane.doe@example.com'
 
@@ -14,7 +17,30 @@ const emails: WhitelistedEmailDto[] = [
   { email: 'bob@example.com', addedByAdminUserId: 'admin-1', createdAt: '2026-09-11T10:00:00Z' },
 ]
 
+const STRANGER_EMAIL = 'stranger@example.com'
+
+const pendingRequests: AccessRequestDto[] = [
+  { email: STRANGER_EMAIL, requestedAtUtc: '2026-11-03T09:00:00Z', lastRequestedAtUtc: '2026-11-03T09:00:00Z' },
+]
+
+function mockAccessRequests(overrides: Partial<ReturnType<typeof useAccessRequests>> = {}) {
+  const state: ReturnType<typeof useAccessRequests> = {
+    requests: [],
+    status: 'success',
+    error: null,
+    dismiss: vi.fn().mockResolvedValue(true),
+    dismissingEmail: null,
+    dismissError: null,
+    refetch: vi.fn(),
+    ...overrides,
+  }
+  vi.mocked(useAccessRequests).mockReturnValue(state)
+  return state
+}
+
+/** Mocks the whitelist, and no pending access requests unless mockAccessRequests is called afterwards. */
 function mockWhitelist(overrides: Partial<ReturnType<typeof useWhitelist>> = {}) {
+  mockAccessRequests()
   const state: ReturnType<typeof useWhitelist> = {
     emails,
     status: 'success',
@@ -236,5 +262,112 @@ describe('WhitelistPanel (US 1.1/1.3 - admin whitelist management)', () => {
 
     // Assert
     expect(screen.getByText('No users found')).toBeInTheDocument()
+  })
+
+  it('shows the pending requests above the whitelist when there are some', () => {
+    // Arrange
+    mockWhitelist()
+    mockAccessRequests({ requests: pendingRequests })
+
+    // Act
+    render(<WhitelistPanel />)
+
+    // Assert
+    const pendingHeading = screen.getByRole('heading', { name: 'Pending requests' })
+    const totalUsers = screen.getByText(/Total users:/)
+    expect(pendingHeading.compareDocumentPosition(totalUsers) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('whitelists the email and refetches the pending requests when Approve is clicked', async () => {
+    // Arrange
+    const user = userEvent.setup()
+    const whitelist = mockWhitelist()
+    const requests = mockAccessRequests({ requests: pendingRequests })
+    render(<WhitelistPanel />)
+
+    // Act
+    await user.click(screen.getByRole('button', { name: `Approve ${STRANGER_EMAIL}` }))
+
+    // Assert
+    expect(whitelist.addEmail).toHaveBeenCalledExactlyOnceWith(STRANGER_EMAIL)
+    expect(requests.refetch).toHaveBeenCalledOnce()
+  })
+
+  it('dismisses the request and refetches the whitelist when Dismiss is clicked', async () => {
+    // Arrange
+    const user = userEvent.setup()
+    const whitelist = mockWhitelist()
+    const requests = mockAccessRequests({ requests: pendingRequests })
+    render(<WhitelistPanel />)
+
+    // Act
+    await user.click(screen.getByRole('button', { name: `Dismiss ${STRANGER_EMAIL}` }))
+
+    // Assert
+    expect(requests.dismiss).toHaveBeenCalledExactlyOnceWith(STRANGER_EMAIL)
+    expect(whitelist.refetch).toHaveBeenCalledOnce()
+  })
+
+  it('refetches the pending requests when Add User whitelists an email', async () => {
+    // Arrange
+    const user = userEvent.setup()
+    mockWhitelist()
+    const requests = mockAccessRequests()
+    const dialog = await openAddUserDialog(user)
+    await user.type(screen.getByLabelText('Email'), STRANGER_EMAIL)
+
+    // Act
+    await user.click(within(dialog).getByRole('button', { name: 'Add User' }))
+
+    // Assert
+    expect(requests.refetch).toHaveBeenCalledOnce()
+  })
+
+  it('shows the add error in the pending requests when Approve fails', async () => {
+    // Arrange
+    const user = userEvent.setup()
+    const addError = 'Could not whitelist email.'
+    mockWhitelist({ addEmail: vi.fn().mockResolvedValue(false), addError })
+    mockAccessRequests({ requests: pendingRequests })
+    render(<WhitelistPanel />)
+
+    // Act
+    await user.click(screen.getByRole('button', { name: `Approve ${STRANGER_EMAIL}` }))
+
+    // Assert
+    const pendingSection = screen.getByRole('region', { name: 'Pending requests' })
+    expect(within(pendingSection).getByRole('alert')).toHaveTextContent(addError)
+  })
+
+  it('keeps an Approve error out of the Add User dialog when it is opened afterwards', async () => {
+    // Arrange
+    const user = userEvent.setup()
+    const addError = 'Could not whitelist email.'
+    mockWhitelist({ addEmail: vi.fn().mockResolvedValue(false), addError })
+    mockAccessRequests({ requests: pendingRequests })
+    render(<WhitelistPanel />)
+    await user.click(screen.getByRole('button', { name: `Approve ${STRANGER_EMAIL}` }))
+
+    // Act
+    await user.click(screen.getByRole('button', { name: /Add User/ }))
+
+    // Assert
+    const dialog = screen.getByRole('dialog', { name: 'Add User' })
+    expect(within(dialog).queryByText(addError)).not.toBeInTheDocument()
+  })
+
+  it('shows the dismiss error in the pending requests when Dismiss fails', async () => {
+    // Arrange
+    const user = userEvent.setup()
+    const dismissError = 'Could not dismiss request.'
+    mockWhitelist()
+    mockAccessRequests({ requests: pendingRequests, dismiss: vi.fn().mockResolvedValue(false), dismissError })
+    render(<WhitelistPanel />)
+
+    // Act
+    await user.click(screen.getByRole('button', { name: `Dismiss ${STRANGER_EMAIL}` }))
+
+    // Assert
+    expect(screen.getByRole('alert')).toHaveTextContent(dismissError)
   })
 })

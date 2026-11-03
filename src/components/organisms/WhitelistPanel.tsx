@@ -1,11 +1,13 @@
 import { useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
+import { useAccessRequests } from '../../hooks/useAccessRequests'
 import { useWhitelist } from '../../hooks/useWhitelist'
 import { formatDanishDate } from '../../lib/danishTime'
 import { Button } from '../atoms/Button'
 import { Input } from '../atoms/Input'
 import { FormField } from '../molecules/FormField'
 import { Modal } from '../molecules/Modal'
+import { AccessRequestsPanel } from './AccessRequestsPanel'
 import { DataTable } from './DataTable'
 import type { DataTableColumn } from './DataTable'
 import type { WhitelistedEmailDto } from '../../types/whitelist'
@@ -105,14 +107,18 @@ function AddUserModal({
   )
 }
 
-/** US 1.1/1.3: administrators add and remove whitelisted emails. The API only stores email and createdAt;
- * the name is derived from the email. */
+/** US 1.1/1.3: administrators add and remove whitelisted emails, and approve or dismiss the pending access
+ * requests above them. The API only stores email and createdAt; the name is derived from the email. */
 export function WhitelistPanel() {
-  const { emails, status, error, addEmail, addStatus, addError, removeEmail, removingEmail } =
+  const { emails, status, error, addEmail, addStatus, addError, removeEmail, removingEmail, refetch } =
     useWhitelist()
+  const accessRequests = useAccessRequests()
   const [search, setSearch] = useState('')
   const [showAddModal, setShowAddModal] = useState(false)
   const [confirmingEmail, setConfirmingEmail] = useState<string | null>(null)
+  const [approvingEmail, setApprovingEmail] = useState<string | null>(null)
+  /** Approve and "Add User" share addError, so each shows it only after its own action. */
+  const [lastAction, setLastAction] = useState<'add' | 'approve' | 'dismiss' | null>(null)
 
   const rows: UserRow[] = useMemo(
     () => emails.map((entry) => ({ ...entry, id: entry.email, displayName: deriveDisplayName(entry.email) })),
@@ -126,11 +132,31 @@ export function WhitelistPanel() {
   )
 
   async function handleAdd(email: string) {
+    setLastAction('add')
     const ok = await addEmail(email)
     if (ok) {
       setShowAddModal(false)
+      // Whitelisting an email also deletes its access request.
+      accessRequests.refetch()
     }
   }
+
+  async function handleApprove(email: string) {
+    setLastAction('approve')
+    setApprovingEmail(email)
+    await addEmail(email)
+    setApprovingEmail(null)
+    accessRequests.refetch()
+  }
+
+  async function handleDismiss(email: string) {
+    setLastAction('dismiss')
+    await accessRequests.dismiss(email)
+    refetch()
+  }
+
+  const requestActionError =
+    lastAction === 'approve' ? addError : lastAction === 'dismiss' ? accessRequests.dismissError : null
 
   const columns: DataTableColumn<UserRow>[] = [
     {
@@ -171,6 +197,17 @@ export function WhitelistPanel() {
           Add User
         </Button>
       </header>
+
+      <AccessRequestsPanel
+        requests={accessRequests.requests}
+        status={accessRequests.status}
+        error={accessRequests.error}
+        onApprove={(email) => void handleApprove(email)}
+        onDismiss={(email) => void handleDismiss(email)}
+        approvingEmail={approvingEmail}
+        dismissingEmail={accessRequests.dismissingEmail}
+        actionError={requestActionError}
+      />
 
       <p className="monitor-meta-line">
         <strong>Total users:</strong> {rows.length}
@@ -235,7 +272,7 @@ export function WhitelistPanel() {
           onClose={() => setShowAddModal(false)}
           onAdd={handleAdd}
           isSubmitting={addStatus === 'pending'}
-          submitError={addError}
+          submitError={lastAction === 'add' ? addError : null}
         />
       ) : null}
     </>

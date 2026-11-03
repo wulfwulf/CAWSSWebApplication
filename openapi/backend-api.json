@@ -695,6 +695,66 @@
         }
       }
     },
+    "/api/admin/access-requests": {
+      "get": {
+        "tags": [
+          "AccessRequests"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AccessRequestDto"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AccessRequestDto"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AccessRequestDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/access-requests/{email}": {
+      "delete": {
+        "tags": [
+          "AccessRequests"
+        ],
+        "parameters": [
+          {
+            "name": "email",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/api/admin/whitelist": {
       "post": {
         "tags": [
@@ -846,6 +906,27 @@
   },
   "components": {
     "schemas": {
+      "AccessRequestDto": {
+        "required": [
+          "email",
+          "requestedAtUtc",
+          "lastRequestedAtUtc"
+        ],
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string"
+          },
+          "requestedAtUtc": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lastRequestedAtUtc": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "ActiveWorkloadSummaryDto": {
         "required": [
           "workloadId",
@@ -1555,6 +1636,9 @@
     },
     {
       "name": "Workloads"
+    },
+    {
+      "name": "AccessRequests"
     },
     {
       "name": "Whitelist"

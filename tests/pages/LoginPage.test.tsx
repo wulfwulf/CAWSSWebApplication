@@ -31,8 +31,8 @@ function renderLoginPage() {
   )
 }
 
-describe('LoginPage (US 1.2 - one button per identity provider)', () => {
-  it('shows disabled sign-in buttons when Keycloak has not initialized yet', () => {
+describe('LoginPage (US 1.2 - Google is the only way to sign in)', () => {
+  it('shows a disabled sign-in button when Keycloak has not initialized yet', () => {
     // Arrange
     mockAuth({ initialized: false })
 
@@ -41,13 +41,9 @@ describe('LoginPage (US 1.2 - one button per identity provider)', () => {
 
     // Assert
     expect(screen.getByRole('button', { name: /Sign in with Google/ })).toBeDisabled()
-    expect(screen.getByRole('button', { name: /Sign in with Keycloak/ })).toBeDisabled()
   })
 
-  it.each([
-    { button: /Sign in with Google/, provider: 'google' },
-    { button: /Sign in with Keycloak/, provider: 'keycloak' },
-  ])('logs in with $provider when its own button is clicked', async ({ button, provider }) => {
+  it('logs in when the Google button is clicked', async () => {
     // Arrange
     const user = userEvent.setup()
     const login = vi.fn()
@@ -55,10 +51,21 @@ describe('LoginPage (US 1.2 - one button per identity provider)', () => {
     renderLoginPage()
 
     // Act
-    await user.click(screen.getByRole('button', { name: button }))
+    await user.click(screen.getByRole('button', { name: /Sign in with Google/ }))
 
     // Assert
-    expect(login).toHaveBeenCalledExactlyOnceWith(provider)
+    expect(login).toHaveBeenCalledExactlyOnceWith()
+  })
+
+  it('offers no other way to sign in when the page is shown', () => {
+    // Arrange
+    mockAuth()
+
+    // Act
+    renderLoginPage()
+
+    // Assert
+    expect(screen.getAllByRole('button')).toHaveLength(1)
   })
 
   it('redirects to /monitor when initialized and authenticated', () => {
