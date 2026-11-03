@@ -1,14 +1,6 @@
-/** Matches contracts.md's RegistryImageDto (GET /api/registry/images). */
-export interface RegistryImageDto {
-  repository: string
-  tags: string[]
-}
+import type { Schemas } from './api'
 
-/**
- * Matches contracts.md's RegistryCredentialDto (KA-04). `password` is only returned here.
- */
-export interface RegistryCredentialDto {
-  registryUrl: string
-  username: string
-  password: string
-}
+export type RegistryImageDto = Schemas['RegistryImageDto']
+
+/** KA-04: `password` is only returned here. */
+export type RegistryCredentialDto = Schemas['RegistryCredentialDto']

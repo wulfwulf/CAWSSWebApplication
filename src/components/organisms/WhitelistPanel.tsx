@@ -234,7 +234,7 @@ export function WhitelistPanel() {
         <AddUserModal
           onClose={() => setShowAddModal(false)}
           onAdd={handleAdd}
-          isSubmitting={addStatus === 'submitting'}
+          isSubmitting={addStatus === 'pending'}
           submitError={addError}
         />
       ) : null}

@@ -7,6 +7,7 @@ import { useWorkloadUpdates } from '@/hooks/useWorkloadUpdates'
 import type { WorkloadUpdatesHandlers } from '@/hooks/useWorkloadUpdates'
 import type { StatusCode, Workload } from '@/types/workload'
 import type { ExecutionPlan } from '@/types/executionPlan'
+import { workloadFixture } from '../../workloadFixture'
 
 vi.mock('@/hooks/useWorkload', () => ({ useWorkload: vi.fn() }))
 vi.mock('@/hooks/useExecutionPlans', () => ({ useExecutionPlans: vi.fn() }))
@@ -15,7 +16,7 @@ vi.mock('@/hooks/useWorkloadUpdates', () => ({ useWorkloadUpdates: vi.fn() }))
 const NOW = new Date('2026-09-24T10:30:00Z')
 const OUTPUT_HEADING = 'Output & logs'
 
-const workload: Workload = {
+const workload = workloadFixture({
   id: 'w1',
   name: 'Train model',
   dockerImage: 'registry/img:tag',
@@ -27,7 +28,7 @@ const workload: Workload = {
   statusText: 'In progress',
   createdAt: '2026-09-24T09:55:00Z',
   firstRunningAtUtc: '2026-09-24T10:00:00Z',
-}
+})
 
 // One 60-minute window from 10:00; "now" is 10:30 -> 50% through.
 const expectedPlan: ExecutionPlan = {

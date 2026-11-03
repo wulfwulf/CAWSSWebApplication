@@ -4,10 +4,11 @@ import { describe, expect, it, vi } from 'vitest'
 import { WorkloadOutputPanel } from '@/components/organisms/WorkloadOutputPanel'
 import { useDownloadWorkloadOutput, useWorkloadLogs } from '@/hooks/useWorkloadOutput'
 import type { Workload } from '@/types/workload'
+import { workloadFixture } from '../../workloadFixture'
 
 vi.mock('@/hooks/useWorkloadOutput', () => ({ useDownloadWorkloadOutput: vi.fn(), useWorkloadLogs: vi.fn() }))
 
-const workload: Workload = {
+const workload = workloadFixture({
   id: 'w1',
   name: 'Train model',
   dockerImage: 'registry/img:tag',
@@ -19,10 +20,9 @@ const workload: Workload = {
   statusText: 'Container exited on its own',
   createdAt: '2026-09-24T09:55:00Z',
   outputPath: '/results',
-}
+})
 
 const CUSTOM_OUTPUT_PATH = '/results/custom'
-const DEFAULT_OUTPUT_PATH = '/data/output'
 const LAST_LOG_LINE = 'step 2/2 complete'
 const LOGS = `step 1/2 complete\n${LAST_LOG_LINE}`
 const DOWNLOAD_ERROR = 'The workload has no output volume yet.'
@@ -54,17 +54,6 @@ describe('WorkloadOutputPanel (US 4.7)', () => {
 
     // Assert
     expect(screen.getByText(CUSTOM_OUTPUT_PATH)).toBeInTheDocument()
-  })
-
-  it('shows the default output path when the workload has none', () => {
-    // Arrange
-    const shown = { ...workload, outputPath: undefined }
-
-    // Act
-    renderPanel({ shown })
-
-    // Assert
-    expect(screen.getByText(DEFAULT_OUTPUT_PATH)).toBeInTheDocument()
   })
 
   it('downloads the workload output when "Download output" is clicked', async () => {

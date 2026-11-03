@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { FetchStatus } from '../../hooks/useWorkloads'
+import type { FetchStatus } from '../../hooks/useApiQuery'
 import type { RegistryImageDto } from '../../types/registry'
 import { DataTable } from './DataTable'
 import type { DataTableColumn } from './DataTable'

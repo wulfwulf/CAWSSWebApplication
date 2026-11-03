@@ -1,5 +1,4 @@
 import { useDownloadWorkloadOutput, useWorkloadLogs } from '../../hooks/useWorkloadOutput'
-import { DEFAULT_OUTPUT_PATH } from '../../types/workload'
 import type { Workload } from '../../types/workload'
 import { Button } from '../atoms/Button'
 
@@ -19,7 +18,7 @@ export function WorkloadOutputPanel({ workload }: WorkloadOutputPanelProps) {
     <section className="workload-output-panel">
       <h3>Output &amp; logs</h3>
       <p className="workload-output-path">
-        Files written to <code>{workload.outputPath ?? DEFAULT_OUTPUT_PATH}</code> in the container.
+        Files written to <code>{workload.outputPath}</code> in the container.
       </p>
       <div className="workload-output-actions">
         <Button variant="secondary" onClick={() => download(workload)} isLoading={downloadStatus === 'downloading'}>

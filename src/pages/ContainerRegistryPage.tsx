@@ -75,7 +75,7 @@ export function ContainerRegistryPage() {
 
             <Button
               onClick={rotate}
-              isLoading={rotateStatus === 'rotating'}
+              isLoading={rotateStatus === 'pending'}
               variant={credential ? 'secondary' : 'primary'}
             >
               {credential ? 'Generate new credentials' : 'Generate credentials'}
