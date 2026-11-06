@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
+import isEmail from 'validator/es/lib/isEmail'
 import { useAccessRequests } from '../../hooks/useAccessRequests'
 import { useWhitelist } from '../../hooks/useWhitelist'
 import { formatDanishDate } from '../../lib/danishTime'
@@ -71,12 +72,14 @@ function AddUserModal({
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!email.includes('@')) {
+    const trimmedEmail = email.trim()
+    // Acceptance test 1.1.2: an incomplete or invalid email is never whitelisted.
+    if (!isEmail(trimmedEmail)) {
       setEmailError('Enter a valid email')
       return
     }
     setEmailError(null)
-    onAdd(email.trim())
+    onAdd(trimmedEmail)
   }
 
   return (

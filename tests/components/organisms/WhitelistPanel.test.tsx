@@ -166,6 +166,38 @@ describe('WhitelistPanel (admin whitelist management)', () => {
     expect(state.addEmail).not.toHaveBeenCalled()
   })
 
+  it.each(['jane', 'jane@', '@example.com', 'jane@example', 'jane doe@example.com', 'jane@@example.com', 'jane@example..com'])(
+    'shows an error and adds no user when the Add User form holds the invalid email %s',
+    async (invalidEmail) => {
+      // Arrange
+      const user = userEvent.setup()
+      const state = mockWhitelist()
+      const dialog = await openAddUserDialog(user)
+      await user.type(screen.getByLabelText('Email'), invalidEmail)
+
+      // Act
+      await user.click(within(dialog).getByRole('button', { name: 'Add User' }))
+
+      // Assert
+      expect(screen.getByText('Enter a valid email')).toBeInTheDocument()
+      expect(state.addEmail).not.toHaveBeenCalled()
+    },
+  )
+
+  it('submits the trimmed email when the Add User form holds a valid one with surrounding spaces', async () => {
+    // Arrange
+    const user = userEvent.setup()
+    const state = mockWhitelist()
+    const dialog = await openAddUserDialog(user)
+    await user.type(screen.getByLabelText('Email'), '  new.person@example.com  ')
+
+    // Act
+    await user.click(within(dialog).getByRole('button', { name: 'Add User' }))
+
+    // Assert
+    expect(state.addEmail).toHaveBeenCalledWith('new.person@example.com')
+  })
+
   it('submits the email when the Add User form holds a valid one', async () => {
     // Arrange
     const user = userEvent.setup()
