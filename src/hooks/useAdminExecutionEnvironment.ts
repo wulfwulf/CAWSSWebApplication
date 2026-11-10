@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useState } from 'react'
 import { apiClient } from '../api/client'
 import type { AdminExecutionEnvironmentStatus } from '../types/admin'
-import type { FetchStatus } from './useWorkloads'
+import type { FetchStatus } from './useApiQuery'
+import { useApiQuery } from './useApiQuery'
 
 interface UseAdminExecutionEnvironmentResult {
   environment: AdminExecutionEnvironmentStatus | null
@@ -11,45 +11,12 @@ interface UseAdminExecutionEnvironmentResult {
 }
 
 /**
- * US 5.1: Execution Environment status for the admin panel. Only fetches when `enabled` (admin).
+ * US 2.5: Execution Environment status for the admin panel. Only fetches when `enabled` (admin).
  */
 export function useAdminExecutionEnvironment(enabled: boolean): UseAdminExecutionEnvironmentResult {
-  const [environment, setEnvironment] = useState<AdminExecutionEnvironmentStatus | null>(null)
-  const [status, setStatus] = useState<FetchStatus>('idle')
-  const [error, setError] = useState<string | null>(null)
-  const [refetchToken, setRefetchToken] = useState(0)
-
-  useEffect(() => {
-    if (!enabled) {
-      setEnvironment(null)
-      setStatus('idle')
-      setError(null)
-      return
-    }
-
-    let cancelled = false
-    setStatus('loading')
-    setError(null)
-
-    apiClient
-      .getAdminExecutionEnvironment()
-      .then((result) => {
-        if (cancelled) return
-        setEnvironment(result)
-        setStatus('success')
-      })
-      .catch((err: unknown) => {
-        if (cancelled) return
-        setError(err instanceof Error ? err.message : 'Could not load execution environment status.')
-        setStatus('error')
-      })
-
-    return () => {
-      cancelled = true
-    }
-  }, [enabled, refetchToken])
-
-  const refetch = useCallback(() => setRefetchToken((token) => token + 1), [])
-
-  return { environment, status, error, refetch }
+  const { data, status, error, refetch } = useApiQuery<AdminExecutionEnvironmentStatus | null>(
+    () => apiClient.getAdminExecutionEnvironment(),
+    { initialData: null, fallbackError: 'Could not load execution environment status.', enabled },
+  )
+  return { environment: data, status, error, refetch }
 }

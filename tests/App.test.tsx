@@ -35,7 +35,13 @@ function arrange(path: string, auth: Partial<ReturnType<typeof useAuth>>, curren
     logout: vi.fn(),
     ...auth,
   })
-  vi.mocked(useCurrentUser).mockReturnValue({ user: null, status: 'success', error: null, ...currentUser })
+  vi.mocked(useCurrentUser).mockReturnValue({
+    user: null,
+    status: 'success',
+    error: null,
+    deniedTitle: null,
+    ...currentUser,
+  })
 }
 
 describe('App (AuthGate branching + route table)', () => {
@@ -72,6 +78,18 @@ describe('App (AuthGate branching + route table)', () => {
     expect(screen.getByRole('heading', { name: 'Awaiting approval' })).toBeInTheDocument()
   })
 
+  it('shows why the account has no access when GET /api/me is denied with a title', () => {
+    // Arrange
+    const deniedTitle = 'Access rejected'
+    arrange('/monitor', { authenticated: true }, { status: 'pending', deniedTitle })
+
+    // Act
+    render(<App />)
+
+    // Assert
+    expect(screen.getByRole('heading', { name: deniedTitle })).toBeInTheDocument()
+  })
+
   it.each([
     { name: 'the given error', error: 'boom', expected: 'boom' },
     { name: 'a default message without one', error: null, expected: 'Could not load your profile.' },
@@ -101,7 +119,7 @@ describe('App (AuthGate branching + route table)', () => {
     expect(screen.getByText(page)).toBeInTheDocument()
   })
 
-  it('blocks /users behind AdminRoute when the user is not an admin (US 5.1)', () => {
+  it('blocks /users behind AdminRoute when the user is not an admin', () => {
     // Arrange
     arrange('/users', { authenticated: true, isAdmin: false }, {})
 

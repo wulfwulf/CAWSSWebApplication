@@ -35,7 +35,7 @@ const STATUS_FILTER_LABELS: Record<StatusCode | 'All', string> = {
 }
 
 /**
- * Workload list, "new workload" popup and execution plan details (US 2.1-2.4, 3.1-3.3, 5.1).
+ * Workload list, "new workload" popup and execution plan details (US 2.1-2.5, 3.1-3.3).
  * Administrators see every user's workloads with an extra "User" column.
  */
 export function MonitorPage() {
@@ -134,9 +134,9 @@ export function MonitorPage() {
             onCreate={submit}
             onDone={handleWorkloadCreatedAndStarted}
             onCancel={() => setFormOpen(false)}
-            isEstimating={estimateStatus === 'estimating'}
+            isEstimating={estimateStatus === 'pending'}
             estimateError={estimateError}
-            isCreating={createStatus === 'submitting'}
+            isCreating={createStatus === 'pending'}
             createError={createError}
           />
         </Modal>
@@ -172,10 +172,10 @@ export function MonitorPage() {
               type="button"
               className="btn-cancel-selected"
               onClick={handleCancelSelected}
-              disabled={cancellableSelectedIds.length === 0 || cancelStatus === 'cancelling'}
+              disabled={cancellableSelectedIds.length === 0 || cancelStatus === 'pending'}
               title={cancellableSelectedIds.length === 0 ? 'Completed and failed workloads cannot be cancelled' : undefined}
             >
-              {cancelStatus === 'cancelling' ? 'Cancelling...' : 'Cancel selected'}
+              {cancelStatus === 'pending' ? 'Cancelling...' : 'Cancel selected'}
             </button>
           </div>
         ) : null}

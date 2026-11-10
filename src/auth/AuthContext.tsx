@@ -4,15 +4,12 @@ import { setAuthToken } from '../api/client'
 import keycloakClient from './keycloakClient'
 import { isAdministrator } from './roles'
 
-/** Which identity provider the login page's button targets. "google" skips Keycloak's own login
- * page entirely (kc_idp_hint); "keycloak" shows Keycloak's username/password page. */
-export type LoginProvider = 'google' | 'keycloak'
-
 interface AuthContextValue {
   initialized: boolean
   authenticated: boolean
   isAdmin: boolean
-  login: (provider: LoginProvider) => void
+  /** Signs in with Google, skipping Keycloak's own login page (kc_idp_hint). */
+  login: () => void
   logout: () => void
 }
 
@@ -68,9 +65,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       initialized,
       authenticated,
       isAdmin: isAdministrator(keycloakClient.tokenParsed),
-      login: (provider) => {
-        // "google" must match the IdP alias in the Keycloak realm (keycloak/realm/*.json).
-        void keycloakClient.login(provider === 'google' ? { idpHint: 'google' } : undefined)
+      login: () => {
+        // Must match the IdP alias in the Keycloak realm (keycloak/realm/*.json).
+        void keycloakClient.login({ idpHint: 'google' })
       },
       logout: () => {
         void keycloakClient.logout({ redirectUri: window.location.origin })

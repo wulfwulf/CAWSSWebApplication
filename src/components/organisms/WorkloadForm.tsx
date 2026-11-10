@@ -15,6 +15,7 @@ import { Select } from '../atoms/Select'
 import { DockerImagePicker } from './DockerImagePicker'
 import { ExecutionPlanPanel } from './ExecutionPlanPanel'
 import { FormField } from '../molecules/FormField'
+import { Modal } from '../molecules/Modal'
 import {
   EMPTY_WORKLOAD_FORM_VALUES,
   MIN_RAM_MB,
@@ -71,8 +72,8 @@ function CheckIcon() {
  *    "Estimate" calls `onEstimate`, which returns the plan without creating anything, so Edit and
  *    Cancel leave no workload behind.
  * 2. **review** - the plan (runtime, cost, windows), or why it has no estimate. If it can't cover the
- *    runtime before the deadline, a warning and a suggested deadline are shown and "Confirm & start"
- *    is disabled. "Edit" returns to the filled-in form.
+ *    runtime before the deadline, a warning and a suggested deadline are shown, and "Confirm & start"
+ *    first asks in a dialog whether to start anyway. "Edit" returns to the filled-in form.
  * 3. **started** - "Confirm & start" creates the workload (`onCreate`), then starts it
  *    (POST /api/workloads/{id}/start). If starting fails, a retry only starts the created workload.
  */
@@ -96,6 +97,7 @@ export function WorkloadForm({
   const [plan, setPlan] = useState<ExecutionPlan | null>(null)
   /** Computed once when the plan arrives, from the submitted deadline. */
   const [feasibility, setFeasibility] = useState<PlanFeasibility | null>(null)
+  const [isConfirmingMissedDeadline, setIsConfirmingMissedDeadline] = useState(false)
   const { start, status: startStatus, error: startError } = useStartWorkload()
   const limits = toResourceLimits(useWorkloadLimits().limits)
   const errors = validateWorkloadForm(values, limits)
@@ -139,6 +141,11 @@ export function WorkloadForm({
     }
   }
 
+  async function handleStartAnyway() {
+    setIsConfirmingMissedDeadline(false)
+    await handleConfirm()
+  }
+
   if (phase === 'review' && estimatedRequest && plan && feasibility) {
     return (
       <div className="workload-estimate-review">
@@ -172,13 +179,37 @@ export function WorkloadForm({
           </Button>
           <Button
             type="button"
-            onClick={handleConfirm}
-            isLoading={isCreating || startStatus === 'starting'}
-            disabled={!feasibility.isFeasible}
+            onClick={feasibility.isFeasible ? handleConfirm : () => setIsConfirmingMissedDeadline(true)}
+            isLoading={isCreating || startStatus === 'pending'}
           >
             Confirm &amp; start
           </Button>
         </div>
+
+        {isConfirmingMissedDeadline ? (
+          <Modal title="Deadline will not be met" onClose={() => setIsConfirmingMissedDeadline(false)}>
+            <p>
+              <strong>{estimatedRequest.name}</strong> will not finish before its deadline. The plan covers only{' '}
+              {Math.round(feasibility.coveredMinutes)} of the {plan.estimatedRuntimeMinutes} minutes it is estimated to
+              run; after its last planned window it keeps running until it finishes.
+            </p>
+            {feasibility.suggestedEarliestDeadline ? (
+              <p>
+                A deadline no earlier than{' '}
+                <strong>{formatDateTime(feasibility.suggestedEarliestDeadline.toISOString())}</strong> would leave
+                enough time.
+              </p>
+            ) : null}
+            <div className="modal-footer">
+              <Button type="button" variant="secondary" onClick={() => setIsConfirmingMissedDeadline(false)}>
+                Cancel
+              </Button>
+              <Button type="button" onClick={handleStartAnyway}>
+                Start anyway
+              </Button>
+            </div>
+          </Modal>
+        ) : null}
       </div>
     )
   }

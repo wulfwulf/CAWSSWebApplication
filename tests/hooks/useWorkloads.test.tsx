@@ -5,6 +5,7 @@ import { useWorkloads } from '@/hooks/useWorkloads'
 import { useWorkloadUpdates } from '@/hooks/useWorkloadUpdates'
 import type { WorkloadUpdatesHandlers } from '@/hooks/useWorkloadUpdates'
 import type { Workload } from '@/types/workload'
+import { workloadFixture } from '../workloadFixture'
 
 vi.mock('@/api/client', () => ({
   apiClient: {
@@ -13,7 +14,7 @@ vi.mock('@/api/client', () => ({
 }))
 vi.mock('@/hooks/useWorkloadUpdates', () => ({ useWorkloadUpdates: vi.fn() }))
 
-const sampleWorkload: Workload = {
+const sampleWorkload = workloadFixture({
   id: 'w1',
   name: 'Render clip',
   dockerImage: 'img',
@@ -24,7 +25,7 @@ const sampleWorkload: Workload = {
   statusCode: 'created',
   statusText: 'Just created',
   createdAt: '2026-09-15T10:00:00Z',
-}
+})
 
 const otherWorkload: Workload = { ...sampleWorkload, id: 'w2', name: 'Train model' }
 
@@ -59,7 +60,7 @@ function deferred<T>() {
   return { promise, resolve }
 }
 
-describe('useWorkloads (SE.1 - only the callers own workloads, as returned by GET /api/workloads)', () => {
+describe('useWorkloads (only the callers own workloads, as returned by GET /api/workloads)', () => {
   afterEach(() => {
     vi.useRealTimers()
   })

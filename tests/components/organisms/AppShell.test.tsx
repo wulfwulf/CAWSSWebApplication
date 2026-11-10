@@ -59,7 +59,7 @@ describe('AppShell', () => {
     expect(screen.queryByLabelText('Users')).not.toBeInTheDocument()
   })
 
-  it('adds the Users nav entry when the user is an administrator (US 5.1)', () => {
+  it('adds the Users nav entry when the user is an administrator', () => {
     // Arrange
     mockAuth({ isAdmin: true })
 

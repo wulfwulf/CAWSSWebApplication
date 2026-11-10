@@ -14,7 +14,7 @@ vi.mock('@/api/client', async () => {
 
 const workload = { id: 'w1' } as unknown as Workload
 
-describe('useStartWorkload (US 2.4)', () => {
+describe('useStartWorkload', () => {
   it('is idle when nothing has been started', () => {
     // Arrange
     vi.mocked(apiClient.startWorkload).mockResolvedValue(workload)

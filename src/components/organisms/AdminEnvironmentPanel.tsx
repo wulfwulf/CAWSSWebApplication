@@ -1,5 +1,5 @@
 import type { AdminExecutionEnvironmentStatus } from '../../types/admin'
-import type { FetchStatus } from '../../hooks/useWorkloads'
+import type { FetchStatus } from '../../hooks/useApiQuery'
 import type { StatusCode } from '../../types/workload'
 import { formatDateTime, formatRam, formatVCpu } from '../../lib/formatWorkload'
 import { StatusPill } from '../atoms/StatusPill'
@@ -24,7 +24,7 @@ interface ActiveWorkloadRow {
 }
 
 /**
- * US 5.1: Execution Environment status from GET /api/admin/execution-environment, including who
+ * US 2.5: Execution Environment status from GET /api/admin/execution-environment, including who
  * owns each active workload.
  */
 export function AdminEnvironmentPanel({ environment, status, error }: AdminEnvironmentPanelProps) {

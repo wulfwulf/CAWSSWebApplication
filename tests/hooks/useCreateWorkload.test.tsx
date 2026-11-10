@@ -26,7 +26,7 @@ const request: CreateWorkloadRequest = {
 
 const response = { workload: {}, executionPlan: {} } as unknown as CreateWorkloadResponse
 
-describe('useCreateWorkload (US 2.1-2.3)', () => {
+describe('useCreateWorkload', () => {
   it('is idle when nothing has been submitted', () => {
     // Arrange
     vi.mocked(apiClient.createWorkload).mockResolvedValue(response)

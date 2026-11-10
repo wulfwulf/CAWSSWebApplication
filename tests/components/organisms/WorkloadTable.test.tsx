@@ -4,8 +4,9 @@ import type { ComponentProps } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { WorkloadTable } from '@/components/organisms/WorkloadTable'
 import type { Workload } from '@/types/workload'
+import { workloadFixture } from '../../workloadFixture'
 
-const workload: Workload = {
+const workload = workloadFixture({
   id: 'abc-123',
   name: 'Train model v2',
   dockerImage: 'registry/img:tag',
@@ -16,7 +17,7 @@ const workload: Workload = {
   statusCode: 'scheduled',
   statusText: 'Waiting for its execution window',
   createdAt: '2026-09-15T10:00:00Z',
-}
+})
 
 const alphaJob: Workload = {
   ...workload,
@@ -90,7 +91,7 @@ describe('WorkloadTable (selectable rows, since MonitorPage expands detail inlin
     expect(screen.getByText('Video Rendering')).toBeInTheDocument()
   })
 
-  it('adds a User column showing userEmail (falling back to currentUserEmail) when showOwner is set (US 5.1)', () => {
+  it('adds a User column showing userEmail (falling back to currentUserEmail) when showOwner is set', () => {
     // Arrange
     const workloads = [{ ...workload, userEmail: 'owner@example.com' }, { ...workload, id: 'w2', userEmail: null }]
 

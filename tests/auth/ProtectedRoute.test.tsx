@@ -41,7 +41,7 @@ function renderAdmin() {
   )
 }
 
-describe('ProtectedRoute (SE.2 - no functionality without authentication)', () => {
+describe('ProtectedRoute (no functionality without authentication)', () => {
   it('shows a loading state when Keycloak init has not resolved yet', () => {
     // Arrange
     mockAuth({ initialized: false, authenticated: false })
@@ -76,7 +76,7 @@ describe('ProtectedRoute (SE.2 - no functionality without authentication)', () =
   })
 })
 
-describe('AdminRoute (US 5.1 - client-side UI gate, not the security boundary)', () => {
+describe('AdminRoute (client-side UI gate, not the security boundary)', () => {
   it('blocks with an explicit message, not a silent redirect, when the user is not an admin', () => {
     // Arrange
     mockAuth({ isAdmin: false })
@@ -111,7 +111,7 @@ describe('AdminRoute (US 5.1 - client-side UI gate, not the security boundary)',
     expect(screen.getByRole('status')).toBeInTheDocument()
   })
 
-  it('redirects to /login when not authenticated (SE.2, not just non-admin)', () => {
+  it('redirects to /login when not authenticated (not just non-admin)', () => {
     // Arrange
     mockAuth({ authenticated: false })
 

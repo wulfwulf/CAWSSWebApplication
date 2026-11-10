@@ -15,7 +15,7 @@ export function ProtectedRoute({ children }: { children: ReactNode }) {
 }
 
 /**
- * Hides admin routes from non-admins (US 5.1). The backend enforces the actual authorization.
+ * Hides admin routes from non-admins (US 1.1, 1.3). The backend enforces the actual authorization.
  */
 export function AdminRoute({ children }: { children: ReactNode }) {
   const { initialized, authenticated, isAdmin } = useAuth()

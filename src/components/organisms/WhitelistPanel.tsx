@@ -1,11 +1,14 @@
 import { useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
+import isEmail from 'validator/es/lib/isEmail'
+import { useAccessRequests } from '../../hooks/useAccessRequests'
 import { useWhitelist } from '../../hooks/useWhitelist'
 import { formatDanishDate } from '../../lib/danishTime'
 import { Button } from '../atoms/Button'
 import { Input } from '../atoms/Input'
 import { FormField } from '../molecules/FormField'
 import { Modal } from '../molecules/Modal'
+import { AccessRequestsPanel } from './AccessRequestsPanel'
 import { DataTable } from './DataTable'
 import type { DataTableColumn } from './DataTable'
 import type { WhitelistedEmailDto } from '../../types/whitelist'
@@ -69,12 +72,14 @@ function AddUserModal({
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!email.includes('@')) {
+    const trimmedEmail = email.trim()
+    // Acceptance test 1.1.2: an incomplete or invalid email is never whitelisted.
+    if (!isEmail(trimmedEmail)) {
       setEmailError('Enter a valid email')
       return
     }
     setEmailError(null)
-    onAdd(email.trim())
+    onAdd(trimmedEmail)
   }
 
   return (
@@ -105,14 +110,18 @@ function AddUserModal({
   )
 }
 
-/** US 1.1/1.3: administrators add and remove whitelisted emails. The API only stores email and createdAt;
- * the name is derived from the email. */
+/** US 1.1/1.3: administrators add and remove whitelisted emails, and approve or reject the pending access
+ * requests above them. The API only stores email and createdAt; the name is derived from the email. */
 export function WhitelistPanel() {
-  const { emails, status, error, addEmail, addStatus, addError, removeEmail, removingEmail } =
+  const { emails, status, error, addEmail, addStatus, addError, removeEmail, removingEmail, refetch } =
     useWhitelist()
+  const accessRequests = useAccessRequests()
   const [search, setSearch] = useState('')
   const [showAddModal, setShowAddModal] = useState(false)
   const [confirmingEmail, setConfirmingEmail] = useState<string | null>(null)
+  const [approvingEmail, setApprovingEmail] = useState<string | null>(null)
+  /** Approve and "Add User" share addError, so each shows it only after its own action. */
+  const [lastAction, setLastAction] = useState<'add' | 'approve' | 'reject' | null>(null)
 
   const rows: UserRow[] = useMemo(
     () => emails.map((entry) => ({ ...entry, id: entry.email, displayName: deriveDisplayName(entry.email) })),
@@ -126,11 +135,31 @@ export function WhitelistPanel() {
   )
 
   async function handleAdd(email: string) {
+    setLastAction('add')
     const ok = await addEmail(email)
     if (ok) {
       setShowAddModal(false)
+      // Whitelisting an email also deletes its access request.
+      accessRequests.refetch()
     }
   }
+
+  async function handleApprove(email: string) {
+    setLastAction('approve')
+    setApprovingEmail(email)
+    await addEmail(email)
+    setApprovingEmail(null)
+    accessRequests.refetch()
+  }
+
+  async function handleReject(email: string) {
+    setLastAction('reject')
+    await accessRequests.reject(email)
+    refetch()
+  }
+
+  const requestActionError =
+    lastAction === 'approve' ? addError : lastAction === 'reject' ? accessRequests.rejectError : null
 
   const columns: DataTableColumn<UserRow>[] = [
     {
@@ -172,70 +201,84 @@ export function WhitelistPanel() {
         </Button>
       </header>
 
-      <p className="monitor-meta-line">
-        <strong>Total users:</strong> {rows.length}
-      </p>
-
-      <input
-        type="search"
-        className="input monitor-search users-search"
-        placeholder="Search by name or email..."
-        value={search}
-        onChange={(event) => setSearch(event.target.value)}
-        aria-label="Search users"
+      <AccessRequestsPanel
+        requests={accessRequests.requests}
+        status={accessRequests.status}
+        error={accessRequests.error}
+        onApprove={(email) => void handleApprove(email)}
+        onReject={(email) => void handleReject(email)}
+        approvingEmail={approvingEmail}
+        rejectingEmail={accessRequests.rejectingEmail}
+        actionError={requestActionError}
       />
 
-      {status === 'loading' || status === 'idle' ? (
-        <DataTable columns={columns} rows={[]} loading emptyMessage="Loading list..." />
-      ) : status === 'error' ? (
-        <p role="alert">{error ?? 'Could not load the list.'}</p>
-      ) : (
-        <DataTable
-          columns={columns}
-          rows={filtered}
-          emptyMessage="No users found"
-          actions={(row) =>
-            confirmingEmail === row.email ? (
-              <div className="data-table-row-actions data-table-delete-confirm">
-                <span>Confirm?</span>
-                <button
-                  type="button"
-                  className="btn-confirm-delete"
-                  disabled={removingEmail === row.email}
-                  onClick={() => {
-                    void removeEmail(row.email)
-                    setConfirmingEmail(null)
-                  }}
-                >
-                  Delete
-                </button>
-                <button type="button" className="btn-cancel-delete" onClick={() => setConfirmingEmail(null)}>
-                  Cancel
-                </button>
-              </div>
-            ) : (
-              <div className="data-table-row-actions">
-                <button
-                  type="button"
-                  className="data-table-icon-btn data-table-icon-btn-danger"
-                  title="Remove user"
-                  aria-label="Remove user"
-                  onClick={() => setConfirmingEmail(row.email)}
-                >
-                  <TrashIcon />
-                </button>
-              </div>
-            )
-          }
+      <section aria-labelledby="active-users-heading">
+        <h2 id="active-users-heading">Active users</h2>
+        <p className="monitor-meta-line">
+          <strong>Total users:</strong> {rows.length}
+        </p>
+
+        <input
+          type="search"
+          className="input monitor-search users-search"
+          placeholder="Search by name or email..."
+          value={search}
+          onChange={(event) => setSearch(event.target.value)}
+          aria-label="Search users"
         />
-      )}
+
+        {status === 'loading' || status === 'idle' ? (
+          <DataTable columns={columns} rows={[]} loading emptyMessage="Loading list..." />
+        ) : status === 'error' ? (
+          <p role="alert">{error ?? 'Could not load the list.'}</p>
+        ) : (
+          <DataTable
+            columns={columns}
+            rows={filtered}
+            emptyMessage="No users found"
+            actions={(row) =>
+              confirmingEmail === row.email ? (
+                <div className="data-table-row-actions data-table-delete-confirm">
+                  <span>Confirm?</span>
+                  <button
+                    type="button"
+                    className="btn-confirm-delete"
+                    disabled={removingEmail === row.email}
+                    onClick={() => {
+                      void removeEmail(row.email)
+                      setConfirmingEmail(null)
+                    }}
+                  >
+                    Delete
+                  </button>
+                  <button type="button" className="btn-cancel-delete" onClick={() => setConfirmingEmail(null)}>
+                    Cancel
+                  </button>
+                </div>
+              ) : (
+                <div className="data-table-row-actions">
+                  <button
+                    type="button"
+                    className="data-table-icon-btn data-table-icon-btn-danger"
+                    title="Remove user"
+                    aria-label="Remove user"
+                    onClick={() => setConfirmingEmail(row.email)}
+                  >
+                    <TrashIcon />
+                  </button>
+                </div>
+              )
+            }
+          />
+        )}
+      </section>
 
       {showAddModal ? (
         <AddUserModal
           onClose={() => setShowAddModal(false)}
           onAdd={handleAdd}
-          isSubmitting={addStatus === 'submitting'}
-          submitError={addError}
+          isSubmitting={addStatus === 'pending'}
+          submitError={lastAction === 'add' ? addError : null}
         />
       ) : null}
     </>

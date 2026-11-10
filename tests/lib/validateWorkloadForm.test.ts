@@ -40,7 +40,7 @@ function typeFieldsOf(request: CreateWorkloadRequest): Partial<CreateWorkloadReq
 }
 
 describe('validateWorkloadForm', () => {
-  it('has no errors when the form is fully valid (happy path, US 2.1-2.3)', () => {
+  it('has no errors when the form is fully valid (happy path)', () => {
     // Arrange
     const values = validValues()
 
@@ -220,7 +220,7 @@ describe('validateWorkloadForm', () => {
     expect(errors).toEqual({})
   })
 
-  it.each(['', '   ', '/data/output', '/results/', '/home/user/my results'])('accepts outputPath %j when it is blank or an absolute directory (US 4.7)', (outputPath) => {
+  it.each(['', '   ', '/data/output', '/results/', '/home/user/my results'])('accepts outputPath %j when it is blank or an absolute directory', (outputPath) => {
     // Arrange
     const values = validValues({ outputPath })
 
@@ -238,7 +238,7 @@ describe('validateWorkloadForm', () => {
     ['/data/./output', '".."'],
     ['/data//output', 'empty segments'],
     [`/${'a'.repeat(255)}`, '255'],
-  ])('rejects outputPath %j with a reason when it breaks a server rule (US 4.7)', (outputPath, expectedReason) => {
+  ])('rejects outputPath %j with a reason when it breaks a server rule', (outputPath, expectedReason) => {
     // Arrange
     const values = validValues({ outputPath })
 
@@ -450,7 +450,7 @@ describe('toCreateWorkloadRequest', () => {
     ['', undefined],
     ['  /results/  ', '/results'],
     ['/data/output', '/data/output'],
-  ])('sends outputPath %j as %j when building a request (US 4.7)', (outputPath, expectedOutputPath) => {
+  ])('sends outputPath %j as %j when building a request', (outputPath, expectedOutputPath) => {
     // Arrange
     const values = validValues({ outputPath })
 

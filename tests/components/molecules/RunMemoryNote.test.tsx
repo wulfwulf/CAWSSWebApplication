@@ -43,7 +43,7 @@ describe('RunMemoryNote (backlog #24)', () => {
     { name: 'is absent', peakMemoryMb: undefined },
   ])('renders nothing when the peak memory $name', ({ peakMemoryMb }) => {
     // Arrange
-    const props = { ramMb: 1024, peakMemoryMb }
+    const props = { ramMb: 1024, peakMemoryMb, memoryBound: false }
 
     // Act
     const { container } = render(<RunMemoryNote {...props} />)

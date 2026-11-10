@@ -1,3 +1,4 @@
+import type { AccessRequestDto } from '../types/accessRequest'
 import type { AdminExecutionEnvironmentStatus } from '../types/admin'
 import type { CreateWorkloadResponse, ProblemDetails } from '../types/api'
 import type { ExecutionPlan } from '../types/executionPlan'
@@ -128,11 +129,11 @@ export const apiClient = {
   cancelWorkload: (id: string) =>
     request<Workload>(`/api/workloads/${id}/cancel`, { method: 'POST' }),
 
-  /** US 4.7: a zip of the files the workload wrote to its output volume. */
+  /** US 4.2: a zip of the files the workload wrote to its output volume. */
   downloadWorkloadOutput: async (id: string): Promise<Blob> =>
     (await send(`/api/workloads/${id}/output`, 'application/zip')).blob(),
 
-  /** US 4.7.3: the container's stdout/stderr, never part of the output zip. */
+  /** US 4.2.3: the container's stdout/stderr, never part of the output zip. */
   getWorkloadLogs: async (id: string): Promise<string> =>
     (await send(`/api/workloads/${id}/logs`, 'text/plain')).text(),
 
@@ -150,6 +151,12 @@ export const apiClient = {
 
   removeWhitelistedEmail: (email: string) =>
     request<void>(`/api/admin/whitelist/${encodeURIComponent(email)}`, { method: 'DELETE' }),
+
+  /** Signed-in users whose email isn't whitelisted, oldest first. */
+  listAccessRequests: () => request<AccessRequestDto[]>('/api/admin/access-requests'),
+
+  rejectAccessRequest: (email: string) =>
+    request<void>(`/api/admin/access-requests/${encodeURIComponent(email)}`, { method: 'DELETE' }),
 
   listRegistryImages: () => request<RegistryImageDto[]>('/api/registry/images'),
 

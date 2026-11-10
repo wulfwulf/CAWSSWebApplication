@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useState } from 'react'
-import { ApiError, apiClient } from '../api/client'
+import { useState } from 'react'
+import { apiClient } from '../api/client'
 import type { WhitelistedEmailDto } from '../types/whitelist'
-import type { FetchStatus } from './useWorkloads'
-
-type MutationStatus = 'idle' | 'submitting' | 'error'
+import type { MutationStatus } from './useApiMutation'
+import { useApiMutation } from './useApiMutation'
+import type { FetchStatus } from './useApiQuery'
+import { useApiQuery } from './useApiQuery'
 
 interface UseWhitelistResult {
   emails: WhitelistedEmailDto[]
@@ -21,90 +22,39 @@ interface UseWhitelistResult {
 
 /** US 1.1/1.3 - admin whitelist management for UserRegisterPage. */
 export function useWhitelist(): UseWhitelistResult {
-  const [emails, setEmails] = useState<WhitelistedEmailDto[]>([])
-  const [status, setStatus] = useState<FetchStatus>('idle')
-  const [error, setError] = useState<string | null>(null)
-  const [refetchToken, setRefetchToken] = useState(0)
-
-  const [addStatus, setAddStatus] = useState<MutationStatus>('idle')
-  const [addError, setAddError] = useState<string | null>(null)
-
+  const { data, status, error, refetch } = useApiQuery<WhitelistedEmailDto[]>(
+    () => apiClient.listWhitelistedEmails(),
+    { initialData: [], fallbackError: 'Could not load whitelisted emails.' },
+  )
+  const add = useApiMutation(async (email: string) => {
+    await apiClient.addWhitelistedEmail(email)
+    refetch()
+    return true
+  }, 'Could not whitelist email.')
+  const remove = useApiMutation(async (email: string) => {
+    await apiClient.removeWhitelistedEmail(email)
+    refetch()
+    return true
+  }, 'Could not remove email.')
   const [removingEmail, setRemovingEmail] = useState<string | null>(null)
-  const [removeError, setRemoveError] = useState<string | null>(null)
-
-  useEffect(() => {
-    let cancelled = false
-    setStatus('loading')
-    setError(null)
-
-    apiClient
-      .listWhitelistedEmails()
-      .then((result) => {
-        if (cancelled) return
-        setEmails(result)
-        setStatus('success')
-      })
-      .catch((err: unknown) => {
-        if (cancelled) return
-        setError(err instanceof Error ? err.message : 'Could not load whitelisted emails.')
-        setStatus('error')
-      })
-
-    return () => {
-      cancelled = true
-    }
-  }, [refetchToken])
-
-  const refetch = useCallback(() => setRefetchToken((token) => token + 1), [])
-
-  async function addEmail(email: string): Promise<boolean> {
-    setAddStatus('submitting')
-    setAddError(null)
-    try {
-      await apiClient.addWhitelistedEmail(email)
-      setAddStatus('idle')
-      refetch()
-      return true
-    } catch (err: unknown) {
-      const message =
-        err instanceof ApiError
-          ? (err.problem?.detail ?? err.problem?.title ?? err.message)
-          : 'Could not whitelist email.'
-      setAddError(message)
-      setAddStatus('error')
-      return false
-    }
-  }
 
   async function removeEmail(email: string): Promise<boolean> {
     setRemovingEmail(email)
-    setRemoveError(null)
-    try {
-      await apiClient.removeWhitelistedEmail(email)
-      setRemovingEmail(null)
-      refetch()
-      return true
-    } catch (err: unknown) {
-      const message =
-        err instanceof ApiError
-          ? (err.problem?.detail ?? err.problem?.title ?? err.message)
-          : 'Could not remove email.'
-      setRemoveError(message)
-      setRemovingEmail(null)
-      return false
-    }
+    const removed = await remove.run(email)
+    setRemovingEmail(null)
+    return removed ?? false
   }
 
   return {
-    emails,
+    emails: data,
     status,
     error,
-    addEmail,
-    addStatus,
-    addError,
+    addEmail: async (email) => (await add.run(email)) ?? false,
+    addStatus: add.status,
+    addError: add.error,
     removeEmail,
     removingEmail,
-    removeError,
+    removeError: remove.error,
     refetch,
   }
 }

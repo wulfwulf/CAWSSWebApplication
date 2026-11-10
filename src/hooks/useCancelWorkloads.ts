@@ -1,22 +1,21 @@
 import { useState } from 'react'
 import { ApiError, apiClient } from '../api/client'
-
-type CancelStatus = 'idle' | 'cancelling' | 'error'
+import type { MutationStatus } from './useApiMutation'
 
 interface UseCancelWorkloadsResult {
   /** Cancels every given workload; resolves once all requests have settled. */
   cancel: (ids: string[]) => Promise<void>
-  status: CancelStatus
+  status: MutationStatus
   error: string | null
 }
 
 /** Bulk cancel. Each workload is cancelled independently, so one failure doesn't block the rest. */
 export function useCancelWorkloads(): UseCancelWorkloadsResult {
-  const [status, setStatus] = useState<CancelStatus>('idle')
+  const [status, setStatus] = useState<MutationStatus>('idle')
   const [error, setError] = useState<string | null>(null)
 
   async function cancel(ids: string[]): Promise<void> {
-    setStatus('cancelling')
+    setStatus('pending')
     setError(null)
 
     const results = await Promise.allSettled(ids.map((id) => apiClient.cancelWorkload(id)))

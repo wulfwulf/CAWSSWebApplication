@@ -1,7 +1,9 @@
-import { useCallback, useEffect, useState } from 'react'
-import { ApiError, apiClient } from '../api/client'
+import { useState } from 'react'
+import { apiClient } from '../api/client'
 import type { RegistryImageDto } from '../types/registry'
-import type { FetchStatus } from './useWorkloads'
+import { useApiMutation } from './useApiMutation'
+import type { FetchStatus } from './useApiQuery'
+import { useApiQuery } from './useApiQuery'
 
 interface UseRegistryImagesResult {
   images: RegistryImageDto[]
@@ -16,57 +18,23 @@ interface UseRegistryImagesResult {
 
 /** ContainerRegistryPage - lists (GET) and deletes (DELETE) docker images in /api/registry/images. */
 export function useRegistryImages(): UseRegistryImagesResult {
-  const [images, setImages] = useState<RegistryImageDto[]>([])
-  const [status, setStatus] = useState<FetchStatus>('idle')
-  const [error, setError] = useState<string | null>(null)
-  const [refetchToken, setRefetchToken] = useState(0)
-
+  const { data, status, error, refetch } = useApiQuery<RegistryImageDto[]>(
+    () => apiClient.listRegistryImages(),
+    { initialData: [], fallbackError: 'Could not load images from the registry.' },
+  )
+  const remove = useApiMutation(async (repository: string) => {
+    await apiClient.deleteRegistryImage(repository)
+    refetch()
+    return true
+  }, 'Could not delete image.')
   const [deletingRepository, setDeletingRepository] = useState<string | null>(null)
-  const [deleteError, setDeleteError] = useState<string | null>(null)
-
-  useEffect(() => {
-    let cancelled = false
-    setStatus('loading')
-    setError(null)
-
-    apiClient
-      .listRegistryImages()
-      .then((result) => {
-        if (cancelled) return
-        setImages(result)
-        setStatus('success')
-      })
-      .catch((err: unknown) => {
-        if (cancelled) return
-        setError(err instanceof Error ? err.message : 'Could not load images from the registry.')
-        setStatus('error')
-      })
-
-    return () => {
-      cancelled = true
-    }
-  }, [refetchToken])
-
-  const refetch = useCallback(() => setRefetchToken((token) => token + 1), [])
 
   async function deleteImage(repository: string): Promise<boolean> {
     setDeletingRepository(repository)
-    setDeleteError(null)
-    try {
-      await apiClient.deleteRegistryImage(repository)
-      setDeletingRepository(null)
-      refetch()
-      return true
-    } catch (err: unknown) {
-      const message =
-        err instanceof ApiError
-          ? (err.problem?.detail ?? err.problem?.title ?? err.message)
-          : 'Could not delete image.'
-      setDeleteError(message)
-      setDeletingRepository(null)
-      return false
-    }
+    const deleted = await remove.run(repository)
+    setDeletingRepository(null)
+    return deleted ?? false
   }
 
-  return { images, status, error, refetch, deleteImage, deletingRepository, deleteError }
+  return { images: data, status, error, refetch, deleteImage, deletingRepository, deleteError: remove.error }
 }

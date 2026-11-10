@@ -1,6 +1,3 @@
-/** Matches contracts.md's WhitelistedEmailDto (User component, admin-only). */
-export interface WhitelistedEmailDto {
-  email: string
-  addedByAdminUserId: string
-  createdAt: string
-}
+import type { Schemas } from './api'
+
+export type WhitelistedEmailDto = Schemas['WhitelistedEmailDto']

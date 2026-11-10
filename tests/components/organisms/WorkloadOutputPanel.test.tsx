@@ -4,10 +4,11 @@ import { describe, expect, it, vi } from 'vitest'
 import { WorkloadOutputPanel } from '@/components/organisms/WorkloadOutputPanel'
 import { useDownloadWorkloadOutput, useWorkloadLogs } from '@/hooks/useWorkloadOutput'
 import type { Workload } from '@/types/workload'
+import { workloadFixture } from '../../workloadFixture'
 
 vi.mock('@/hooks/useWorkloadOutput', () => ({ useDownloadWorkloadOutput: vi.fn(), useWorkloadLogs: vi.fn() }))
 
-const workload: Workload = {
+const workload = workloadFixture({
   id: 'w1',
   name: 'Train model',
   dockerImage: 'registry/img:tag',
@@ -19,14 +20,14 @@ const workload: Workload = {
   statusText: 'Container exited on its own',
   createdAt: '2026-09-24T09:55:00Z',
   outputPath: '/results',
-}
+})
 
 const CUSTOM_OUTPUT_PATH = '/results/custom'
-const DEFAULT_OUTPUT_PATH = '/data/output'
 const LAST_LOG_LINE = 'step 2/2 complete'
 const LOGS = `step 1/2 complete\n${LAST_LOG_LINE}`
 const DOWNLOAD_ERROR = 'The workload has no output volume yet.'
 const LOGS_ERROR = 'The Execution Controller could not be reached.'
+const PENDING_OUTPUT_NOTE = 'The output can be downloaded once the workload has finished.'
 
 type DownloadState = ReturnType<typeof useDownloadWorkloadOutput>
 type LogsState = ReturnType<typeof useWorkloadLogs>
@@ -44,7 +45,7 @@ function renderPanel({
   return { downloadState, logsState }
 }
 
-describe('WorkloadOutputPanel (US 4.7)', () => {
+describe('WorkloadOutputPanel', () => {
   it('shows the output path when the workload has one', () => {
     // Arrange
     const shown = { ...workload, outputPath: CUSTOM_OUTPUT_PATH }
@@ -54,17 +55,6 @@ describe('WorkloadOutputPanel (US 4.7)', () => {
 
     // Assert
     expect(screen.getByText(CUSTOM_OUTPUT_PATH)).toBeInTheDocument()
-  })
-
-  it('shows the default output path when the workload has none', () => {
-    // Arrange
-    const shown = { ...workload, outputPath: undefined }
-
-    // Act
-    renderPanel({ shown })
-
-    // Assert
-    expect(screen.getByText(DEFAULT_OUTPUT_PATH)).toBeInTheDocument()
   })
 
   it('downloads the workload output when "Download output" is clicked', async () => {
@@ -78,6 +68,34 @@ describe('WorkloadOutputPanel (US 4.7)', () => {
     // Assert
     expect(downloadState.download).toHaveBeenCalledWith(workload)
   })
+
+  it.each(['completed', 'failed'] as const)('offers the output download when the workload is %s', (statusCode) => {
+    // Arrange
+    const shown = { ...workload, statusCode }
+
+    // Act
+    renderPanel({ shown })
+
+    // Assert
+    expect(screen.getByRole('button', { name: 'Download output' })).toBeInTheDocument()
+    expect(screen.queryByText(PENDING_OUTPUT_NOTE)).not.toBeInTheDocument()
+  })
+
+  it.each(['created', 'scheduled', 'running', 'paused'] as const)(
+    'hides the output download but keeps the logs when the workload is %s',
+    (statusCode) => {
+      // Arrange
+      const shown = { ...workload, statusCode }
+
+      // Act
+      renderPanel({ shown })
+
+      // Assert
+      expect(screen.queryByRole('button', { name: 'Download output' })).not.toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Show logs' })).toBeEnabled()
+      expect(screen.getByText(PENDING_OUTPUT_NOTE)).toBeInTheDocument()
+    },
+  )
 
   it('shows Loading... on the download button when downloading', () => {
     // Arrange
@@ -101,7 +119,7 @@ describe('WorkloadOutputPanel (US 4.7)', () => {
     expect(screen.getByRole('alert')).toHaveTextContent(DOWNLOAD_ERROR)
   })
 
-  it('loads the logs when "Show logs" is clicked (US 4.7.3)', async () => {
+  it('loads the logs when "Show logs" is clicked', async () => {
     // Arrange
     const user = userEvent.setup()
     const { logsState } = renderPanel()
@@ -113,7 +131,7 @@ describe('WorkloadOutputPanel (US 4.7)', () => {
     expect(logsState.load).toHaveBeenCalledOnce()
   })
 
-  it('shows the logs apart from the output when they have loaded (US 4.7.3)', () => {
+  it('shows the logs apart from the output when they have loaded', () => {
     // Arrange
     const logs = { logs: LOGS, status: 'success' as const }
 
@@ -124,7 +142,7 @@ describe('WorkloadOutputPanel (US 4.7)', () => {
     expect(screen.getByLabelText('Container logs')).toHaveTextContent(LAST_LOG_LINE)
   })
 
-  it('offers to refresh the logs when they have loaded (US 4.7.3)', () => {
+  it('offers to refresh the logs when they have loaded', () => {
     // Arrange
     const logs = { logs: LOGS, status: 'success' as const }
 

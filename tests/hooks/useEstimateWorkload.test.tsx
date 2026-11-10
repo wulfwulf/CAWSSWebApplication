@@ -26,7 +26,7 @@ const request: CreateWorkloadRequest = {
 
 const plan = { estimatedRuntimeMinutes: 60 } as unknown as ExecutionPlan
 
-describe('useEstimateWorkload (US 3.1)', () => {
+describe('useEstimateWorkload', () => {
   it('is idle when nothing has been estimated', () => {
     // Arrange
     vi.mocked(apiClient.estimateWorkload).mockResolvedValue(plan)
@@ -55,7 +55,7 @@ describe('useEstimateWorkload (US 3.1)', () => {
     expect(result.current.error).toBeNull()
   })
 
-  it('is estimating when the request is in flight', async () => {
+  it('is pending while the request is in flight', async () => {
     // Arrange
     vi.mocked(apiClient.estimateWorkload).mockReturnValue(new Promise(() => {}))
     const { result } = renderHook(() => useEstimateWorkload())
@@ -66,7 +66,7 @@ describe('useEstimateWorkload (US 3.1)', () => {
     })
 
     // Assert
-    await waitFor(() => expect(result.current.status).toBe('estimating'))
+    await waitFor(() => expect(result.current.status).toBe('pending'))
   })
 
   it('reports the problem detail and returns null when the estimate fails with an ApiError', async () => {

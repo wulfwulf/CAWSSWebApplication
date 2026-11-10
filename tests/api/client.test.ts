@@ -59,7 +59,7 @@ describe('apiClient', () => {
     expect(requestOf(fetchMock).headers.get('Authorization')).toBe('Bearer token-123')
   })
 
-  it('sends no Authorization header when there is no token (SE.2 — never fabricate auth)', async () => {
+  it('sends no Authorization header when there is no token (never fabricate auth)', async () => {
     // Arrange
     const fetchMock = mockFetch(() => jsonResponse([]))
 
@@ -159,6 +159,19 @@ describe('apiClient', () => {
     expect(requestOf(fetchMock).url).toContain('/api/admin/whitelist/user%40example.com')
   })
 
+  it('sends DELETE to the encoded email when rejecting an access request', async () => {
+    // Arrange
+    const fetchMock = mockFetch(() => new Response(null, { status: 204 }))
+
+    // Act
+    await apiClient.rejectAccessRequest('user@example.com')
+
+    // Assert
+    const { url, init } = requestOf(fetchMock)
+    expect(url).toContain('/api/admin/access-requests/user%40example.com')
+    expect(init?.method).toBe('DELETE')
+  })
+
   it('keeps the slash and encodes each segment when sending DELETE to a repository path', async () => {
     // Arrange
     const fetchMock = mockFetch(() => new Response(null, { status: 204 }))
@@ -204,6 +217,7 @@ describe('apiClient', () => {
     { name: 'listExecutionPlans', call: () => apiClient.listExecutionPlans('w1'), path: '/api/workloads/w1/execution-plans' },
     { name: 'getAdminExecutionEnvironment', call: () => apiClient.getAdminExecutionEnvironment(), path: '/api/admin/execution-environment' },
     { name: 'listWhitelistedEmails', call: () => apiClient.listWhitelistedEmails(), path: '/api/admin/whitelist' },
+    { name: 'listAccessRequests', call: () => apiClient.listAccessRequests(), path: '/api/admin/access-requests' },
     { name: 'listRegistryImages', call: () => apiClient.listRegistryImages(), path: '/api/registry/images' },
     { name: 'getWorkloadLimits', call: () => apiClient.getWorkloadLimits(), path: '/api/workloads/limits' },
   ])('reads $path when $name is called', async ({ call, path }) => {
@@ -270,7 +284,7 @@ describe('apiClient', () => {
     expect(JSON.parse(init?.body as string)).toEqual({ email: 'new@example.com' })
   })
 
-  it('returns the output endpoint zip as a Blob when downloading the output of a workload (US 4.7)', async () => {
+  it('returns the output endpoint zip as a Blob when downloading the output of a workload', async () => {
     // Arrange
     const zipContent = 'zip bytes'
     const fetchMock = mockFetch(() => new Response(zipContent, { status: 200, headers: { 'Content-Type': 'application/zip' } }))
@@ -283,7 +297,7 @@ describe('apiClient', () => {
     expect(requestOf(fetchMock).url).toContain(`/api/workloads/${WORKLOAD_ID}/output`)
   })
 
-  it('accepts a zip or problem details when downloading the output of a workload (US 4.7)', async () => {
+  it('accepts a zip or problem details when downloading the output of a workload', async () => {
     // Arrange
     const fetchMock = mockFetch(() => new Response('zip bytes', { status: 200, headers: { 'Content-Type': 'application/zip' } }))
 
@@ -294,7 +308,7 @@ describe('apiClient', () => {
     expect(requestOf(fetchMock).headers.get('Accept')).toBe('application/zip, application/problem+json')
   })
 
-  it('returns the logs endpoint text when fetching the container logs of a workload (US 4.7.3)', async () => {
+  it('returns the logs endpoint text when fetching the container logs of a workload', async () => {
     // Arrange
     const logLine = 'step 1/2 complete'
     const fetchMock = mockFetch(() => new Response(logLine, { status: 200, headers: { 'Content-Type': 'text/plain' } }))

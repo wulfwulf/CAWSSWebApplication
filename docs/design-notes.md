@@ -6,6 +6,38 @@ leaves an orphaned `created` workload (the form estimates with `POST /api/worklo
 creates on "Confirm & start"), the Execution Controller pulls the image before it starts a container, and
 the detail panel has a progress bar (`RunProgressBar`, from `firstRunningAtUtc`).
 
+**Revised 10/11/2026 — access lifecycle (backlog item #38)**:
+
+- A pending request's "Dismiss" is now "Reject": `DELETE /api/admin/access-requests/{email}` refuses the
+  person for good, so they are not listed again, instead of only deleting the request.
+- `GET /api/me`'s `403` carries a problem title saying why the account has no access ("Awaiting
+  approval", "Access rejected", "Access revoked", "Email linked to another account" or "Email
+  missing"). `useCurrentUser` exposes it as `deniedTitle`, and `PendingApprovalNotice` shows a heading
+  and a short explanation per title, "Awaiting approval" without one and "No access" for an unknown one.
+
+---
+
+**Revised 03/11/2026 — the architects' decisions after the C4/sequence-diagram review**
+(`backend-api/CLAUDE.md` §2's decision log):
+
+- `LoginPage` has one button, "Sign in with Google"; the "Sign in with Keycloak" button and
+  `LoginProvider` are gone, so login always goes to Google (`kc_idp_hint`).
+- `WhitelistPanel` shows `AccessRequestsPanel` ("Pending requests") between the page header and the
+  whitelist: the users who signed in without being whitelisted, oldest first, with "Approve" (whitelists
+  the email) and "Dismiss" per row. Both lists are refetched after either action, and after "Add User",
+  which also clears a matching request. It sits inside `WhitelistPanel`, not on the page above it, so
+  the "Users" heading stays at the top.
+- `WorkloadForm`'s "Confirm & start" is no longer disabled when the plan can't cover the runtime before
+  the deadline. The warning and suggested deadline stay, and the button opens a "Deadline will not be
+  met" `Modal` with the covered minutes, the suggested deadline, "Start anyway" and "Cancel"; a feasible
+  plan starts without it. `Modal` now renders into `document.body` and Escape closes only the innermost
+  open modal, so the dialog can open on top of "Create Workload". A modal moves focus into itself when
+  it opens and gives it back when it closes.
+- `WorkloadOutputPanel` shows "Download output" only once the workload is `completed` or `failed`, with
+  a note before that; "Show logs" stays available while it runs.
+
+---
+
 **Revised 23/09/2026 (same day, even later) — removed the "Start workload" button from
 `WorkloadDetailPanel`.** Explicit ask, and correct: once Create Workload estimates AND starts a
 workload in one confirm step, a workload that shows up in the table is already started, so the
@@ -148,7 +180,7 @@ components — `LoginPage`, `MonitorPage`, `UserRegisterPage`, `ContainerRegistr
 in the first pass of this file.
 
 Scope: MVP only (CLAUDE.md §5) — US 1.1–1.3 (login/whitelist), US 2.1–2.4 (create/start workload),
-US 3.1–3.3 (execution plan), US 5.1 (admin), SE.1 (own workloads only), U.1 (browser-accessible),
+US 3.1–3.3 (execution plan), US 2.5 (admin), US 4.1–4.2 (status, output and logs), SE.1 (own workloads only), U.1 (browser-accessible),
 plus the new whitelist/registry flows from `contracts.md`.
 
 ## Screens (current)
@@ -156,35 +188,44 @@ plus the new whitelist/registry flows from `contracts.md`.
 The four pages of CLAUDE.md §4 (Level 3), inside `AppShell` (labelled side nav, header, sign-out):
 
 ### 1. LoginPage (`/login`, also `/`)
-- Unauthenticated entry point with two buttons: "Sign in with Google" (Keycloak's Google identity
-  provider, sent straight there with `idpHint`) and "Sign in with Keycloak" (Keycloak's own login page).
-  This app never sees a password (US 1.2).
+- Unauthenticated entry point with one button, "Sign in with Google": Keycloak's Google identity
+  provider, sent straight there with `idpHint`. Google is the only way to sign in, and this app never
+  sees a password (US 1.2).
 - An authenticated user is redirected to MonitorPage.
-- Above the pages, `GET /api/me` gates the whole app: `403` (or `404`) means the account isn't
-  whitelisted yet, and only `PendingApprovalNotice` is shown (see "Data flow notes").
+- Above the pages, `GET /api/me` gates the whole app: `403` (or `404`) means the account has no
+  access, and only `PendingApprovalNotice` is shown, explaining why from the `403`'s problem title
+  (see "Data flow notes").
 
 ### 2. MonitorPage (`/monitor`)
 - **Workload table** (`WorkloadTable` on `DataTable`): `GET /api/workloads`, the user's own workloads
-  (SE.1), every user's for an administrator (US 5.1), with search, status counts and "Cancel selected"
+  (SE.1), every user's for an administrator (US 2.5), with search, status counts and "Cancel selected"
   (`POST /api/workloads/{id}/cancel`).
 - **Create Workload** opens `WorkloadForm` in a `Modal`: fill in → "Estimate"
   (`POST /api/workloads/estimate`, nothing is saved) → review the plan in `ExecutionPlanPanel` →
-  "Confirm & start" (`POST /api/workloads`, then `/start`), or "Edit" back to the form. The form takes its
+  "Confirm & start" (`POST /api/workloads`, then `/start`), or "Edit" back to the form. A plan that can't
+  cover the estimated runtime before the deadline shows a warning with a suggested deadline, and "Confirm
+  & start" first asks in a "Deadline will not be met" dialog ("Start anyway" or "Cancel"). The form takes its
   vCPU/RAM limits from `GET /api/workloads/limits` and warns, without blocking, when the RAM is below
   `GET /api/workloads/memory-recommendation`.
 - **Detail panel** (`WorkloadDetailPanel`), expanded under a row by clicking it: the plans
   (`GET /api/workloads/{id}/execution-plans`, `ExecutionPlanPanel`), progress (`RunProgressBar`), the
   deviation of a finished run (`RunDeviationCard`, `RunMemoryNote`) and the output zip and logs
-  (`WorkloadOutputPanel`, US 4.7).
+  (`WorkloadOutputPanel`, US 4.2). The output can be downloaded once the workload is `completed` or
+  `failed`; the logs also while it runs.
 - **Execution environment** (`AdminEnvironmentPanel`, administrators only): active workloads with their
   owner and the allocated vCPU/RAM (`GET /api/admin/execution-environment`).
 
 ### 3. UserRegisterPage (`/users`, admin-only)
-- `WhitelistPanel`: the whitelisted emails (`GET /api/admin/whitelist`) in a `DataTable`, an "Add User"
-  modal (`POST /api/admin/whitelist`) and remove with an inline confirmation
-  (`DELETE /api/admin/whitelist/{email}`). The API only stores the email: the name is derived from it,
-  and the modal asks only for the email. Its discarded name and role fields, and the table's fixed
-  "User" role and "Active" status columns, were removed on 30/10/2026.
+- `AccessRequestsPanel` ("Pending requests", inside `WhitelistPanel` above the whitelist): the users who
+  signed in without being whitelisted (`GET /api/admin/access-requests`), oldest first, with their first
+  and last attempt. "Approve" whitelists the email (`POST /api/admin/whitelist`, which also deletes the
+  request); "Reject" refuses the email for good, so it is not listed again
+  (`DELETE /api/admin/access-requests/{email}`). Both lists are refetched after either action.
+- `WhitelistPanel`: under the heading "Active users", the whitelisted emails (`GET /api/admin/whitelist`)
+  in a `DataTable`, an "Add User" modal (`POST /api/admin/whitelist`) and remove with an inline
+  confirmation (`DELETE /api/admin/whitelist/{email}`). The API only stores the email: the name is derived
+  from it, and the modal asks only for the email. Its discarded name and role fields, and the table's
+  fixed "User" role and "Active" status columns, were removed on 30/10/2026.
 - Client-side gate `AdminRoute`; enforced server-side by `[Authorize(Roles = "administrator")]`.
 
 ### 4. ContainerRegistryPage (`/registry`)
@@ -201,7 +242,7 @@ The four pages of CLAUDE.md §4 (Level 3), inside `AppShell` (labelled side nav,
 - **Organisms** (`src/components/organisms/`): `AppShell`, `DataTable`, `WorkloadTable`,
   `WorkloadDetailPanel`, `WorkloadForm`, `DockerImagePicker`, `ExecutionPlanPanel`,
   `WorkloadOutputPanel`, `AdminEnvironmentPanel`, `PendingApprovalNotice`, `WhitelistPanel`,
-  `RegistryImageList`.
+  `AccessRequestsPanel`, `RegistryImageList`.
 - **Pages** (`src/pages/`): `LoginPage`, `MonitorPage`, `UserRegisterPage`, `ContainerRegistryPage`.
 - Data fetching lives in `src/hooks/` (one hook per API resource), the REST client and the SignalR
   connection in `src/api/`.
@@ -231,7 +272,8 @@ The four pages of CLAUDE.md §4 (Level 3), inside `AppShell` (labelled side nav,
   pass.
 - **App-shell-level gate**: after Keycloak authentication succeeds, the app calls `GET /api/me`
   once (not per-page). Three outcomes: success → render `AppShell` + the routed page as normal;
-  `403`/`404` (not yet whitelisted) → render only `PendingApprovalNotice`,
+  `403`/`404` (no access) → render only `PendingApprovalNotice`, which explains why from the `403`'s
+  problem title ("Awaiting approval" when there is none),
   no `AppShell`, regardless of which route was requested; any other error → a plain error message. This
   lives above the router (in `App.tsx`), not inside any of the four pages, since it applies
   uniformly to all of them and isn't itself a fifth page/route.
