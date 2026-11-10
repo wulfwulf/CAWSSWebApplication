@@ -6,6 +6,17 @@ leaves an orphaned `created` workload (the form estimates with `POST /api/worklo
 creates on "Confirm & start"), the Execution Controller pulls the image before it starts a container, and
 the detail panel has a progress bar (`RunProgressBar`, from `firstRunningAtUtc`).
 
+**Revised 10/11/2026 — access lifecycle (backlog item #38)**:
+
+- A pending request's "Dismiss" is now "Reject": `DELETE /api/admin/access-requests/{email}` refuses the
+  person for good, so they are not listed again, instead of only deleting the request.
+- `GET /api/me`'s `403` carries a problem title saying why the account has no access ("Awaiting
+  approval", "Access rejected", "Access revoked", "Email linked to another account" or "Email
+  missing"). `useCurrentUser` exposes it as `deniedTitle`, and `PendingApprovalNotice` shows a heading
+  and a short explanation per title, "Awaiting approval" without one and "No access" for an unknown one.
+
+---
+
 **Revised 03/11/2026 — the architects' decisions after the C4/sequence-diagram review**
 (`backend-api/CLAUDE.md` §2's decision log):
 
@@ -181,8 +192,9 @@ The four pages of CLAUDE.md §4 (Level 3), inside `AppShell` (labelled side nav,
   provider, sent straight there with `idpHint`. Google is the only way to sign in, and this app never
   sees a password (US 1.2).
 - An authenticated user is redirected to MonitorPage.
-- Above the pages, `GET /api/me` gates the whole app: `403` (or `404`) means the account isn't
-  whitelisted yet, and only `PendingApprovalNotice` is shown (see "Data flow notes").
+- Above the pages, `GET /api/me` gates the whole app: `403` (or `404`) means the account has no
+  access, and only `PendingApprovalNotice` is shown, explaining why from the `403`'s problem title
+  (see "Data flow notes").
 
 ### 2. MonitorPage (`/monitor`)
 - **Workload table** (`WorkloadTable` on `DataTable`): `GET /api/workloads`, the user's own workloads
@@ -207,8 +219,8 @@ The four pages of CLAUDE.md §4 (Level 3), inside `AppShell` (labelled side nav,
 - `AccessRequestsPanel` ("Pending requests", inside `WhitelistPanel` above the whitelist): the users who
   signed in without being whitelisted (`GET /api/admin/access-requests`), oldest first, with their first
   and last attempt. "Approve" whitelists the email (`POST /api/admin/whitelist`, which also deletes the
-  request); "Dismiss" deletes the request (`DELETE /api/admin/access-requests/{email}`). Both lists are
-  refetched after either action.
+  request); "Reject" refuses the email for good, so it is not listed again
+  (`DELETE /api/admin/access-requests/{email}`). Both lists are refetched after either action.
 - `WhitelistPanel`: under the heading "Active users", the whitelisted emails (`GET /api/admin/whitelist`)
   in a `DataTable`, an "Add User" modal (`POST /api/admin/whitelist`) and remove with an inline
   confirmation (`DELETE /api/admin/whitelist/{email}`). The API only stores the email: the name is derived
@@ -260,7 +272,8 @@ The four pages of CLAUDE.md §4 (Level 3), inside `AppShell` (labelled side nav,
   pass.
 - **App-shell-level gate**: after Keycloak authentication succeeds, the app calls `GET /api/me`
   once (not per-page). Three outcomes: success → render `AppShell` + the routed page as normal;
-  `403`/`404` (not yet whitelisted) → render only `PendingApprovalNotice`,
+  `403`/`404` (no access) → render only `PendingApprovalNotice`, which explains why from the `403`'s
+  problem title ("Awaiting approval" when there is none),
   no `AppShell`, regardless of which route was requested; any other error → a plain error message. This
   lives above the router (in `App.tsx`), not inside any of the four pages, since it applies
   uniformly to all of them and isn't itself a fifth page/route.

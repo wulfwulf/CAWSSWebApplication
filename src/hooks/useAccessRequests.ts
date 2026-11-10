@@ -9,10 +9,10 @@ interface UseAccessRequestsResult {
   requests: AccessRequestDto[]
   status: FetchStatus
   error: string | null
-  dismiss: (email: string) => Promise<boolean>
-  /** The email currently being dismissed, if any - lets the UI show a per-row loading state. */
-  dismissingEmail: string | null
-  dismissError: string | null
+  reject: (email: string) => Promise<boolean>
+  /** The email currently being rejected, if any - lets the UI show a per-row loading state. */
+  rejectingEmail: string | null
+  rejectError: string | null
   refetch: () => void
 }
 
@@ -22,27 +22,27 @@ export function useAccessRequests(): UseAccessRequestsResult {
     () => apiClient.listAccessRequests(),
     { initialData: [], fallbackError: 'Could not load pending requests.' },
   )
-  const dismissMutation = useApiMutation(async (email: string) => {
-    await apiClient.dismissAccessRequest(email)
+  const rejectMutation = useApiMutation(async (email: string) => {
+    await apiClient.rejectAccessRequest(email)
     refetch()
     return true
-  }, 'Could not dismiss request.')
-  const [dismissingEmail, setDismissingEmail] = useState<string | null>(null)
+  }, 'Could not reject request.')
+  const [rejectingEmail, setRejectingEmail] = useState<string | null>(null)
 
-  async function dismiss(email: string): Promise<boolean> {
-    setDismissingEmail(email)
-    const dismissed = await dismissMutation.run(email)
-    setDismissingEmail(null)
-    return dismissed ?? false
+  async function reject(email: string): Promise<boolean> {
+    setRejectingEmail(email)
+    const rejected = await rejectMutation.run(email)
+    setRejectingEmail(null)
+    return rejected ?? false
   }
 
   return {
     requests: data,
     status,
     error,
-    dismiss,
-    dismissingEmail,
-    dismissError: dismissMutation.error,
+    reject,
+    rejectingEmail,
+    rejectError: rejectMutation.error,
     refetch,
   }
 }

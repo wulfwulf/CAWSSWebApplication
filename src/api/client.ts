@@ -155,7 +155,7 @@ export const apiClient = {
   /** Signed-in users whose email isn't whitelisted, oldest first. */
   listAccessRequests: () => request<AccessRequestDto[]>('/api/admin/access-requests'),
 
-  dismissAccessRequest: (email: string) =>
+  rejectAccessRequest: (email: string) =>
     request<void>(`/api/admin/access-requests/${encodeURIComponent(email)}`, { method: 'DELETE' }),
 
   listRegistryImages: () => request<RegistryImageDto[]>('/api/registry/images'),
