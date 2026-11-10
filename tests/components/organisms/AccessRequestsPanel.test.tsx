@@ -18,9 +18,9 @@ function renderPanel(overrides: Partial<ComponentProps<typeof AccessRequestsPane
     status: 'success',
     error: null,
     onApprove: vi.fn(),
-    onDismiss: vi.fn(),
+    onReject: vi.fn(),
     approvingEmail: null,
-    dismissingEmail: null,
+    rejectingEmail: null,
     actionError: null,
     ...overrides,
   }
@@ -57,7 +57,7 @@ describe('AccessRequestsPanel (users waiting to be whitelisted)', () => {
 
   it.each([
     { button: 'Approve', handler: 'onApprove' as const },
-    { button: 'Dismiss', handler: 'onDismiss' as const },
+    { button: 'Reject', handler: 'onReject' as const },
   ])('calls $handler with the email when $button is clicked', async ({ button, handler }) => {
     // Arrange
     const user = userEvent.setup()
@@ -71,11 +71,11 @@ describe('AccessRequestsPanel (users waiting to be whitelisted)', () => {
   })
 
   it.each([
-    { action: 'an approve', busy: { approvingEmail: STRANGER_EMAIL } },
-    { action: 'a dismiss', busy: { dismissingEmail: STRANGER_EMAIL } },
+    { action: 'an approval', busy: { approvingEmail: STRANGER_EMAIL } },
+    { action: 'a rejection', busy: { rejectingEmail: STRANGER_EMAIL } },
   ])('disables every row action while $action is running', ({ busy }) => {
     // Arrange
-    const actionButtonName = /^(Approve|Dismiss) /
+    const actionButtonName = /^(Approve|Reject) /
 
     // Act
     renderPanel(busy)
@@ -86,7 +86,7 @@ describe('AccessRequestsPanel (users waiting to be whitelisted)', () => {
 
   it.each([
     { button: 'Approve', busy: { approvingEmail: STRANGER_EMAIL } },
-    { button: 'Dismiss', busy: { dismissingEmail: STRANGER_EMAIL } },
+    { button: 'Reject', busy: { rejectingEmail: STRANGER_EMAIL } },
   ])('shows Loading... on the clicked row\'s $button button while it runs', ({ button, busy }) => {
     // Arrange
     const loadingText = 'Loading...'
@@ -142,9 +142,9 @@ describe('AccessRequestsPanel (users waiting to be whitelisted)', () => {
     expect(screen.getByRole('alert')).toHaveTextContent(fallback)
   })
 
-  it('shows why the last action failed when an approve or dismiss failed', () => {
+  it('shows why the last action failed when an approve or reject failed', () => {
     // Arrange
-    const actionError = 'Could not dismiss request.'
+    const actionError = 'Could not reject request.'
 
     // Act
     renderPanel({ actionError })

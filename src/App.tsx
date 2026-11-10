@@ -13,11 +13,11 @@ import { ContainerRegistryPage } from './pages/ContainerRegistryPage'
 
 /**
  * Gates the app shell behind GET /api/me, once per session, and shows the pending notice for
- * accounts that aren't whitelisted. Holds the workload updates connection open while signed in.
+ * accounts without access. Holds the workload updates connection open while signed in.
  */
 function AuthGate() {
   const { initialized, authenticated } = useAuth()
-  const { user, status: meStatus, error: meError } = useCurrentUser(initialized && authenticated)
+  const { user, status: meStatus, error: meError, deniedTitle } = useCurrentUser(initialized && authenticated)
   const signedIn = initialized && authenticated && meStatus === 'success'
 
   // Both calls are idempotent and there is no cleanup, so StrictMode's second run opens no extra connection.
@@ -32,7 +32,7 @@ function AuthGate() {
   if (initialized && authenticated && meStatus === 'pending') {
     return (
       <main className="app-main">
-        <PendingApprovalNotice />
+        <PendingApprovalNotice deniedTitle={deniedTitle} />
       </main>
     )
   }

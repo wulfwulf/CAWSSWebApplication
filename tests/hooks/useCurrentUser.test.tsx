@@ -60,6 +60,35 @@ describe('useCurrentUser (GET /api/me does not auto-create a user - contracts.md
     expect(result.current.error).toBeNull()
   })
 
+  it('exposes the problem title as deniedTitle when the response is a 403 with a title', async () => {
+    // Arrange
+    const deniedTitle = 'Access revoked'
+    vi.mocked(apiClient.getMe).mockRejectedValue(new ApiError(403, { title: deniedTitle }))
+
+    // Act
+    const { result } = renderHook(() => useCurrentUser(true))
+
+    // Assert
+    await waitFor(() => expect(result.current.status).toBe('pending'))
+    expect(result.current.deniedTitle).toBe(deniedTitle)
+  })
+
+  it.each([
+    { name: 'a 404', status: 404, body: { title: 'Not Found' } },
+    { name: 'a 403 without a title', status: 403, body: {} },
+    { name: 'a 403 without a body', status: 403, body: null },
+  ])('leaves deniedTitle null when the response is $name', async ({ status, body }) => {
+    // Arrange
+    vi.mocked(apiClient.getMe).mockRejectedValue(new ApiError(status, body))
+
+    // Act
+    const { result } = renderHook(() => useCurrentUser(true))
+
+    // Assert
+    await waitFor(() => expect(result.current.status).toBe('pending'))
+    expect(result.current.deniedTitle).toBeNull()
+  })
+
   it('reports a generic error state when the request fails otherwise', async () => {
     // Arrange
     vi.mocked(apiClient.getMe).mockRejectedValue(new Error('network down'))

@@ -10,7 +10,7 @@ vi.mock('@/api/client', async () => {
     ...actual,
     apiClient: {
       listAccessRequests: vi.fn(),
-      dismissAccessRequest: vi.fn(),
+      rejectAccessRequest: vi.fn(),
     },
   }
 })
@@ -54,64 +54,64 @@ describe('useAccessRequests', () => {
     expect(result.current.error).toBe('cannot load')
   })
 
-  it('refetches the list and returns true when dismiss() succeeds', async () => {
+  it('refetches the list and returns true when reject() succeeds', async () => {
     // Arrange
     const { result } = await renderLoadedRequests(requests)
-    vi.mocked(apiClient.dismissAccessRequest).mockResolvedValue(undefined)
+    vi.mocked(apiClient.rejectAccessRequest).mockResolvedValue(undefined)
     vi.mocked(apiClient.listAccessRequests).mockResolvedValue([])
-    let dismissed = false
+    let rejected = false
 
     // Act
     await act(async () => {
-      dismissed = await result.current.dismiss(STRANGER_EMAIL)
+      rejected = await result.current.reject(STRANGER_EMAIL)
     })
 
     // Assert
-    expect(dismissed).toBe(true)
-    expect(apiClient.dismissAccessRequest).toHaveBeenCalledWith(STRANGER_EMAIL)
+    expect(rejected).toBe(true)
+    expect(apiClient.rejectAccessRequest).toHaveBeenCalledWith(STRANGER_EMAIL)
     await waitFor(() => expect(result.current.requests).toEqual([]))
   })
 
-  it('returns false when dismiss() fails', async () => {
+  it('returns false when reject() fails', async () => {
     // Arrange
     const { result } = await renderLoadedRequests(requests)
-    vi.mocked(apiClient.dismissAccessRequest).mockRejectedValue(new ApiError(404, { title: NOT_FOUND_TITLE }))
-    let dismissed = true
+    vi.mocked(apiClient.rejectAccessRequest).mockRejectedValue(new ApiError(404, { title: NOT_FOUND_TITLE }))
+    let rejected = true
 
     // Act
     await act(async () => {
-      dismissed = await result.current.dismiss(STRANGER_EMAIL)
+      rejected = await result.current.reject(STRANGER_EMAIL)
     })
 
     // Assert
-    expect(dismissed).toBe(false)
+    expect(rejected).toBe(false)
   })
 
-  it('reports the message when dismiss() fails', async () => {
+  it('reports the message when reject() fails', async () => {
     // Arrange
     const { result } = await renderLoadedRequests(requests)
-    vi.mocked(apiClient.dismissAccessRequest).mockRejectedValue(new ApiError(404, { title: NOT_FOUND_TITLE }))
+    vi.mocked(apiClient.rejectAccessRequest).mockRejectedValue(new ApiError(404, { title: NOT_FOUND_TITLE }))
 
     // Act
     await act(async () => {
-      await result.current.dismiss(STRANGER_EMAIL)
+      await result.current.reject(STRANGER_EMAIL)
     })
 
     // Assert
-    expect(result.current.dismissError).toBe(NOT_FOUND_TITLE)
+    expect(result.current.rejectError).toBe(NOT_FOUND_TITLE)
   })
 
-  it('clears dismissingEmail when dismiss() has finished', async () => {
+  it('clears rejectingEmail when reject() has finished', async () => {
     // Arrange
     const { result } = await renderLoadedRequests(requests)
-    vi.mocked(apiClient.dismissAccessRequest).mockRejectedValue(new ApiError(404, { title: NOT_FOUND_TITLE }))
+    vi.mocked(apiClient.rejectAccessRequest).mockRejectedValue(new ApiError(404, { title: NOT_FOUND_TITLE }))
 
     // Act
     await act(async () => {
-      await result.current.dismiss(STRANGER_EMAIL)
+      await result.current.reject(STRANGER_EMAIL)
     })
 
     // Assert
-    expect(result.current.dismissingEmail).toBeNull()
+    expect(result.current.rejectingEmail).toBeNull()
   })
 })

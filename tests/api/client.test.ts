@@ -159,12 +159,12 @@ describe('apiClient', () => {
     expect(requestOf(fetchMock).url).toContain('/api/admin/whitelist/user%40example.com')
   })
 
-  it('sends DELETE to the encoded email when dismissing an access request', async () => {
+  it('sends DELETE to the encoded email when rejecting an access request', async () => {
     // Arrange
     const fetchMock = mockFetch(() => new Response(null, { status: 204 }))
 
     // Act
-    await apiClient.dismissAccessRequest('user@example.com')
+    await apiClient.rejectAccessRequest('user@example.com')
 
     // Assert
     const { url, init } = requestOf(fetchMock)

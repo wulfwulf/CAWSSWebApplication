@@ -14,9 +14,9 @@ describe('UserRegisterPage (admin-only, reachability gated by AdminRoute)', () =
       requests: [],
       status: 'success',
       error: null,
-      dismiss: vi.fn(),
-      dismissingEmail: null,
-      dismissError: null,
+      reject: vi.fn(),
+      rejectingEmail: null,
+      rejectError: null,
       refetch: vi.fn(),
     })
     vi.mocked(useWhitelist).mockReturnValue({

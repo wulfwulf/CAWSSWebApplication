@@ -114,7 +114,7 @@ function arrangeMonitorPage({
   vi.mocked(useEstimateWorkload).mockReturnValue({ estimate, status: 'idle', error: null })
   const submit = vi.fn().mockResolvedValue({ workload: { ...workloadA, id: 'new-1', name: 'New job' }, executionPlan: estimatedPlan })
   vi.mocked(useCreateWorkload).mockReturnValue({ submit, status: 'idle', error: null })
-  vi.mocked(useCurrentUser).mockReturnValue({ user: currentUser, status: 'success', error: null })
+  vi.mocked(useCurrentUser).mockReturnValue({ user: currentUser, status: 'success', error: null, deniedTitle: null })
   vi.mocked(useWorkload).mockReturnValue({ workload: workloadA, status: 'success', error: null, refetch: vi.fn() })
   vi.mocked(useExecutionPlans).mockReturnValue({ plans: [], status: 'idle', error: null, refetch: vi.fn() })
   const start = vi.fn().mockResolvedValue({ ...workloadA, id: 'new-1', statusCode: 'scheduled' })

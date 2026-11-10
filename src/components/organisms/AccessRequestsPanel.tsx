@@ -14,12 +14,12 @@ interface AccessRequestsPanelProps {
   status: FetchStatus
   error: string | null
   onApprove: (email: string) => void
-  onDismiss: (email: string) => void
+  onReject: (email: string) => void
   /** The email being approved, if any; its button shows that it is loading. */
   approvingEmail: string | null
-  /** The email being dismissed, if any. */
-  dismissingEmail: string | null
-  /** Why the last approve or dismiss failed. */
+  /** The email being rejected, if any. */
+  rejectingEmail: string | null
+  /** Why the last approve or reject failed. */
   actionError: string | null
 }
 
@@ -41,20 +41,23 @@ const columns: DataTableColumn<AccessRequestRow>[] = [
   },
 ]
 
-/** US 1.1: users who signed in without being whitelisted, oldest first, to approve (whitelist) or dismiss. */
+/**
+ * US 1.1: users who signed in without being whitelisted, oldest first. Approve whitelists the email; reject
+ * refuses it for good, so the person is not listed again.
+ */
 export function AccessRequestsPanel({
   requests,
   status,
   error,
   onApprove,
-  onDismiss,
+  onReject,
   approvingEmail,
-  dismissingEmail,
+  rejectingEmail,
   actionError,
 }: AccessRequestsPanelProps) {
   const rows = requests.map((request) => ({ ...request, id: request.email }))
   // One action at a time, since each refetches both lists.
-  const isBusy = approvingEmail !== null || dismissingEmail !== null
+  const isBusy = approvingEmail !== null || rejectingEmail !== null
 
   return (
     <section className="access-requests" aria-labelledby="access-requests-heading">
@@ -93,11 +96,11 @@ export function AccessRequestsPanel({
                 variant="secondary"
                 className="access-request-btn"
                 disabled={isBusy}
-                isLoading={dismissingEmail === row.email}
-                onClick={() => onDismiss(row.email)}
-                aria-label={`Dismiss ${row.email}`}
+                isLoading={rejectingEmail === row.email}
+                onClick={() => onReject(row.email)}
+                aria-label={`Reject ${row.email}`}
               >
-                Dismiss
+                Reject
               </Button>
             </div>
           )}

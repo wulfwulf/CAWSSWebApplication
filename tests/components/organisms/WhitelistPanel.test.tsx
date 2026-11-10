@@ -28,9 +28,9 @@ function mockAccessRequests(overrides: Partial<ReturnType<typeof useAccessReques
     requests: [],
     status: 'success',
     error: null,
-    dismiss: vi.fn().mockResolvedValue(true),
-    dismissingEmail: null,
-    dismissError: null,
+    reject: vi.fn().mockResolvedValue(true),
+    rejectingEmail: null,
+    rejectError: null,
     refetch: vi.fn(),
     ...overrides,
   }
@@ -340,7 +340,7 @@ describe('WhitelistPanel (admin whitelist management)', () => {
     expect(requests.refetch).toHaveBeenCalledOnce()
   })
 
-  it('dismisses the request and refetches the whitelist when Dismiss is clicked', async () => {
+  it('rejects the request and refetches the whitelist when Reject is clicked', async () => {
     // Arrange
     const user = userEvent.setup()
     const whitelist = mockWhitelist()
@@ -348,10 +348,10 @@ describe('WhitelistPanel (admin whitelist management)', () => {
     render(<WhitelistPanel />)
 
     // Act
-    await user.click(screen.getByRole('button', { name: `Dismiss ${STRANGER_EMAIL}` }))
+    await user.click(screen.getByRole('button', { name: `Reject ${STRANGER_EMAIL}` }))
 
     // Assert
-    expect(requests.dismiss).toHaveBeenCalledExactlyOnceWith(STRANGER_EMAIL)
+    expect(requests.reject).toHaveBeenCalledExactlyOnceWith(STRANGER_EMAIL)
     expect(whitelist.refetch).toHaveBeenCalledOnce()
   })
 
@@ -403,18 +403,18 @@ describe('WhitelistPanel (admin whitelist management)', () => {
     expect(within(dialog).queryByText(addError)).not.toBeInTheDocument()
   })
 
-  it('shows the dismiss error in the pending requests when Dismiss fails', async () => {
+  it('shows the reject error in the pending requests when Reject fails', async () => {
     // Arrange
     const user = userEvent.setup()
-    const dismissError = 'Could not dismiss request.'
+    const rejectError = 'Could not reject request.'
     mockWhitelist()
-    mockAccessRequests({ requests: pendingRequests, dismiss: vi.fn().mockResolvedValue(false), dismissError })
+    mockAccessRequests({ requests: pendingRequests, reject: vi.fn().mockResolvedValue(false), rejectError })
     render(<WhitelistPanel />)
 
     // Act
-    await user.click(screen.getByRole('button', { name: `Dismiss ${STRANGER_EMAIL}` }))
+    await user.click(screen.getByRole('button', { name: `Reject ${STRANGER_EMAIL}` }))
 
     // Assert
-    expect(screen.getByRole('alert')).toHaveTextContent(dismissError)
+    expect(screen.getByRole('alert')).toHaveTextContent(rejectError)
   })
 })

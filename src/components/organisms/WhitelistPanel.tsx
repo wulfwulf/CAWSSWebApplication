@@ -110,7 +110,7 @@ function AddUserModal({
   )
 }
 
-/** US 1.1/1.3: administrators add and remove whitelisted emails, and approve or dismiss the pending access
+/** US 1.1/1.3: administrators add and remove whitelisted emails, and approve or reject the pending access
  * requests above them. The API only stores email and createdAt; the name is derived from the email. */
 export function WhitelistPanel() {
   const { emails, status, error, addEmail, addStatus, addError, removeEmail, removingEmail, refetch } =
@@ -121,7 +121,7 @@ export function WhitelistPanel() {
   const [confirmingEmail, setConfirmingEmail] = useState<string | null>(null)
   const [approvingEmail, setApprovingEmail] = useState<string | null>(null)
   /** Approve and "Add User" share addError, so each shows it only after its own action. */
-  const [lastAction, setLastAction] = useState<'add' | 'approve' | 'dismiss' | null>(null)
+  const [lastAction, setLastAction] = useState<'add' | 'approve' | 'reject' | null>(null)
 
   const rows: UserRow[] = useMemo(
     () => emails.map((entry) => ({ ...entry, id: entry.email, displayName: deriveDisplayName(entry.email) })),
@@ -152,14 +152,14 @@ export function WhitelistPanel() {
     accessRequests.refetch()
   }
 
-  async function handleDismiss(email: string) {
-    setLastAction('dismiss')
-    await accessRequests.dismiss(email)
+  async function handleReject(email: string) {
+    setLastAction('reject')
+    await accessRequests.reject(email)
     refetch()
   }
 
   const requestActionError =
-    lastAction === 'approve' ? addError : lastAction === 'dismiss' ? accessRequests.dismissError : null
+    lastAction === 'approve' ? addError : lastAction === 'reject' ? accessRequests.rejectError : null
 
   const columns: DataTableColumn<UserRow>[] = [
     {
@@ -206,9 +206,9 @@ export function WhitelistPanel() {
         status={accessRequests.status}
         error={accessRequests.error}
         onApprove={(email) => void handleApprove(email)}
-        onDismiss={(email) => void handleDismiss(email)}
+        onReject={(email) => void handleReject(email)}
         approvingEmail={approvingEmail}
-        dismissingEmail={accessRequests.dismissingEmail}
+        rejectingEmail={accessRequests.rejectingEmail}
         actionError={requestActionError}
       />
 

@@ -35,7 +35,13 @@ function arrange(path: string, auth: Partial<ReturnType<typeof useAuth>>, curren
     logout: vi.fn(),
     ...auth,
   })
-  vi.mocked(useCurrentUser).mockReturnValue({ user: null, status: 'success', error: null, ...currentUser })
+  vi.mocked(useCurrentUser).mockReturnValue({
+    user: null,
+    status: 'success',
+    error: null,
+    deniedTitle: null,
+    ...currentUser,
+  })
 }
 
 describe('App (AuthGate branching + route table)', () => {
@@ -70,6 +76,18 @@ describe('App (AuthGate branching + route table)', () => {
 
     // Assert
     expect(screen.getByRole('heading', { name: 'Awaiting approval' })).toBeInTheDocument()
+  })
+
+  it('shows why the account has no access when GET /api/me is denied with a title', () => {
+    // Arrange
+    const deniedTitle = 'Access rejected'
+    arrange('/monitor', { authenticated: true }, { status: 'pending', deniedTitle })
+
+    // Act
+    render(<App />)
+
+    // Assert
+    expect(screen.getByRole('heading', { name: deniedTitle })).toBeInTheDocument()
   })
 
   it.each([
