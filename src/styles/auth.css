@@ -11,60 +11,8 @@
   border-radius: var(--radius-lg);
   overflow: hidden;
   box-shadow: var(--shadow-lg);
-  width: 780px;
+  width: 460px;
   max-width: 95vw;
-}
-
-.login-brand-panel {
-  background: var(--color-navy-900);
-  color: #fff;
-  width: 280px;
-  flex-shrink: 0;
-  padding: var(--space-8) var(--space-6);
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-}
-
-.login-brand-eyebrow {
-  display: block;
-  font-size: 9px;
-  letter-spacing: 0.12em;
-  color: #b98b5e;
-  text-transform: uppercase;
-  font-weight: 600;
-  margin-bottom: 6px;
-}
-
-.login-brand-title {
-  font-family: var(--font-display);
-  font-size: 24px;
-  font-weight: 600;
-  color: #f7efdd;
-  line-height: 1.2;
-  margin-bottom: var(--space-5);
-}
-
-.login-brand-blurb {
-  font-size: 13px;
-  color: #c9bda3;
-  line-height: 1.7;
-  margin: 0;
-}
-
-.login-brand-footer-label {
-  font-size: 11px;
-  color: #8c7e5e;
-  margin-bottom: var(--space-2);
-}
-
-.login-brand-footer-list {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  font-family: var(--font-mono);
-  font-size: 11px;
-  color: #b98b5e;
 }
 
 .login-form-panel {
@@ -130,15 +78,4 @@
 
 .pending-approval h1 {
   font-size: 20px;
-}
-
-@media (max-width: 640px) {
-  .login-card {
-    flex-direction: column;
-    width: 420px;
-  }
-
-  .login-brand-panel {
-    width: auto;
-  }
 }

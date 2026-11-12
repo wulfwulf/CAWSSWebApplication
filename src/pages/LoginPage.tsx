@@ -37,30 +37,15 @@ export function LoginPage() {
   return (
     <div className="login-screen">
       <div className="login-card">
-        <div className="login-brand-panel">
-          <div>
-            <span className="login-brand-eyebrow">Workload Scheduling</span>
-            <div className="login-brand-title">Cost Advisor</div>
-            <p className="login-brand-blurb">
-              Schedule containerized workloads at minimum energy cost using real-time electricity
-              price forecasts.
-            </p>
-          </div>
-          <div className="login-brand-footer">
-            <div className="login-brand-footer-label">Powered by</div>
-            <div className="login-brand-footer-list">
-              <span>Carnot Electricity Price Forecasts</span>
-              <span>Docker Container API</span>
-            </div>
-          </div>
-        </div>
-
         <div className="login-form-panel">
           <span className="login-mark">
             <Logo size={28} />
           </span>
-          <h1>Cost-Aware Workload Scheduling</h1>
-          <p>Sign in to create and monitor your workloads.</p>
+          <h1>Cost-Aware Workload Scheduling System</h1>
+          <p>
+            Schedule containerized workloads at minimum energy cost using real-time electricity price
+            forecasts.
+          </p>
           <div className="login-providers">
             <Button className="btn-idp" onClick={() => login()} disabled={!initialized}>
               <GoogleIcon />
