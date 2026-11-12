@@ -1,4 +1,4 @@
-import { Fragment, useState } from 'react'
+import { Fragment, memo, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 
 export interface DataTableColumn<T> {
@@ -9,7 +9,10 @@ export interface DataTableColumn<T> {
   sortValue?: (row: T) => string | number
 }
 
+export const DEFAULT_PAGE_SIZE = 25
+
 interface DataTableProps<T extends { id: string }> {
+  /** Keep this stable (module level or useMemo), or every row renders again on each change. */
   columns: DataTableColumn<T>[]
   rows: T[]
   emptyMessage: string
@@ -25,6 +28,10 @@ interface DataTableProps<T extends { id: string }> {
   /** Row whose details are expanded inline directly beneath it, instead of in a separate panel. */
   expandedRowId?: string | null
   renderExpandedRow?: (row: T) => ReactNode
+  /** Rows per page; the pager shows only when there are more rows than this. */
+  pageSize?: number
+  /** The table goes back to its first page whenever this changes, e.g. with the search and filters. */
+  pageResetKey?: string
 }
 
 function SortIcon({ direction }: { direction: 'asc' | 'desc' }) {
@@ -48,7 +55,79 @@ function EmptyIcon() {
   )
 }
 
-/** Generic sortable table with optional multi-select and actions columns. */
+interface DataTableRowProps<T extends { id: string }> {
+  row: T
+  columns: DataTableColumn<T>[]
+  columnCount: number
+  selectable: boolean
+  isChecked: boolean
+  isHighlighted: boolean
+  isExpanded: boolean
+  onRowClick?: (row: T) => void
+  onSelectRow?: (id: string) => void
+  actions?: (row: T) => ReactNode
+  renderExpandedRow?: (row: T) => ReactNode
+}
+
+function DataTableRowContent<T extends { id: string }>({
+  row,
+  columns,
+  columnCount,
+  selectable,
+  isChecked,
+  isHighlighted,
+  isExpanded,
+  onRowClick,
+  onSelectRow,
+  actions,
+  renderExpandedRow,
+}: DataTableRowProps<T>) {
+  return (
+    <Fragment>
+      <tr
+        className={[
+          onRowClick ? 'data-table-row-clickable' : '',
+          isHighlighted ? 'data-table-row-selected' : '',
+          isExpanded ? 'data-table-row-expanded' : '',
+        ]
+          .filter(Boolean)
+          .join(' ')}
+        onClick={onRowClick ? () => onRowClick(row) : undefined}
+      >
+        {selectable ? (
+          <td className="data-table-select-cell" onClick={(event) => event.stopPropagation()}>
+            <input
+              type="checkbox"
+              checked={isChecked}
+              onChange={() => onSelectRow!(row.id)}
+              aria-label={`Select row ${row.id}`}
+            />
+          </td>
+        ) : null}
+        {columns.map((column) => (
+          <td key={column.key}>{column.render(row)}</td>
+        ))}
+        {actions ? (
+          <td className="data-table-actions-cell" onClick={(event) => event.stopPropagation()}>
+            {actions(row)}
+          </td>
+        ) : null}
+      </tr>
+      {isExpanded ? (
+        <tr className="data-table-expanded-row">
+          <td className="data-table-expanded-cell" colSpan={columnCount}>
+            {renderExpandedRow!(row)}
+          </td>
+        </tr>
+      ) : null}
+    </Fragment>
+  )
+}
+
+/** Renders again only when one of its own props changes, so a change to one row leaves the others alone. */
+const DataTableRow = memo(DataTableRowContent) as typeof DataTableRowContent
+
+/** Generic sortable, paged table with optional multi-select and actions columns. */
 export function DataTable<T extends { id: string }>({
   columns,
   rows,
@@ -62,9 +141,18 @@ export function DataTable<T extends { id: string }>({
   actions,
   expandedRowId = null,
   renderExpandedRow,
+  pageSize = DEFAULT_PAGE_SIZE,
+  pageResetKey = '',
 }: DataTableProps<T>) {
   const [sortKey, setSortKey] = useState<string | null>(null)
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc')
+  const [page, setPage] = useState(0)
+  const [pageResetKeyOfPage, setPageResetKeyOfPage] = useState(pageResetKey)
+
+  if (pageResetKey !== pageResetKeyOfPage) {
+    setPageResetKeyOfPage(pageResetKey)
+    setPage(0)
+  }
 
   const selectable = selected != null && onSelectAll != null && onSelectRow != null
   const columnCount = columns.length + (selectable ? 1 : 0) + (actions ? 1 : 0)
@@ -77,18 +165,31 @@ export function DataTable<T extends { id: string }>({
       setSortKey(column.key)
       setSortDir('asc')
     }
+    setPage(0)
   }
 
   const sortColumn = columns.find((column) => column.key === sortKey)
-  const sortedRows =
-    sortColumn?.sortValue == null
-      ? rows
-      : [...rows].sort((left, right) => {
-          const leftValue = sortColumn.sortValue!(left)
-          const rightValue = sortColumn.sortValue!(right)
-          const comparison = leftValue < rightValue ? -1 : leftValue > rightValue ? 1 : 0
-          return sortDir === 'asc' ? comparison : -comparison
-        })
+  const sortedRows = useMemo(() => {
+    const sortValue = sortColumn?.sortValue
+    if (sortValue == null) {
+      return rows
+    }
+    return [...rows].sort((left, right) => {
+      const leftValue = sortValue(left)
+      const rightValue = sortValue(right)
+      const comparison = leftValue < rightValue ? -1 : leftValue > rightValue ? 1 : 0
+      return sortDir === 'asc' ? comparison : -comparison
+    })
+  }, [rows, sortColumn, sortDir])
+
+  // Fewer rows than before (e.g. after filtering) can leave the page past the last one.
+  const pageCount = Math.max(1, Math.ceil(sortedRows.length / pageSize))
+  const currentPage = Math.min(page, pageCount - 1)
+  const firstRowIndex = currentPage * pageSize
+  const pageRows = useMemo(
+    () => sortedRows.slice(firstRowIndex, firstRowIndex + pageSize),
+    [sortedRows, firstRowIndex, pageSize],
+  )
 
   const allSelected = selectable && rows.length > 0 && rows.every((row) => selected!.has(row.id))
   const someSelected = selectable && rows.some((row) => selected!.has(row.id)) && !allSelected
@@ -145,52 +246,56 @@ export function DataTable<T extends { id: string }>({
               </td>
             </tr>
           ) : (
-            sortedRows.map((row) => {
-              const isSelected = selectable && selected!.has(row.id)
+            pageRows.map((row) => {
+              const isChecked = selectable && selected!.has(row.id)
               const isExpanded = renderExpandedRow != null && row.id === expandedRowId
               return (
-                <Fragment key={row.id}>
-                  <tr
-                    className={[
-                      onRowClick ? 'data-table-row-clickable' : '',
-                      row.id === selectedRowId || isSelected ? 'data-table-row-selected' : '',
-                    ]
-                      .join(' ')
-                      .trim()}
-                    onClick={onRowClick ? () => onRowClick(row) : undefined}
-                  >
-                    {selectable ? (
-                      <td className="data-table-select-cell" onClick={(event) => event.stopPropagation()}>
-                        <input
-                          type="checkbox"
-                          checked={selected!.has(row.id)}
-                          onChange={() => onSelectRow!(row.id)}
-                          aria-label={`Select row ${row.id}`}
-                        />
-                      </td>
-                    ) : null}
-                    {columns.map((column) => (
-                      <td key={column.key}>{column.render(row)}</td>
-                    ))}
-                    {actions ? (
-                      <td className="data-table-actions-cell" onClick={(event) => event.stopPropagation()}>
-                        {actions(row)}
-                      </td>
-                    ) : null}
-                  </tr>
-                  {isExpanded ? (
-                    <tr className="data-table-expanded-row">
-                      <td className="data-table-expanded-cell" colSpan={columnCount}>
-                        {renderExpandedRow!(row)}
-                      </td>
-                    </tr>
-                  ) : null}
-                </Fragment>
+                <DataTableRow
+                  key={row.id}
+                  row={row}
+                  columns={columns}
+                  columnCount={columnCount}
+                  selectable={selectable}
+                  isChecked={isChecked}
+                  isHighlighted={row.id === selectedRowId || isChecked}
+                  isExpanded={isExpanded}
+                  onRowClick={onRowClick}
+                  onSelectRow={onSelectRow}
+                  actions={actions}
+                  // Only the expanded row needs it, so a new function doesn't render the other rows again.
+                  renderExpandedRow={isExpanded ? renderExpandedRow : undefined}
+                />
               )
             })
           )}
         </tbody>
       </table>
+      {!loading && pageCount > 1 ? (
+        <nav className="data-table-pager" aria-label="Table pages">
+          <span className="data-table-pager-range">
+            {firstRowIndex + 1}–{firstRowIndex + pageRows.length} of {sortedRows.length}
+          </span>
+          <button
+            type="button"
+            className="data-table-pager-btn"
+            onClick={() => setPage(currentPage - 1)}
+            disabled={currentPage === 0}
+          >
+            Previous
+          </button>
+          <span className="data-table-pager-page">
+            Page {currentPage + 1} of {pageCount}
+          </span>
+          <button
+            type="button"
+            className="data-table-pager-btn"
+            onClick={() => setPage(currentPage + 1)}
+            disabled={currentPage === pageCount - 1}
+          >
+            Next
+          </button>
+        </nav>
+      ) : null}
     </div>
   )
 }

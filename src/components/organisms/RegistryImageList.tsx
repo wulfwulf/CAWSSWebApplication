@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import type { FetchStatus } from '../../hooks/useApiQuery'
 import type { RegistryImageDto } from '../../types/registry'
 import { DataTable } from './DataTable'
@@ -84,6 +84,18 @@ export function RegistryImageList({
 }: RegistryImageListProps) {
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [confirmingRepository, setConfirmingRepository] = useState<string | null>(null)
+  const rows = useMemo<RegistryImageRow[]>(() => images.map((image) => ({ ...image, id: image.repository })), [images])
+  const handleSelectRow = useCallback((id: string) => {
+    setSelected((prev) => {
+      const next = new Set(prev)
+      if (next.has(id)) {
+        next.delete(id)
+      } else {
+        next.add(id)
+      }
+      return next
+    })
+  }, [])
 
   if (status === 'loading' || status === 'idle') {
     return <DataTable columns={columns} rows={[]} loading emptyMessage="Loading images..." />
@@ -92,8 +104,6 @@ export function RegistryImageList({
   if (status === 'error') {
     return <p role="alert">{error ?? 'Could not load images from the registry.'}</p>
   }
-
-  const rows: RegistryImageRow[] = images.map((image) => ({ ...image, id: image.repository }))
 
   return (
     <>
@@ -108,17 +118,7 @@ export function RegistryImageList({
         emptyMessage="No images pushed to the registry yet"
         selected={selected}
         onSelectAll={(all) => setSelected(all ? new Set(rows.map((row) => row.id)) : new Set())}
-        onSelectRow={(id) =>
-          setSelected((prev) => {
-            const next = new Set(prev)
-            if (next.has(id)) {
-              next.delete(id)
-            } else {
-              next.add(id)
-            }
-            return next
-          })
-        }
+        onSelectRow={handleSelectRow}
         actions={(row) =>
           confirmingRepository === row.repository ? (
             <div className="data-table-row-actions data-table-delete-confirm">

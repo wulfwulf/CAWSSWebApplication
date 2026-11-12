@@ -139,6 +139,20 @@ function arrangeMonitorPage({
   return { workloadsState, environmentState, estimate, submit, start, cancel }
 }
 
+// More workloads than one page of the table holds: as many running trainings as completed renders.
+const workloadsPerKind = 30
+const manyWorkloads = Array.from({ length: workloadsPerKind }, (_, index) => [
+  { ...workloadA, id: `train-${index}`, name: `Train ${index}` },
+  { ...workloadB, id: `render-${index}`, name: `Render ${index}` },
+]).flat()
+
+/** Shows the Monitor page with more workloads than one page and moves to its second page. */
+async function showSecondPageOfManyWorkloads(testUser: ReturnType<typeof userEvent.setup>) {
+  arrangeMonitorPage({ workloads: { workloads: manyWorkloads } })
+  render(<MonitorPage />)
+  await testUser.click(screen.getByRole('button', { name: 'Next' }))
+}
+
 /** Opens the Create Workload dialog and fills in a valid workload. */
 async function openAndFillCreateDialog(testUser: ReturnType<typeof userEvent.setup>) {
   await testUser.click(screen.getByRole('button', { name: 'Create Workload' }))
@@ -272,6 +286,32 @@ describe('MonitorPage', () => {
     // Assert
     expect(screen.getByText('Render clip')).toBeInTheDocument()
     expect(screen.queryByText('Train model')).not.toBeInTheDocument()
+  })
+
+  it('shows the first page of the matches when the search changes on a later page', async () => {
+    // Arrange
+    const testUser = userEvent.setup()
+    await showSecondPageOfManyWorkloads(testUser)
+
+    // Act
+    await testUser.type(screen.getByLabelText('Search workloads'), 'render')
+
+    // Assert
+    expect(screen.getByText('Page 1 of 2')).toBeInTheDocument()
+    expect(screen.getByText('Render 0')).toBeInTheDocument()
+  })
+
+  it('shows the first page of the matches when a status pill is chosen on a later page', async () => {
+    // Arrange
+    const testUser = userEvent.setup()
+    await showSecondPageOfManyWorkloads(testUser)
+
+    // Act
+    await testUser.click(screen.getByRole('button', { name: 'Completed' }))
+
+    // Assert
+    expect(screen.getByText('Page 1 of 2')).toBeInTheDocument()
+    expect(screen.getByText('Render 0')).toBeInTheDocument()
   })
 
   it('opens the Create Workload dialog when its button is clicked', async () => {

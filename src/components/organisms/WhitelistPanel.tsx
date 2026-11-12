@@ -56,6 +56,33 @@ function initials(name: string): string {
     .toUpperCase()
 }
 
+const columns: DataTableColumn<UserRow>[] = [
+  {
+    key: 'name',
+    header: 'Name',
+    sortable: true,
+    sortValue: (row) => row.displayName.toLowerCase(),
+    render: (row) => (
+      <span className="user-row-name">
+        <span className="user-row-avatar">{initials(row.displayName)}</span>
+        {row.displayName}
+      </span>
+    ),
+  },
+  {
+    key: 'email',
+    header: 'Email',
+    render: (row) => <span className="workload-table-mono">{row.email}</span>,
+  },
+  {
+    key: 'created',
+    header: 'Created',
+    sortable: true,
+    sortValue: (row) => row.createdAt,
+    render: (row) => <span className="workload-table-mono">{formatDanishDate(row.createdAt)}</span>,
+  },
+]
+
 function AddUserModal({
   onClose,
   onAdd,
@@ -128,11 +155,12 @@ export function WhitelistPanel() {
     [emails],
   )
 
-  const filtered = rows.filter(
-    (row) =>
-      row.displayName.toLowerCase().includes(search.toLowerCase()) ||
-      row.email.toLowerCase().includes(search.toLowerCase()),
-  )
+  const filtered = useMemo(() => {
+    const query = search.toLowerCase()
+    return rows.filter(
+      (row) => row.displayName.toLowerCase().includes(query) || row.email.toLowerCase().includes(query),
+    )
+  }, [rows, search])
 
   async function handleAdd(email: string) {
     setLastAction('add')
@@ -160,33 +188,6 @@ export function WhitelistPanel() {
 
   const requestActionError =
     lastAction === 'approve' ? addError : lastAction === 'reject' ? accessRequests.rejectError : null
-
-  const columns: DataTableColumn<UserRow>[] = [
-    {
-      key: 'name',
-      header: 'Name',
-      sortable: true,
-      sortValue: (row) => row.displayName.toLowerCase(),
-      render: (row) => (
-        <span className="user-row-name">
-          <span className="user-row-avatar">{initials(row.displayName)}</span>
-          {row.displayName}
-        </span>
-      ),
-    },
-    {
-      key: 'email',
-      header: 'Email',
-      render: (row) => <span className="workload-table-mono">{row.email}</span>,
-    },
-    {
-      key: 'created',
-      header: 'Created',
-      sortable: true,
-      sortValue: (row) => row.createdAt,
-      render: (row) => <span className="workload-table-mono">{formatDanishDate(row.createdAt)}</span>,
-    },
-  ]
 
   return (
     <>
@@ -269,6 +270,7 @@ export function WhitelistPanel() {
                 </div>
               )
             }
+            pageResetKey={search}
           />
         )}
       </section>
