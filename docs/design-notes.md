@@ -199,7 +199,7 @@ The four pages of CLAUDE.md §4 (Level 3), inside `AppShell` (labelled side nav,
 ### 2. MonitorPage (`/monitor`)
 - **Workload table** (`WorkloadTable` on `DataTable`): `GET /api/workloads`, the user's own workloads
   (SE.1), every user's for an administrator (US 2.5), with search, status counts and "Cancel selected"
-  (`POST /api/workloads/{id}/cancel`).
+  (`POST /api/workloads/{id}/cancel`). The list is fetched whole and paged in the browser (see "Tables").
 - **Create Workload** opens `WorkloadForm` in a `Modal`: fill in → "Estimate"
   (`POST /api/workloads/estimate`, nothing is saved) → review the plan in `ExecutionPlanPanel` →
   "Confirm & start" (`POST /api/workloads`, then `/start`), or "Edit" back to the form. A plan that can't
@@ -233,6 +233,12 @@ The four pages of CLAUDE.md §4 (Level 3), inside `AppShell` (labelled side nav,
   administrator) in `RegistryImageList`, deleting a repository (`DELETE /api/registry/images/{repository}`),
   and a "Register Image" modal that issues a registry credential (`POST /api/registry/credentials`) and
   shows the `docker login`/`tag`/`push` commands, with the password shown once (KA-04).
+
+### Tables
+- `DataTable` pages its rows, 25 per page, after sorting; the pages' search and filters are applied to
+  the whole list first, and a change to them (`pageResetKey`) goes back to the first page. "Select all"
+  selects every matching row, not only the shown page. A row renders again only when its own props
+  change, so the callers keep `columns` and the callbacks stable (module level, `useMemo`, `useCallback`).
 
 ## Atomic Design breakdown
 

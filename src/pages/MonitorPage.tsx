@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { useAdminExecutionEnvironment } from '../hooks/useAdminExecutionEnvironment'
 import { useAuth } from '../auth/AuthContext'
 import { useCancelWorkloads } from '../hooks/useCancelWorkloads'
@@ -70,15 +70,17 @@ export function MonitorPage() {
     })
   }, [workloads, search, statusFilter])
 
-  function handleSelect(id: string) {
+  // Stable callbacks let the table skip rendering the rows that didn't change.
+  const handleSelect = useCallback((id: string) => {
     setSelectedWorkloadId((current) => (current === id ? null : id))
-  }
+  }, [])
 
-  function handleSelectAllRows(all: boolean) {
-    setSelectedRows(all ? new Set(filtered.map((workload) => workload.id)) : new Set())
-  }
+  const handleSelectAllRows = useCallback(
+    (all: boolean) => setSelectedRows(all ? new Set(filtered.map((workload) => workload.id)) : new Set()),
+    [filtered],
+  )
 
-  function handleSelectRow(id: string) {
+  const handleSelectRow = useCallback((id: string) => {
     setSelectedRows((prev) => {
       const next = new Set(prev)
       if (next.has(id)) {
@@ -88,7 +90,12 @@ export function MonitorPage() {
       }
       return next
     })
-  }
+  }, [])
+
+  const renderWorkloadDetails = useCallback(
+    (workload: Workload) => <WorkloadDetailPanel workloadId={workload.id} />,
+    [],
+  )
 
   // A started workload becomes active, so AdminEnvironmentPanel must refetch.
   function handleWorkloadStarted() {
@@ -209,7 +216,8 @@ export function MonitorPage() {
           showOwner={isAdmin}
           currentUserEmail={user?.email}
           expandedId={selectedWorkloadId}
-          renderExpanded={(workload) => <WorkloadDetailPanel workloadId={workload.id} />}
+          renderExpanded={renderWorkloadDetails}
+          pageResetKey={`${statusFilter}|${search}`}
         />
       )}
 

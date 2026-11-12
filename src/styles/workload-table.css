@@ -25,6 +25,6 @@
   transition: transform 0.15s ease;
 }
 
-.workload-row-chevron-expanded {
+.data-table-row-expanded .workload-row-chevron {
   transform: rotate(180deg);
 }
