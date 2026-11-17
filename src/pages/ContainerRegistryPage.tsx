@@ -121,10 +121,6 @@ export function ContainerRegistryPage() {
         </Modal>
       ) : null}
 
-      <p className="monitor-meta-line">
-        <strong>Registry endpoint:</strong> {credential?.registryUrl ?? '—'}
-      </p>
-
       <RegistryImageList
         images={images}
         status={status}

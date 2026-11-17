@@ -14,9 +14,9 @@ function renderLoadedList(props: Partial<ComponentProps<typeof RegistryImageList
   return render(<RegistryImageList images={images} status="success" error={null} onDelete={vi.fn()} {...props} />)
 }
 
-/** The delete button of the given row, found through the row's selection checkbox. */
+/** The delete button of the given row, found through the row's image name. */
 function deleteButtonOf(repository: string) {
-  return within(screen.getByLabelText(`Select row ${repository}`).closest('tr')!).getByLabelText('Delete image')
+  return within(screen.getByText(repository).closest('tr')!).getByLabelText('Delete image')
 }
 
 describe('RegistryImageList', () => {
@@ -70,58 +70,7 @@ describe('RegistryImageList', () => {
     expect(screen.getByText('No tags')).toBeInTheDocument()
   })
 
-  it('selects every row when the header checkbox is clicked', async () => {
-    // Arrange
-    const user = userEvent.setup()
-    renderLoadedList()
-
-    // Act
-    await user.click(screen.getByLabelText('Select all rows'))
-
-    // Assert
-    expect(screen.getByLabelText('Select row team/ml-train')).toBeChecked()
-    expect(screen.getByLabelText('Select row team/renderer')).toBeChecked()
-  })
-
-  it('clears every row when the header checkbox is clicked again', async () => {
-    // Arrange
-    const user = userEvent.setup()
-    renderLoadedList()
-    await user.click(screen.getByLabelText('Select all rows'))
-
-    // Act
-    await user.click(screen.getByLabelText('Select all rows'))
-
-    // Assert
-    expect(screen.getByLabelText('Select row team/ml-train')).not.toBeChecked()
-  })
-
-  it('selects a single row when its checkbox is clicked', async () => {
-    // Arrange
-    const user = userEvent.setup()
-    renderLoadedList()
-
-    // Act
-    await user.click(screen.getByLabelText('Select row team/ml-train'))
-
-    // Assert
-    expect(screen.getByLabelText('Select row team/ml-train')).toBeChecked()
-  })
-
-  it('deselects a row when its checkbox is clicked again', async () => {
-    // Arrange
-    const user = userEvent.setup()
-    renderLoadedList()
-    await user.click(screen.getByLabelText('Select row team/ml-train'))
-
-    // Act
-    await user.click(screen.getByLabelText('Select row team/ml-train'))
-
-    // Assert
-    expect(screen.getByLabelText('Select row team/ml-train')).not.toBeChecked()
-  })
-
-  it('renders view/delete row actions when images are listed', () => {
+  it('renders only a delete action per image when images are listed', () => {
     // Arrange
     const loadedImages = images
 
@@ -129,8 +78,21 @@ describe('RegistryImageList', () => {
     render(<RegistryImageList images={loadedImages} status="success" error={null} onDelete={vi.fn()} />)
 
     // Assert
-    expect(screen.getAllByLabelText('View details')).toHaveLength(2)
     expect(screen.getAllByLabelText('Delete image')).toHaveLength(2)
+    expect(screen.queryByLabelText('View details')).not.toBeInTheDocument()
+  })
+
+  it('shows only the image name and tag columns, without selection checkboxes', () => {
+    // Arrange
+    const loadedImages = images
+
+    // Act
+    render(<RegistryImageList images={loadedImages} status="success" error={null} onDelete={vi.fn()} />)
+
+    // Assert
+    const headers = screen.getAllByRole('columnheader').map((header) => header.textContent)
+    expect(headers).toEqual(['Image Name', 'Tag / Version', 'Actions'])
+    expect(screen.queryAllByRole('checkbox')).toHaveLength(0)
   })
 
   it('sorts by image name when the Image Name header is clicked', async () => {

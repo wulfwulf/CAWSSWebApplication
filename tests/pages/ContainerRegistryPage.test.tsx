@@ -142,7 +142,6 @@ describe('ContainerRegistryPage', () => {
     expect(dialog).toHaveTextContent(credential.password)
     expect(dialog).not.toHaveTextContent('registry.example.com')
     expect(screen.getByRole('button', { name: 'Generate new credentials' })).toBeInTheDocument()
-    expect(screen.getByText('Registry endpoint:').closest('p')).toHaveTextContent(credential.registryUrl)
   })
 
   /** tag/push use a bare host:port and a Docker-safe namespace; docker login keeps the URL and email. */
